@@ -1,0 +1,10 @@
+---
+title: "3 · Quantum kernels and feature maps"
+subtitle: "SVMs in Hilbert space the size of $2^n$"
+author: "AIRINA Labs"
+date: last-modified
+---
+
+*To be written: feature map $\phi(x) = |\phi(x)\rangle$ · quantum kernel $k(x, x') = |\langle\phi(x)|\phi(x')\rangle|^2$ · fidelity-based kernels · Havlíček et al. 2019 construction · the exponential-concentration failure mode (Thanasilp et al. 2022).*
+
+→ [Lecture 4 · Variational Quantum Eigensolver (VQE)](04-vqe.qmd)

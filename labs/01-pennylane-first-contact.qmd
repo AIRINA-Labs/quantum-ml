@@ -1,0 +1,30 @@
+---
+title: "Lab 1 · PennyLane first contact"
+subtitle: "Train a variational quantum circuit to compute $\\langle Z \\rangle$ on the Bloch sphere"
+author: "AIRINA Labs"
+date: last-modified
+---
+
+*To be filled in: environment setup · `pennylane.device("default.qubit")` · defining a parameterised circuit as a `@qml.qnode` · parameter-shift gradient · PyTorch / NumPy / JAX interop.*
+
+```python
+import pennylane as qml
+from pennylane import numpy as np
+
+dev = qml.device("default.qubit", wires=1)
+
+@qml.qnode(dev, interface="autograd")
+def circuit(params):
+    qml.RX(params[0], wires=0)
+    qml.RY(params[1], wires=0)
+    return qml.expval(qml.PauliZ(0))
+
+# Train: minimise <Z> to reach the |1> state at (theta, phi) = (pi, 0).
+params = np.array([0.1, 0.1], requires_grad=True)
+opt = qml.GradientDescentOptimizer(stepsize=0.4)
+for step in range(100):
+    params = opt.step(circuit, params)
+print(f"Final <Z>: {circuit(params):.4f}")  # should approach -1
+```
+
+→ [Lab 2 · QML classifier on real data](02-qml-classifier.qmd)

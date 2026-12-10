@@ -1,0 +1,67 @@
+---
+title: "Quantum Machine Learning"
+subtitle: "Variational circuits, quantum kernels, VQE, QAOA, barren plateaus — with the honest scope spelled out"
+author: "AIRINA Labs"
+date: last-modified
+listing:
+  - id: lectures-list
+    contents:
+      - lectures/*.qmd
+    type: table
+    fields: [title, subtitle]
+    sort: "filename"
+    sort-ui: false
+    filter-ui: false
+  - id: labs-list
+    contents:
+      - labs/*.qmd
+    type: table
+    fields: [title, subtitle]
+    sort: "filename"
+    sort-ui: false
+    filter-ui: false
+format:
+  html:
+    toc: false
+    page-layout: full
+---
+
+## What this course is
+
+A rigorous, honest-scope introduction to quantum machine learning. "Rigorous" because every algorithm is given the mathematical object underneath (a Hilbert space, a parameterised unitary, a loss landscape). "Honest-scope" because a central thesis of this course is that **most QML pipelines today do not outperform classical ML** on the tasks the papers advertise, and the places where QML plausibly helps are narrow and well-understood.
+
+The course covers the modern QML toolkit — variational quantum circuits, quantum kernels, VQE, QAOA, quantum neural networks — but treats them as objects of scrutiny, not evangelism. Barren plateaus get an entire lecture. So does the honest-scope claim.
+
+## How to use this site
+
+- **Lectures** cover the algorithms + their mathematical analysis + the published failure modes.
+- **Labs** run PennyLane on small problems where the quantum step can be inspected end-to-end.
+- **Resources** collects the current best references, including Xanadu's Codebook and the critical-literature collection.
+
+## Lectures
+
+::: {#lectures-list}
+:::
+
+## Labs
+
+::: {#labs-list}
+:::
+
+## Where this fits
+
+One course from the [AIRINA Labs catalogue](https://airina-labs.github.io/courses/). Prerequisites: **[Quantum Computing](https://airina-labs.github.io/quantum-computing/)** (qubits, circuits, phase estimation) and **[Machine Learning](https://airina-labs.github.io/machine-learning/)** (gradient-based training, kernels, generalisation).
+
+Natural follow-up: **[Quantum Topological Data Analysis](https://airina-labs.github.io/quantum-tda/)** for the TDA / fixed-structure-input regime where quantum speedups are genuinely argued.
+
+## Take this course home
+
+::: {.download-panel}
+
+**Repository.** <https://github.com/AIRINA-Labs/quantum-ml> — source for every lecture, lab, and figure. Licensed CC BY 4.0; remix freely with attribution.
+
+**Full archive (.zip).** [`quantum-ml-main.zip`](https://github.com/AIRINA-Labs/quantum-ml/archive/refs/heads/main.zip) — the complete course tree as a snapshot; read offline or fork locally.
+
+**Fix a bug / suggest a change.** Open an [issue](https://github.com/AIRINA-Labs/quantum-ml/issues/new), or click *Edit this page* in the top-right of any lecture to send a pull request.
+
+:::

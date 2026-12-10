@@ -1,0 +1,53 @@
+---
+title: "Resources"
+---
+
+## Primary learning platform
+
+**[PennyLane by Xanadu](https://pennylane.ai/)** — differentiable-programming library for quantum computing. Pairs quantum circuits with autograd-style training. The best single stack for QML practice.
+
+- **[PennyLane Quantum Machine Learning hub](https://pennylane.ai/topics/quantum-machine-learning)** — curated introductions, tutorials, and demo notebooks on every major QML technique.
+- **[PennyLane Codebook](https://pennylane.ai/codebook/)** — interactive exercises with graded cells. *Start here.*
+
+## Canonical papers (foundational)
+
+- **Schuld, Petruccione** (2018). *Supervised Learning with Quantum Computers.* Springer. The standard textbook, written before hype took over.
+- **Biamonte et al.** (2017). *Quantum machine learning.* Nature 549, 195–202. The field-defining review.
+- **Havlíček et al.** (2019). *Supervised learning with quantum-enhanced feature spaces.* Nature 567, 209–212. The quantum-kernel paper.
+- **McClean et al.** (2018). *Barren plateaus in quantum neural network training landscapes.* Nat. Commun. 9. The paper every would-be QML practitioner should read before claiming a scaling result.
+
+## Specific algorithm references
+
+### Variational Quantum Eigensolver (VQE)
+Peruzzo et al. (2014), *A variational eigenvalue solver on a photonic quantum processor.* Nat. Commun. 5.
+
+### Quantum Approximate Optimization (QAOA)
+Farhi, Goldstone, Gutmann (2014), [*A Quantum Approximate Optimization Algorithm*](https://arxiv.org/abs/1411.4028). arXiv:1411.4028.
+
+### Quantum kernels
+Schuld, Killoran (2019), *Quantum machine learning in feature Hilbert spaces.* Phys. Rev. Lett. 122, 040504.
+
+### Honest-scope literature (essential)
+
+- Cerezo et al. (2022), [*Challenges and Opportunities in Quantum Machine Learning*](https://arxiv.org/abs/2303.09491). A measured survey of what works, what fails, and why.
+- Thanasilp, Wang, Cerezo, Holmes (2022), [*Exponential concentration and untrainability in quantum kernel methods*](https://arxiv.org/abs/2208.11060). Cold shower for the quantum-kernel pitch.
+- Gil-Fuster, Eisert, Pérez-Salinas (2023), [*Understanding quantum machine learning also requires rethinking generalization*](https://arxiv.org/abs/2306.13461). Why QML generalisation theorems have been misread.
+
+## Aggregator lists (maintained)
+
+- [FerjaniMY/Quantum_Computing_resources](https://github.com/FerjaniMY/Quantum_Computing_resources) — includes QML sub-section.
+- [brunorijsman.github.io/quantum-resource-list/](https://brunorijsman.github.io/quantum-resource-list/quantum-computing-online-courses.html).
+
+## Software
+
+- [PennyLane](https://pennylane.ai/) — primary.
+- [Qiskit Machine Learning](https://qiskit-community.github.io/qiskit-machine-learning/) — IBM's QML extensions.
+- [TensorFlow Quantum](https://www.tensorflow.org/quantum) — Google.
+- [Strawberry Fields](https://strawberryfields.ai/) — Xanadu's photonic-QC simulator.
+
+## Suggested path
+
+1. [Quantum Computing](https://airina-labs.github.io/quantum-computing/) first.
+2. **Lectures 1–3** of this course + PennyLane Codebook's "Introduction to quantum computing" and "Variational quantum algorithms" tracks.
+3. **Lectures 4–6** + Codebook's "Quantum machine learning" track + Schuld & Petruccione chapters 4–7.
+4. **Lecture 7** (honest scope) + Cerezo et al. 2022 + Thanasilp et al. 2022 before you believe any quantum-advantage claim in a QML paper.

@@ -1,0 +1,21 @@
+---
+title: "6 · Barren plateaus — why QML training often fails"
+subtitle: "The structural obstruction every QML practitioner must know"
+author: "AIRINA Labs"
+date: last-modified
+---
+
+## The statement
+
+::: {.callout-important}
+#### Theorem (McClean et al. 2018, informal)
+For sufficiently expressive random parameterised quantum circuits on $n$ qubits, the variance of the gradient of any cost function with respect to any parameter decays as $\mathrm{Var}(\partial_\theta \mathcal{L}) \in O(2^{-n})$ with probability close to one.
+
+**Consequence.** Vanishing gradients, exponentially slow training. The naive "scale up the circuit" strategy that works for neural networks is **structurally obstructed** in QML.
+:::
+
+## What this course will cover
+
+*To be written: the proof sketch via Weingarten calculus · empirical plots on 4–16 qubit circuits · known mitigation strategies (shallow circuits, local cost functions, warm-start initialisation, equivariant / symmetry-respecting ansätze) · how to tell during training whether you are in a barren plateau regime.*
+
+→ [Lecture 7 · The honest-scope claim](07-honest-scope.qmd)

@@ -1,0 +1,10 @@
+---
+title: "2 · Parameterised quantum circuits as ML models"
+subtitle: "Trainable unitaries, measurement expectations, and the parameter-shift rule"
+author: "AIRINA Labs"
+date: last-modified
+---
+
+*To be written: the generic variational ansatz $U(\theta)$ · measurement observable $\langle O \rangle_\theta$ · parameter-shift rule (Schuld et al. 2019) · comparison to classical NNs · expressivity vs trainability trade-off.*
+
+→ [Lecture 3 · Quantum kernels](03-quantum-kernels.qmd)

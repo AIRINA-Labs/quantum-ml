@@ -1,0 +1,307 @@
+---
+title: "Exercises"
+subtitle: "A 12-item bank across the 7 lectures and 2 labs. Click *Random exercise* to draw one."
+author: "AIRINA Labs"
+date: last-modified
+---
+
+The exercises are graded **easy** / **medium** / **hard** and tagged by lecture. Solutions sit behind an expandable *Show solution* fold — try to write yours down first. Items marked **open** have no single correct answer; a satisfactory response is graded on the quality of the argument, not a numeric match.
+
+::: {.exercise-controls}
+<button id="exercise-shuffle" class="btn btn-primary">🎲 Random exercise</button>
+<button id="exercise-show-all" class="btn btn-outline-secondary">Show all</button>
+<span id="exercise-count"></span>
+:::
+
+## The bank
+
+::: {.exercise-card}
+
+**Exercise 01** · *Lecture 1 — Why QML · medium · critique*
+
+Name three claims commonly made about "quantum machine learning" and for each, state whether it is defensible, suspect, or false, with one-line reasoning.
+
+<details>
+<summary>Show solution (one defensible answer)</summary>
+
+1. *"Quantum computers enable exponential speedups for ML."* — **Suspect.** HHL and cousins need very specific input conditions (sparse, well-conditioned, quantum-prepared data); most real ML doesn't fit. No claimed empirical quantum-ML advantage has survived careful classical baselining.
+2. *"Quantum kernels can be exponentially hard for classical computers to evaluate."* — **Defensible in theory, suspect in practice.** Havlíček et al. (2019) constructed a specific feature map that is hard to simulate classically; Huang et al. (2021) then showed the resulting kernel does not necessarily yield better classification than well-chosen classical kernels on real data.
+3. *"NISQ devices can train useful ML models today."* — **False.** Barren plateaus, noise-destroyed gradients, and the absence of a single demonstrated real-dataset advantage put this firmly in "aspirational" territory as of 2024–2026.
+
+</details>
+:::
+
+::: {.exercise-card}
+
+**Exercise 02** · *Lecture 2 — Variational circuits · easy · definition*
+
+What is a variational quantum circuit (also called a parameterised quantum circuit, PQC)? Give an example 2-qubit ansatz with 4 parameters.
+
+<details>
+<summary>Show solution</summary>
+
+A **variational quantum circuit** $U(\theta)$ is a parameterised quantum circuit whose structure is fixed but whose gate angles $\theta = (\theta_1, \ldots, \theta_p)$ are learned by a classical optimiser to minimise $\langle\psi(\theta)|H|\psi(\theta)\rangle$ for some observable $H$.
+
+Example hardware-efficient ansatz on 2 qubits with 4 parameters:
+$$
+U(\theta) \;=\; \text{CNOT}_{12} \cdot (R_Y(\theta_3) \otimes R_Y(\theta_4)) \cdot \text{CNOT}_{12} \cdot (R_Y(\theta_1) \otimes R_Y(\theta_2))
+$$
+applied to $|00\rangle$: four single-qubit $R_Y$ rotations + two entangling CNOTs. Stacking more layers increases expressibility but also the risk of barren plateaus.
+
+</details>
+:::
+
+::: {.exercise-card}
+
+**Exercise 03** · *Lecture 2 — Variational circuits · medium · calculation*
+
+A 1-qubit ansatz $|\psi(\theta)\rangle = R_Y(\theta)|0\rangle$. Compute $\langle Z \rangle_\theta$ as a function of $\theta$, and find the $\theta$ that minimises it.
+
+<details>
+<summary>Show solution</summary>
+
+$R_Y(\theta) = \begin{pmatrix}\cos(\theta/2) & -\sin(\theta/2) \\ \sin(\theta/2) & \cos(\theta/2)\end{pmatrix}$, so
+$$
+|\psi(\theta)\rangle = \cos(\theta/2)|0\rangle + \sin(\theta/2)|1\rangle.
+$$
+$Z$ has eigenvalues $+1$ on $|0\rangle$ and $-1$ on $|1\rangle$, so
+$$
+\langle Z \rangle_\theta \;=\; \cos^2(\theta/2) - \sin^2(\theta/2) \;=\; \cos\theta.
+$$
+Minimum at $\theta = \pi$ (or $\pi + 2\pi k$), giving $\langle Z \rangle = -1$. State at minimum: $|1\rangle$. This is the simplest non-trivial VQE: one qubit, one parameter, closed-form answer.
+
+</details>
+:::
+
+::: {.exercise-card}
+
+**Exercise 04** · *Lecture 3 — Quantum kernels · medium · analysis*
+
+A quantum feature map $|\phi(x)\rangle = U_\phi(x)|0^n\rangle$ induces a kernel $k(x, x') = |\langle\phi(x)|\phi(x')\rangle|^2$. How do you estimate $k(x, x')$ on a quantum computer, and what's the shot cost to reach additive precision $\epsilon$?
+
+<details>
+<summary>Show solution</summary>
+
+**Inversion test** (preferred, no ancilla): prepare $U_\phi(x')^\dagger U_\phi(x)|0^n\rangle$ and measure the probability of $|0^n\rangle$. That probability is exactly $|\langle\phi(x')|\phi(x)\rangle|^2 = k(x, x')$.
+
+**SWAP test** (alternative): prepare $|\phi(x)\rangle \otimes |\phi(x')\rangle$ with a controlled SWAP and measure the ancilla; outcome probability $(1 + k)/2$.
+
+Both estimators have shot-noise standard error $\sim 1/\sqrt{N}$ after $N$ shots, so to reach additive precision $\epsilon$ needs
+$$
+N = \Theta(1/\epsilon^2) \;\;\text{shots per kernel entry}.
+$$
+For a training set of $m$ examples: $O(m^2)$ kernel entries, total shots $O(m^2/\epsilon^2)$. This is where "quantum kernels don't scale" first bites — real datasets have $m \sim 10^4$ and the $m^2$ in shot count is a wall.
+
+</details>
+:::
+
+::: {.exercise-card}
+
+**Exercise 05** · *Lecture 4 — VQE · hard · algorithm*
+
+The variational quantum eigensolver minimises $\langle H\rangle_\theta$ for a Hamiltonian $H = \sum_i c_i P_i$ written as a sum of Pauli strings. List the three main cost components per VQE iteration and name the one that typically dominates.
+
+<details>
+<summary>Show solution</summary>
+
+1. **Expectation-value estimation.** Each Pauli string $P_i$ needs a measurement in its eigenbasis. Shot count for additive precision $\epsilon$ on $\langle P_i\rangle$: $O(c_i^2/\epsilon^2)$. Total per energy call: $O(\|c\|_1^2/\epsilon^2)$ where $\|c\|_1 = \sum_i |c_i|$.
+2. **Gradient computation.** Parameter-shift rule: 2 circuit evaluations per parameter. For a $p$-parameter ansatz, $2p$ extra energy calls per optimizer step.
+3. **Classical optimizer step.** Negligible — gradient descent on $p \sim O(10^2)$ parameters costs microseconds.
+
+**Dominant.** (1), by a wide margin. For a molecular Hamiltonian the number of Pauli terms is $O(n^4)$ in the number of spin-orbitals $n$, and $\|c\|_1$ can be large. Typical shot counts per chemistry-accurate energy call ($\sim 1$ kcal/mol): $10^6$–$10^9$. The entire VQE cost conversation is "how many shots to estimate $\langle H\rangle$."
+
+</details>
+:::
+
+::: {.exercise-card}
+
+**Exercise 06** · *Lecture 5 — QAOA · medium · algorithm*
+
+For Max-Cut on an unweighted graph $G = (V, E)$, write the QAOA cost Hamiltonian $H_C$ and the standard mixer $H_M$. Describe the initial state and the full depth-$p$ QAOA circuit.
+
+<details>
+<summary>Show solution</summary>
+
+Each vertex $v \in V$ gets a qubit. The cost Hamiltonian counts cut edges:
+$$
+H_C \;=\; \sum_{(u,v)\in E} \tfrac{1}{2}(I - Z_u Z_v).
+$$
+This has eigenvalue $1$ on computational-basis states where qubits $u$ and $v$ differ, $0$ where they agree. Maximising $\langle H_C\rangle$ maximises the cut.
+
+Standard mixer:
+$$
+H_M \;=\; \sum_{v \in V} X_v.
+$$
+
+**Initial state.** $|+\rangle^{\otimes n}$ — uniform superposition, the ground state of $-H_M$.
+
+**Depth-$p$ QAOA circuit.**
+$$
+|\psi(\gamma, \beta)\rangle \;=\; e^{-i\beta_p H_M} e^{-i\gamma_p H_C} \cdots e^{-i\beta_1 H_M} e^{-i\gamma_1 H_C} |+\rangle^{\otimes n}.
+$$
+The classical optimiser tunes $(\gamma_1, \beta_1, \ldots, \gamma_p, \beta_p)$ to maximise $\langle H_C\rangle_{\psi(\gamma,\beta)}$. Each $e^{-i\gamma H_C}$ decomposes into commuting $ZZ$-rotations (one per edge); each $e^{-i\beta H_M}$ is a per-qubit $X$-rotation.
+
+</details>
+:::
+
+::: {.exercise-card}
+
+**Exercise 07** · *Lecture 5 — QAOA · hard · analysis*
+
+Farhi–Goldstone–Gutmann (2014) showed depth-$p=1$ QAOA on 3-regular Max-Cut achieves approximation ratio $\ge 0.6924$. Why was this a landmark, and what remains open about QAOA's advantage?
+
+<details>
+<summary>Show solution</summary>
+
+**Why landmark.** It was the *first* nontrivial, unconditional quantum approximation guarantee for an NP-hard combinatorial problem. Unconditional = no complexity-theoretic assumption; approximation ratio $0.6924$ comfortably exceeds the trivial $0.5$ of random assignment. The result set the template for the entire QAOA research programme.
+
+**What remains open (as of 2024–2026).**
+1. **Beating Goemans–Williamson?** The classical SDP achieves approximation ratio $\approx 0.878$ on Max-Cut. Does QAOA at any bounded depth beat GW? Current evidence: no — Lykov et al. and subsequent work show classical SDPs still dominate on most instance families.
+2. **Any demonstrated quantum advantage?** Classical polynomial-time heuristics (local search + backtracking) typically match or beat QAOA on real Max-Cut instances. The parameter regime where QAOA wins hasn't been identified.
+3. **Scaling to large $p$.** Does QAOA converge to the optimum as $p \to \infty$? Analytical results are limited; numerical evidence is instance-dependent and doesn't scale beyond $n \sim 20$ qubits. The adiabatic limit suggests yes in principle, but the required depth may be prohibitive.
+
+</details>
+:::
+
+::: {.exercise-card}
+
+**Exercise 08** · *Lecture 6 — Barren plateaus · medium · analysis*
+
+McClean et al. (2018) showed that for random deep variational circuits, the gradient of the cost has variance exponentially small in the number of qubits $n$. State the practical consequence and name two mitigation strategies that actually work.
+
+<details>
+<summary>Show solution</summary>
+
+**Consequence.** Starting from a random initialisation, the gradient landscape is exponentially flat. Gradient-based optimisation needs exponentially many shots to resolve the gradient against shot noise, so training stalls — a *barren plateau*. Non-gradient optimisers (SPSA, Nelder–Mead) help only marginally.
+
+**Mitigations that empirically help:**
+1. **Local observables + shallow circuits.** Cerezo et al. (2021) proved that if $H$ acts on $O(1)$ qubits and the ansatz has depth $O(\log n)$, the gradient variance is polynomial in $n$. Operational rule: don't use global observables, don't use deep hardware-efficient ansätze.
+2. **Problem-informed ansatz.** Hamiltonian-variational ansatz, QAOA-style ansatz, unitary coupled cluster for chemistry — these have structure matching the problem and avoid the Haar-random regime. Trade-off: less expressive, more trainable.
+3. **Structured initialisation.** Identity-block init, layerwise training. Trades expressibility for trainability.
+
+**Modern caveat (2024+).** Recent work (Cerezo, Verdon, Huang et al.) shows that many variational circuits which *avoid* barren plateaus are also *classically simulable*. The intersection of "trainable" and "quantum-hard" may be small — the plateau is partly diagnostic of where quantum advantage is unlikely.
+
+</details>
+:::
+
+::: {.exercise-card}
+
+**Exercise 09** · *Lecture 7 — Honest scope · medium · critique*
+
+Pick two application claims commonly made for near-term QML. For each, state the current empirical status — not "potential" but what has been *demonstrated* as of 2024–2026.
+
+<details>
+<summary>Show solution (one defensible pair)</summary>
+
+1. **Quantum chemistry via VQE.** *Claim:* NISQ devices will enable useful chemistry simulation. *Status:* demonstrated for very small molecules (H₂, LiH, BeH₂) with resource counts comparable to classical CCSD on the same molecule — no advantage. For molecules where classical methods fail, shot counts to reach chemical accuracy (1 kcal/mol) explode and noise destroys the signal. Useful today: no.
+2. **Quantum ML for classification.** *Claim:* quantum kernels / variational classifiers outperform classical on real data. *Status:* no demonstrated advantage on any real-world dataset after fair classical baselining (RBF-kernel SVM, gradient-boosted trees, deep networks). Huang et al. (2021) proved equivalent sample complexity classically for quantum kernels. Empirical gap to classical SOTA: typically zero or unfavourable.
+
+**Common thread.** Claims that outlast "future potential" require either a complexity-theoretic hardness proof (rare) or a demonstrated empirical gap (none so far). Honest QML research targets what will enable advantage *conditional on error-corrected devices*, not what's trainable today.
+
+</details>
+:::
+
+::: {.exercise-card}
+
+**Exercise 10** · *Lab 1 — PennyLane first contact · easy · reproduction*
+
+In PennyLane, write a 1-qubit variational circuit $R_Y(\theta)$ measuring $\langle Z\rangle$, and use autograd to find the $\theta$ minimising $\langle Z\rangle$. Compare against the analytical answer from Exercise 3.
+
+<details>
+<summary>Show solution</summary>
+
+```python
+import pennylane as qml
+import pennylane.numpy as pnp
+
+dev = qml.device("default.qubit", wires=1)
+
+@qml.qnode(dev, interface="autograd")
+def circuit(theta):
+    qml.RY(theta, wires=0)
+    return qml.expval(qml.PauliZ(0))
+
+theta = pnp.array(0.1, requires_grad=True)
+opt = qml.GradientDescentOptimizer(0.1)
+for _ in range(200):
+    theta = opt.step(circuit, theta)
+print(f"theta* = {theta:.4f}, <Z> = {circuit(theta):.4f}")
+# Expect theta* ≈ 3.1416, <Z> ≈ -1.0000
+```
+
+Expected: $\theta^* \approx \pi$, $\langle Z\rangle \approx -1$. This matches the analytical minimum from Exercise 3. Convergence takes $\sim 50$ iterations at learning rate $0.1$ from $\theta_0 = 0.1$.
+
+**Common bugs.** (a) Omitting `requires_grad=True` — parameter not traced, no gradient. (b) Learning rate too high — overshoots the minimum, oscillates. (c) Starting at $\theta_0 = 0$ — gradient is exactly zero there (we're on a stationary point of $\cos\theta$), so SGD can't escape without noise or a small perturbation.
+
+</details>
+:::
+
+::: {.exercise-card}
+
+**Exercise 11** · *Lab 2 — QML classifier · medium · experiment*
+
+On a 2D synthetic dataset, a variational quantum classifier gets 88% test accuracy and an RBF-kernel SVM gets 92%. Is this evidence of "quantum disadvantage"? Justify.
+
+<details>
+<summary>Show solution</summary>
+
+**No**, not as evidence of anything — for four reasons:
+
+1. **Single-run comparison.** A 4-point gap on one dataset with one train/test split is comfortably within noise. Rerun with 20 seeds and compute error bars before claiming a trend.
+2. **Hyperparameter fairness.** Was the SVM's $(\gamma, C)$ cross-validated? Was the variational circuit's $(\text{depth, learning rate, initialisation, number of layers})$ tuned? Unequal tuning invalidates the comparison.
+3. **Baseline choice.** RBF-SVM is a strong classical baseline; compare to a weak baseline (linear classifier) and the direction flips. The honest question is "classical-best vs quantum-best," not "this classical vs this quantum."
+4. **What would evidence of advantage look like?** A quantum model consistently beating *all* competitive classical methods on a specific dataset, replicable across seeds, with resource comparisons (training time, parameter count, inference time, shot cost) that favour quantum.
+
+**Honest conclusion.** The 88% vs 92% result says *"the variational classifier is competitive but not winning on this problem."* It does not say "quantum ML doesn't work" — it just says you haven't demonstrated advantage. For most published QML experiments, that distinction is where the paper should end.
+
+</details>
+:::
+
+::: {.exercise-card}
+
+**Exercise 12** · *Lecture 7 — Honest scope · open · outlook*
+
+Looking at the 2024–2026 QML landscape (barren plateaus, de-quantisation of kernel methods, classical shadows, measurement overhead) — name one application domain where you'd expect near-term QML to find real traction, if any. Defend your choice in 3–5 sentences.
+
+<details>
+<summary>Show solution (one defensible answer)</summary>
+
+**Quantum chemistry on systems near the current classical frontier** ($\sim 30$–$50$ spin-orbitals, moderate static correlation). Here classical methods (CCSD(T), DMRG) are at their limits but not completely useless, so the quantum-vs-classical comparison is well-defined; VQE with symmetry-preserving ansätze (adaptive VQE, k-UpCCGSD) already matches CCSD(T) on known cases. The regime isn't trivially classical, isn't fully fault-tolerant, and has concrete scientific value — a near-term sweet spot. Error correction is still too expensive for molecules of practical interest (drug design, catalyst screening), but the *pre-FTQC regime* where mid-scale noise is tolerable is plausible.
+
+**Alternative defensible answers:** (a) specific combinatorial problems where structured QAOA exploits symmetry (e.g., portfolio optimisation under a specific constraint family); (b) *quantum-inspired classical algorithms* where the quantum formulation guided a new classical insight (Tang 2018 dequantisation of HHL inspired practical sketching methods); (c) quantum reservoirs for time-series tasks where the dataset's dynamics match the noise spectrum.
+
+The honest position: **no demonstrated advantage yet, but quantum chemistry is the most defensible bet.**
+
+</details>
+:::
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  const cards = Array.from(document.querySelectorAll('.exercise-card'));
+  const shuffleBtn = document.getElementById('exercise-shuffle');
+  const showAllBtn = document.getElementById('exercise-show-all');
+  const counter = document.getElementById('exercise-count');
+  let lastIdx = -1;
+
+  function showAll() {
+    cards.forEach(c => c.style.display = '');
+    counter.textContent = `Showing all ${cards.length}`;
+  }
+  function showRandom() {
+    if (cards.length === 0) return;
+    let idx;
+    do { idx = Math.floor(Math.random() * cards.length); }
+    while (cards.length > 1 && idx === lastIdx);
+    lastIdx = idx;
+    cards.forEach((c, i) => c.style.display = (i === idx) ? '' : 'none');
+    counter.textContent = `Exercise ${idx + 1} of ${cards.length}`;
+    cards[idx].scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  shuffleBtn.addEventListener('click', showRandom);
+  showAllBtn.addEventListener('click', showAll);
+  showAll();
+});
+</script>
+
+Return to the [course home](index.qmd).

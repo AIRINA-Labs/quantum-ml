@@ -1,0 +1,10 @@
+---
+title: "5 · Quantum Approximate Optimization Algorithm (QAOA)"
+subtitle: "A quantum heuristic for combinatorial optimisation, with real benchmarks"
+author: "AIRINA Labs"
+date: last-modified
+---
+
+*To be written: Farhi–Goldstone–Gutmann 2014 formulation · cost Hamiltonian and mixer Hamiltonian · depth $p$ and approximation ratio · performance on MaxCut and TSP · honest benchmarks vs CPLEX / Gurobi / simulated annealing · when and how QAOA fails to beat classical heuristics.*
+
+→ [Lecture 6 · Barren plateaus](06-barren-plateaus.qmd)

@@ -1,0 +1,30 @@
+---
+title: "7 · When does quantum ML actually beat classical ML?"
+subtitle: "A careful walk through the current evidence — mostly negative, occasionally positive"
+author: "AIRINA Labs"
+date: last-modified
+---
+
+## The honest-scope claim, reinforced
+
+The empirical answer, as of 2026: **almost never, on general supervised-learning tasks**. The places where quantum ML plausibly helps are:
+
+1. **Problems with native quantum structure.** Ground-state preparation (VQE on molecular Hamiltonians), quantum dynamics simulation (variational quantum simulation). Classical is literally hard; quantum has information-theoretic reasons to help.
+2. **Specific kernels on specific data.** Havlíček et al. 2019 showed a dataset family with a provable separation; subsequent work (Thanasilp et al. 2022) shows the general quantum-kernel pitch fails exponentially fast in the number of qubits for random feature maps.
+3. **Hybrid combinatorial optimisation with honest baselines.** QAOA on structured graphs where CPLEX / Gurobi are also run and engineering-cost is reported.
+
+## What this course will cover
+
+*To be written: Tang 2019 dequantisation of quantum recommendations · the exponential-concentration results on quantum kernels · the Cerezo et al. 2022 survey framework for honest-scope · how to design a fair benchmark that respects engineering-cost asymmetry.*
+
+::: {.callout-warning}
+#### The hype trap, one last time
+If a QML paper claims a speedup, three questions:
+1. **Was the classical baseline strong?** (Not "a vanilla neural network from 2015.")
+2. **Was the engineering cost reported?** (Qubits, gates, shots, calibration overhead.)
+3. **Was the result replicable on a different instance distribution, or does it live on one benchmark?**
+
+A "yes" to all three on a specific claim is rare. Lecture 7 of the Quantum TDA course has the clearest analogue — the Schmidhuber–Lloyd 2023 PRX Quantum paper formalises when a QTDA speedup is possible and when it is impossible.
+:::
+
+Return to the [course home](../index.qmd).

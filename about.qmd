@@ -1,0 +1,29 @@
+---
+title: "About"
+---
+
+## Audience
+
+Graduate students in computer science, mathematics, physics, or applied statistics who already know quantum computing basics (qubits, circuits, phase estimation) and machine learning basics (gradient descent, kernels, regularisation, generalisation).
+
+If you are new to quantum computing, take [Quantum Computing](https://airina-labs.github.io/quantum-computing/) first. If you are new to ML, take [Machine Learning](https://airina-labs.github.io/machine-learning/).
+
+## What makes this course different
+
+**Explicit honest-scope framing.** The quantum-ML literature contains more ML-advantage claims that evaporate under scrutiny than any other area of quantum computing. The course treats honest-scope analysis as a skill, not an afterthought.
+
+## Licence
+
+CC BY 4.0.
+
+## Citation
+
+```bibtex
+@misc{airina2026qml,
+  title  = {Quantum Machine Learning — a course by AIRINA Labs},
+  author = {{AIRINA Labs}},
+  year   = {2026},
+  url    = {https://airina-labs.github.io/quantum-ml/},
+  note   = {Open-access, CC BY 4.0}
+}
+```

@@ -1,0 +1,12 @@
+---
+title: "Lab 2 · A QML classifier on real data (honest benchmark)"
+subtitle: "Variational quantum classifier on sklearn digits — compared head-to-head with a classical RF baseline"
+author: "AIRINA Labs"
+date: last-modified
+---
+
+*To be filled in: variational quantum classifier (VQC) via PennyLane on a small subset of sklearn digits · angle-encoding feature map · 4-qubit ansatz, depth 3 · trained with Adam · compared against a Random Forest baseline on the same data · McNemar significance test · honest reporting of qubits, gates, shots, and training time.*
+
+**Expected finding.** The VQC will reach moderate accuracy (~70–80 % on a 3-class subset) but will **not** significantly outperform the RF baseline, in a lab-report structured identically to the [TDA digits lab](../../tda/labs/02-digits-classification.qmd) — the same complementarity rule applies.
+
+Return to the [course home](../index.qmd).

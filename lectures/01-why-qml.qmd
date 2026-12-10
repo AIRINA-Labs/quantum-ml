@@ -1,0 +1,33 @@
+---
+title: "1 · Why quantum machine learning — and the honest scope"
+subtitle: "What a qubit could buy an ML pipeline, and the places that promise is mostly undelivered"
+author: "AIRINA Labs"
+date: last-modified
+format:
+  html:
+    code-fold: true
+---
+
+## The three-part pitch
+
+A quantum machine-learning pipeline encodes data into a quantum state, applies a parameterised unitary (the "model"), and reads out measurement statistics (the "prediction"). Three mechanisms are hypothesised to help:
+
+1. **Exponentially large feature spaces.** A quantum state of $n$ qubits lives in $\mathbb{C}^{2^n}$; some kernels built from such states would require exponentially many classical features.
+2. **Native variational optimisation.** Parameterised quantum circuits are trainable with gradient methods (parameter-shift rule), often with fewer parameters than a comparable neural network.
+3. **Quantum-only structure.** Problems with intrinsic quantum structure (ground-state preparation, dynamics simulation) are where quantum computers have a genuine information-theoretic advantage.
+
+## The honest-scope claim
+
+::: {.callout-warning}
+#### What this course will not endorse
+The claim that quantum ML meaningfully outperforms classical ML on **general supervised-learning tasks** currently has no rigorous support. The field has repeatedly produced advantages that evaporate once the classical baseline is strengthened (Tang 2019 on recommendations, the quantum-kernel exponential-concentration results of Thanasilp et al. 2022). Lecture 7 covers this in detail.
+
+Where quantum ML plausibly helps: **structured inputs with known quantum encoding** (molecular ground states, equivariance groups, specific lattice models) and **hybrid optimisation** (QAOA for combinatorial problems where strong classical baselines are also run and the engineering-cost accounting is honest).
+:::
+
+## What we will cover
+
+- Lectures 2–6: the toolkit (variational circuits, kernels, VQE, QAOA, barren plateaus).
+- Lecture 7: when QML actually beats classical ML — a careful walk through the current evidence.
+
+→ [Lecture 2 · Parameterised quantum circuits as ML models](02-variational-circuits.qmd)

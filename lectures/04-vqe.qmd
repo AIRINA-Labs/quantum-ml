@@ -1,0 +1,10 @@
+---
+title: "4 · Variational Quantum Eigensolver (VQE)"
+subtitle: "Ground-state energy as a variational optimisation on a quantum computer"
+author: "AIRINA Labs"
+date: last-modified
+---
+
+*To be written: the Rayleigh-Ritz variational principle · Hamiltonian decomposition into Pauli strings · hardware-efficient ansätze vs chemically-motivated ansätze · ADAPT-VQE · error mitigation · known classical-competitive results (STO-3G hydrogen, lithium hydride) and known hard instances (strongly-correlated electrons).*
+
+→ [Lecture 5 · Quantum Approximate Optimization Algorithm (QAOA)](05-qaoa.qmd)
