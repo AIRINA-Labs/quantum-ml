@@ -1,0 +1,16 @@
+[
+  {
+    "listing": "/index.html",
+    "items": [
+      "/lectures/01-why-qml.html",
+      "/lectures/02-variational-circuits.html",
+      "/lectures/03-quantum-kernels.html",
+      "/lectures/04-vqe.html",
+      "/lectures/05-qaoa.html",
+      "/lectures/06-barren-plateaus.html",
+      "/lectures/07-honest-scope.html",
+      "/labs/01-pennylane-first-contact.html",
+      "/labs/02-qml-classifier.html"
+    ]
+  }
+]
