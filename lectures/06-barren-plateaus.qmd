@@ -1,21 +1,187 @@
 ---
 title: "6 · Barren plateaus — why QML training often fails"
 subtitle: "The structural obstruction every QML practitioner must know"
+description: "Barren plateaus in parameterised quantum circuits: the McClean et al. 2018 theorem derived via Weingarten calculus, three families of mitigation strategies (local observables, problem-informed ansätze, structured initialisation), and the 2023+ caveat that trainability may imply classical simulability."
 author: "AIRINA Labs"
 date: last-modified
+format:
+  html:
+    code-fold: true
 ---
 
-## The statement
+## What you'll get from this lecture
 
-::: {.callout-important}
-#### Theorem (McClean et al. 2018, informal)
-For sufficiently expressive random parameterised quantum circuits on $n$ qubits, the variance of the gradient of any cost function with respect to any parameter decays as $\mathrm{Var}(\partial_\theta \mathcal{L}) \in O(2^{-n})$ with probability close to one.
+By the end of this page you'll be able to:
 
-**Consequence.** Vanishing gradients, exponentially slow training. The naive "scale up the circuit" strategy that works for neural networks is **structurally obstructed** in QML.
-:::
+- State the McClean, Boixo, Smelyanskiy, Babbush, Neven (2018) theorem: for sufficiently random parameterised quantum circuits on $n$ qubits, the variance of the gradient of any cost function decays as $O(2^{-n})$.
+- Sketch the proof via second-moment integration over the Haar measure (Weingarten calculus) and understand why "sufficiently expressive" is the critical hypothesis.
+- Distinguish three families of mitigations — local observables on shallow circuits (Cerezo et al. 2021), problem-informed ansätze, and structured initialisation — and say what each costs you.
+- State the 2023–2024 "classical simulability conjecture": the conditions that guarantee trainability also guarantee classical simulability, which, if correct, would cap the usefulness of generic VQAs.
+- Diagnose a barren plateau empirically on your own circuits before wasting shots training through one.
 
-## What this course will cover
+## The statement, carefully
 
-*To be written: the proof sketch via Weingarten calculus · empirical plots on 4–16 qubit circuits · known mitigation strategies (shallow circuits, local cost functions, warm-start initialisation, equivariant / symmetry-respecting ansätze) · how to tell during training whether you are in a barren plateau regime.*
+Let $U(\boldsymbol{\theta})$ be a PQC with $p$ parameters, $\lvert \psi(\boldsymbol{\theta}) \rangle = U(\boldsymbol{\theta}) \lvert 0 \rangle^{\otimes n}$, and $f(\boldsymbol{\theta}) = \langle \psi(\boldsymbol{\theta}) \rvert O \lvert \psi(\boldsymbol{\theta}) \rangle$ for some observable $O$.
 
-→ [Lecture 7 · The honest-scope claim](07-honest-scope.qmd)
+**McClean–Boixo–Smelyanskiy–Babbush–Neven (2018), informally.** Suppose the PQC is deep enough that $U(\boldsymbol{\theta})$ forms a 2-design on $\mathrm{SU}(2^n)$ when $\boldsymbol{\theta}$ is sampled uniformly. Then for any parameter $\theta_k$:
+$$
+\mathbb{E}_{\boldsymbol{\theta}} \left[ \frac{\partial f}{\partial \theta_k} \right] = 0, \qquad \mathrm{Var}_{\boldsymbol{\theta}} \left[ \frac{\partial f}{\partial \theta_k} \right] \in O(2^{-n}).
+$$
+
+**Operational consequence.** To detect the direction of descent, a shot-based parameter-shift estimator of the gradient needs $N$ shots such that the sample standard deviation $\propto 1/\sqrt{N}$ is below the true gradient. With true gradient $O(2^{-n/2})$ (square root of variance), the shot count must be $N = \Omega(2^n)$. Training time is **exponential in the qubit count**. "Scale up the circuit" is structurally obstructed.
+
+**"Sufficiently random" means what?** The hypothesis is that the ansatz forms an approximate 2-design: that is, the first two moments of $U(\boldsymbol{\theta})$ averaged over $\boldsymbol{\theta}$ match the moments of a uniformly random unitary. Standard hardware-efficient ansätze (RZ/RY/RZ + CNOT ring) satisfy this at depth $O(\mathrm{poly}(n))$ (Harrow & Low 2009). Shallower circuits do not, which is why mitigation via shallow circuits works.
+
+## A proof sketch via Weingarten calculus
+
+The key computational tool is averaging polynomial functions of a Haar-random unitary over the unitary group $\mathcal{U}(d)$. For a 2-design, the first two moments are the same as for Haar.
+
+**Lemma (second-moment Haar formula).** For $A, B \in \mathrm{Mat}(d)$,
+$$
+\int_{\mathcal{U}(d)} U^\dagger A U B U^\dagger A' U B'\, dU = \frac{1}{d^2 - 1}\big[\mathrm{Tr}(A A') \mathrm{Tr}(B) \mathrm{Tr}(B') + \mathrm{Tr}(A)\mathrm{Tr}(A')\mathrm{Tr}(BB')\big] - (\text{lower order}),
+$$
+with the Weingarten function $\mathrm{Wg}$ giving the exact coefficients. For large $d = 2^n$ the leading terms dominate.
+
+**Setup.** Decompose $U(\boldsymbol{\theta}) = U_B \cdot V(\theta_k) \cdot U_A$, where $V(\theta_k) = e^{-i \theta_k G/2}$ is the gate whose parameter we differentiate (generator $G$ with eigenvalues $\pm 1$), and $U_A, U_B$ are the fixed parts before and after. The gradient is
+$$
+\frac{\partial f}{\partial \theta_k} = -i \langle 0 \rvert U_A^\dagger V^\dagger [G, U_B^\dagger O U_B] V U_A \lvert 0 \rangle / 2.
+$$
+
+**Taking the expectation over $\boldsymbol{\theta}$.** The parameter assumption is that $U_A$ and $U_B$ each separately form a 2-design (this is the "sufficiently expressive on both sides" hypothesis). Apply the Haar formula to each in turn. The first moment vanishes because $\mathbb{E}[U \rho U^\dagger] = I/d$ (the maximally mixed state) and $\mathrm{Tr}[G \cdot I/d] = 0$ for traceless $G$.
+
+For the variance, the second-moment computation gives, after algebra,
+$$
+\mathrm{Var}\left[\frac{\partial f}{\partial \theta_k}\right] = \frac{1}{2(d^2 - 1)}\big(\mathrm{Tr}[O^2] - \mathrm{Tr}[O]^2 / d\big) \cdot (\text{similar factor with } G).
+$$
+With $d = 2^n$, the prefactor is $O(2^{-2n})$. For $O$ a bounded-norm observable with $\mathrm{Tr}[O^2] = O(d)$ (typical), the variance is $O(2^{-n})$, matching McClean et al. $\blacksquare$
+
+The intuition: if a circuit is sufficiently random that its output distribution looks maximally mixed, then local perturbations of a parameter produce a signal that is exponentially small in the dimension. There is no "direction" for an optimiser to see.
+
+## Barren plateaus beyond the 2-design regime
+
+The original 2018 result requires the ansatz to form a 2-design. A series of follow-ups generalised:
+
+- **Cerezo et al. (2021, *Nature Communications*).** Even for *shallow* circuits ($O(\log n)$ depth), a *global* observable like $O = \lvert 0 \rangle \langle 0 \rvert^{\otimes n}$ produces exponentially vanishing gradients. Local observables ($O = \lvert 0 \rangle \langle 0 \rvert \otimes I^{\otimes n-1}$) have $O(\mathrm{poly}(n))$ gradient variance on shallow circuits. **The combination of shallow circuit + local observable is a viable mitigation.**
+- **Noise-induced barren plateaus** (Wang et al. 2021, *Nature Communications*). Noisy hardware produces an additional source of plateau: as circuit depth grows, the noisy state converges to the maximally mixed state regardless of parameters, and gradients vanish from the noise model itself. This is not avoided by changing the ansatz — it is a hardware-fidelity problem.
+- **Entanglement-induced barren plateaus** (Marrero, Kieferová, Wiebe 2021, *PRX Quantum*). Even for non-2-design ansätze, high entanglement entropy between the target qubits and an environment produces plateaus.
+- **Barren plateaus from problem symmetry** (Fontana et al. 2024, *Nature Communications*, and arXiv:2309.07902). A unified Lie-algebraic framework: the gradient variance is governed by the *dynamical Lie algebra* of the ansatz generators. Exponentially large DLA → plateau. Polynomially small DLA → no plateau.
+
+The Fontana et al. result is important because it ties the diverse barren-plateau phenomena to a single algebraic invariant. The practical consequence: when you design a problem-informed ansatz, you are implicitly restricting the DLA, and that is what lets you escape the plateau.
+
+## Three families of mitigation
+
+### 1. Local observables on shallow circuits (Cerezo et al. 2021)
+
+Use a *local cost function* — one that depends only on a constant number of qubits — and a circuit of depth $O(\log n)$. The gradient variance is then $O(1/\mathrm{poly}(n))$ instead of $O(2^{-n})$.
+
+**Cost.** The local observable may not be the thing you want to optimise. For VQE, the energy is not local in general; for classification, the single-qubit $Z$ expectation is local but might not capture the data. You trade trainability for alignment to your true objective.
+
+### 2. Problem-informed ansätze
+
+UCCSD for chemistry; QAOA for combinatorial optimisation; equivariant circuits for problems with known symmetries. These ansätze explore a submanifold of $\mathrm{SU}(2^n)$ whose DLA is polynomial in $n$, and consequently gradients do not vanish exponentially.
+
+**Cost.** You need to know enough about the problem to design the ansatz. For VQE this means understanding the fermionic excitation structure; for QAOA this means a good cost Hamiltonian; for equivariant circuits this means knowing the symmetry group.
+
+### 3. Structured initialisation
+
+Instead of initialising $\boldsymbol{\theta}$ uniformly over $[0, 2\pi)^p$, start from a point where the circuit is close to the identity. Specifically:
+
+- **Identity initialisation** (Grant, Wossnig, Ostaszewski, Benedetti 2019): initialise so that $U(\boldsymbol{\theta}_0) = I$ and the circuit does nothing, then train away from identity. In early training the circuit is near identity, far from the 2-design regime, and gradients are non-trivial. Not a cure — once training proceeds to a 2-design-like point, the plateau reasserts itself.
+- **Layer-wise training** (Skolik et al. 2021): train one layer at a time, holding deeper layers at identity. Each layer sees a less-random effective circuit and trains locally.
+- **Gaussian / small-angle initialisation**: scale initial parameters by $1/\sqrt{p}$ or similar. Helps empirically; theoretical analysis in Zhang, Gao, Yuan (2022, *Nature Communications*).
+- **Classical pretraining**: solve a classical surrogate of the problem, map the solution back to QC parameters as a warm start. Standard in QAOA (Egger, Marecek, Woerner 2021).
+
+**Cost.** Structured initialisation delays the plateau; it does not eliminate it. If optimisation needs many steps to find a solution, the parameters drift into the 2-design regime and gradients vanish anyway.
+
+## Diagnosing a barren plateau in practice
+
+Before launching a long VQA training, check whether you are in a plateau regime. Three practical diagnostics:
+
+```{python}
+# requires: pennylane>=0.36, numpy, matplotlib
+# install: pip install pennylane numpy matplotlib
+
+import pennylane as qml
+from pennylane import numpy as pnp
+import numpy as np
+import matplotlib.pyplot as plt
+
+def hardware_efficient_ansatz(params, n_qubits, n_layers):
+    for layer in range(n_layers):
+        for q in range(n_qubits):
+            qml.RZ(params[layer, q, 0], wires=q)
+            qml.RY(params[layer, q, 1], wires=q)
+            qml.RZ(params[layer, q, 2], wires=q)
+        for q in range(n_qubits):
+            qml.CNOT(wires=[q, (q + 1) % n_qubits])
+
+def gradient_variance(n_qubits, n_layers, n_samples=100, seed=0):
+    dev = qml.device("default.qubit", wires=n_qubits)
+    rng = np.random.default_rng(seed)
+
+    @qml.qnode(dev, diff_method="parameter-shift")
+    def circuit(params):
+        hardware_efficient_ansatz(params, n_qubits, n_layers)
+        return qml.expval(qml.PauliZ(0))
+
+    grads = []
+    for _ in range(n_samples):
+        params = pnp.array(
+            rng.uniform(0, 2 * np.pi, (n_layers, n_qubits, 3)),
+            requires_grad=True,
+        )
+        g = qml.grad(circuit)(params)
+        grads.append(g[0, 0, 0])              # a single parameter
+    return np.var(grads)
+
+# Sweep over qubit counts for a fixed-depth ansatz.
+# Deep enough to approximate a 2-design.
+n_qubits_list = [2, 4, 6, 8]
+variances = [gradient_variance(n, n_layers=5) for n in n_qubits_list]
+
+for n, v in zip(n_qubits_list, variances):
+    print(f"n = {n:2d}:  Var(grad) = {v:.5f}   (2^-n = {2.0**-n:.5f})")
+```
+
+The expected pattern: `Var(grad)` falls by a factor of roughly 2 for each additional qubit. On a log plot, variance versus $n$ looks like a straight line with slope $-\log_{10} 2 \approx -0.301$.
+
+Three signs you're in a barren plateau regime in production training:
+
+- Gradient magnitudes are consistent with shot noise alone — if the parameter-shift estimator returns gradients of magnitude $\lesssim 1/\sqrt{N_{\text{shots}}}$, you are not seeing real signal.
+- The loss plateaus near the initialisation value and shows no systematic trend.
+- The variance of the gradient across different random initialisations is at the level of the shot noise. If so, the gradient has no coherent direction.
+
+## The trainability-vs-simulability tension (2023+)
+
+A line of work started by Cerezo and co-authors (arXiv:2312.09121 and successors through 2024) makes a provocative claim. Roughly: **every mitigation that provably avoids barren plateaus also makes the circuit classically simulable.**
+
+The argument: barren plateaus arise when the ansatz has an exponentially large dynamical Lie algebra. Mitigations (shallow depth, problem-informed structure, symmetry respect) all correspond to polynomially bounded DLAs. A polynomially bounded DLA means the Heisenberg-picture evolution of operators stays within a polynomial-size subspace, and that subspace can be classically simulated by tracking the subspace basis.
+
+**Status.** This is a *conjecture* backed by several specific instances (QAOA at constant depth is classically simulable by polynomial-time algorithms on sparse graphs; shallow-circuit + local-observable VQAs often have efficient classical surrogates; matchgate / IQP / near-Clifford circuits are all simulable). No fully general proof exists as of 2026. The conjecture, if correct, would imply that **generic VQAs with trainability guarantees have no quantum advantage** — the quantum advantage would live in the untrainable regime.
+
+The research community is actively debating whether this cap is fundamental or whether a clever construction escapes it. The honest reading as of 2026: the burden of proof is on a VQA paper to show that its result does not fall into the known classically-simulable regimes. Many published "quantum machine learning" results do not pass this bar.
+
+## Honest caveats
+
+- The barren plateau result is a statement about *random initialisation* on *generic ansätze*. It does not say that no specific $(\boldsymbol{\theta}, \text{ansatz})$ combination works; it says that if you draw at random, you have exponentially bad odds.
+- Mitigations exist and empirically work on small ($n \le 20$) problems. Whether they scale to the qubit counts that could offer quantum advantage is unknown.
+- The trainability-vs-simulability conjecture is contested. Do not cite it as settled fact.
+- "No barren plateau was observed in our experiment" is not evidence of absence — small-$n$ experiments are below the regime where the exponential decay dominates. Always check gradient variance as a function of $n$.
+
+## References
+
+- **McClean, J. R., Boixo, S., Smelyanskiy, V. N., Babbush, R., & Neven, H.** (2018). "Barren plateaus in quantum neural network training landscapes." *Nature Communications*, 9, 4812. arXiv:1803.11173. [canonical]
+- **Cerezo, M., Sone, A., Volkoff, T., Cincio, L., & Coles, P. J.** (2021). "Cost function dependent barren plateaus in shallow parameterized quantum circuits." *Nature Communications*, 12, 1791. arXiv:2001.00550. [canonical] Local-observable mitigation.
+- **Wang, S., Fontana, E., Cerezo, M., Sharma, K., Sone, A., Cincio, L., & Coles, P. J.** (2021). "Noise-induced barren plateaus in variational quantum algorithms." *Nature Communications*, 12, 6961. arXiv:2007.14384. [canonical]
+- **Marrero, C. O., Kieferová, M., & Wiebe, N.** (2021). "Entanglement-induced barren plateaus." *PRX Quantum*, 2, 040316. arXiv:2010.15968. [canonical]
+- **Fontana, E., Herman, D., Chakrabarti, S., Kumar, N., Yalovetzky, R., Heredge, J., Sureshbabu, S. H., & Pistoia, M.** (2024). "Characterizing barren plateaus in quantum ansätze with the adjoint representation." *Nature Communications*, 15, 7171. arXiv:2309.07902. [canonical]
+- **Grant, E., Wossnig, L., Ostaszewski, M., & Benedetti, M.** (2019). "An initialization strategy for addressing barren plateaus in parametrized quantum circuits." *Quantum*, 3, 214. arXiv:1903.05076. [canonical]
+- **Skolik, A., McClean, J. R., Mohseni, M., van der Smagt, P., & Leib, M.** (2021). "Layerwise learning for quantum neural networks." *Quantum Machine Intelligence*, 3, 5. arXiv:2006.14904. [canonical]
+- **Zhang, K., Gao, L., & Yuan, X.** (2022). "Escaping from the barren plateau via Gaussian initializations in deep variational quantum circuits." *Nature Communications*, 13, 7925. arXiv:2203.09376. [canonical]
+- **Harrow, A. W. & Low, R. A.** (2009). "Random quantum circuits are approximate 2-designs." *Communications in Mathematical Physics*, 291, 257–302. arXiv:0802.1919. [canonical]
+- **Cerezo, M., Larocca, M., García-Martín, D., Diaz, N. L., Braccia, P., Fontana, E., Rudolph, M. S., Bermejo, P., Ijaz, A., Thanasilp, S., Anschuetz, E. R., & Holmes, Z.** (2024). "Does provable absence of barren plateaus imply classical simulability? Or, why we need to rethink variational quantum computing." arXiv:2312.09121. [preprint, unverified]
+- **Egger, D. J., Marecek, J., & Woerner, S.** (2021). "Warm-starting quantum optimization." *Quantum*, 5, 479. arXiv:2009.10095. [canonical]
+
+## Next
+
+→ [Lecture 7 · When does quantum ML actually beat classical ML?](07-honest-scope.qmd) — the course's honest conclusion. A survey of what the current evidence supports, where the defensible applications live, and how to read a QML paper critically.

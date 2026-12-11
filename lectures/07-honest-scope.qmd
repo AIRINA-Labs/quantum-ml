@@ -1,30 +1,181 @@
 ---
 title: "7 · When does quantum ML actually beat classical ML?"
 subtitle: "A careful walk through the current evidence — mostly negative, occasionally positive"
+description: "The course's honest conclusion. A survey of the current status of QML claims as of 2024-2026: where quantum ML is defensibly going (chemistry near the classical frontier, structured QAOA, cryptographically motivated kernels), where empirical advantage is still absent (generic supervised learning), and how to read a QML paper critically."
 author: "AIRINA Labs"
 date: last-modified
+format:
+  html:
+    code-fold: true
 ---
 
-## The honest-scope claim, reinforced
+## What you'll get from this lecture
 
-The empirical answer, as of 2026: **almost never, on general supervised-learning tasks**. The places where quantum ML plausibly helps are:
+By the end of this page you'll be able to:
 
-1. **Problems with native quantum structure.** Ground-state preparation (VQE on molecular Hamiltonians), quantum dynamics simulation (variational quantum simulation). Classical is literally hard; quantum has information-theoretic reasons to help.
-2. **Specific kernels on specific data.** Havlíček et al. 2019 showed a dataset family with a provable separation; subsequent work (Thanasilp et al. 2022) shows the general quantum-kernel pitch fails exponentially fast in the number of qubits for random feature maps.
-3. **Hybrid combinatorial optimisation with honest baselines.** QAOA on structured graphs where CPLEX / Gurobi are also run and engineering-cost is reported.
+- State the current (2024–2026) empirical and theoretical status of quantum machine learning on the three canonical regimes: generic supervised learning, quantum-structured problems, and combinatorial optimisation.
+- Distinguish a *rigorous* quantum advantage (provable separation under a complexity-theoretic assumption, on a specific problem) from an *empirical* advantage (one benchmark, one dataset, one hardware run).
+- Read a QML paper with a three-question checklist that will separate substantive claims from marketing: *strong baseline? engineering-cost accounting? instance-distribution robustness?*
+- Decide, for your own ML problem, whether QML is a defensible research direction or a distraction.
 
-## What this course will cover
+## The question in one sentence
 
-*To be written: Tang 2019 dequantisation of quantum recommendations · the exponential-concentration results on quantum kernels · the Cerezo et al. 2022 survey framework for honest-scope · how to design a fair benchmark that respects engineering-cost asymmetry.*
+Does a quantum computer, used as a component of an ML pipeline, do something a classical computer cannot efficiently do — on a problem anyone currently cares about?
 
-::: {.callout-warning}
-#### The hype trap, one last time
-If a QML paper claims a speedup, three questions:
-1. **Was the classical baseline strong?** (Not "a vanilla neural network from 2015.")
-2. **Was the engineering cost reported?** (Qubits, gates, shots, calibration overhead.)
-3. **Was the result replicable on a different instance distribution, or does it live on one benchmark?**
+As of 2026, the **empirical** answer is: almost never. The **theoretical** answer is: for specific, well-characterised problems with quantum-structural inputs, yes — but those problems are not the ones that drive ML progress in industry or academia.
 
-A "yes" to all three on a specific claim is rare. Lecture 7 of the Quantum TDA course has the clearest analogue — the Schmidhuber–Lloyd 2023 PRX Quantum paper formalises when a QTDA speedup is possible and when it is impossible.
-:::
+This lecture walks the current evidence without flinching.
 
-Return to the [course home](../index.qmd).
+## The three regimes
+
+### Regime 1: generic supervised learning
+
+The archetypal claim: "our quantum kernel / quantum neural network beats a classical model on dataset X" where X is MNIST, CIFAR-10, a UCI tabular benchmark, or a Kaggle problem.
+
+**Status.** No sustained empirical advantage demonstrated. The most comprehensive negative result is Huang et al. (2021, *Nature Communications*), which ran a controlled comparison across 13 datasets and showed that classical kernels with appropriate projection beat every quantum kernel the authors tried.
+
+The pattern across the literature: a QML paper reports an advantage on a small ($n \le 10$ qubits) instance of a dataset, often with a weak classical baseline. A follow-up paper strengthens the baseline and the advantage shrinks or disappears. This has happened enough times to be treated as the default outcome.
+
+The theoretical obstructions explain why this is systematic:
+
+- **Exponential concentration of quantum kernels** (Thanasilp et al. 2024): generic quantum feature maps produce kernel matrices that converge to shifted identity, carrying no signal.
+- **Barren plateaus** (McClean et al. 2018; Cerezo et al. 2021): generic PQCs cannot be trained at scale because gradients vanish.
+- **Classical dequantisation** (Tang 2019; Chia et al. 2020; Gilyén et al. 2022): many quantum-inspired classical algorithms achieve the same complexity as the quantum versions they were inspired by, under reasonable data-access assumptions.
+
+**Honest reading.** Generic supervised learning is not where QML has an edge. It likely never will be — the no-free-lunch theorem combined with the no-known-general-inductive-bias of quantum feature maps makes the prior low.
+
+### Regime 2: problems with quantum-structural inputs
+
+The archetypal claim: "we computed the ground-state energy of molecule M, or simulated the dynamics of Hamiltonian H, more accurately or more cheaply than a classical method."
+
+**Status.** This is where the defensible research lives. VQE on small molecules works end-to-end. The frontier as of 2026 is roughly:
+
+- 20–40 qubits, 10–15 heavy atoms in restricted active spaces.
+- Matching but not clearly exceeding CCSD(T) or DMRG on molecules where those methods already work well.
+- Substantial error-mitigation overhead (zero-noise extrapolation, probabilistic error cancellation, symmetry-based post-selection) that brings the shot cost into the $10^8$–$10^{10}$ range per molecule per bond length.
+
+The scientific hope — not yet realised — is that scaling the hardware eventually opens a regime (strongly correlated electrons in transition-metal complexes; dynamics far from thermal equilibrium; frustrated quantum magnets) where classical methods degrade faster than quantum error accumulates. This is a defensible research programme with real intellectual content and real uncertainty about the timeline.
+
+**Why this is a different category from regime 1.** The input to VQE is a *quantum object* — a Hamiltonian whose ground state lives in exponential-dimensional Fock space. A classical representation (CC, DMRG, CI) always restricts to a subspace; the hope is that the quantum representation does not. This is Feynman's 1982 motivation translated to applied practice.
+
+**Honest reading.** A real research field with no commercial payoff yet. Worth taking seriously. Not worth claiming victory.
+
+### Regime 3: combinatorial optimisation
+
+The archetypal claim: "QAOA beats classical heuristics on problem P."
+
+**Status.** No demonstrated advantage over strong classical heuristics (specialised SA / branch-and-bound / SDP) on any problem of commercial interest. The Bravyi–Kliesch–Koenig–Tang (2020, *PRL*) and Farhi–Gamarnik–Gutmann (2020, arXiv:2004.09002) obstructions show that constant-depth QAOA is provably inferior to classical SDP on worst-case bounded-degree problems. Growing depth with problem size might eventually give an advantage; this has not been demonstrated and may be out of reach on near-term hardware.
+
+The scientific interest: QAOA is a clean testbed for ideas about quantum-classical hybrid optimisation. Parameter concentration, transferability, warm-starting, and the connection to the quantum adiabatic algorithm are all genuinely interesting. The engineering interest — "solve a routing / scheduling / portfolio problem faster" — is currently absent.
+
+**Honest reading.** A research toolkit worth understanding. Not currently a commercial technology.
+
+## Rigorous separations: what does a real advantage look like?
+
+Only a handful of rigorous quantum-vs-classical ML separations exist. They share a common structure:
+
+- The problem is **cryptographically or algebraically structured**: discrete log (Liu, Arunachalam, Temme 2021), learning parity with noise variants, specific group-theoretic inputs.
+- The separation is **conditional** on a classical hardness assumption: discrete log hard, factoring hard, Unique Games Conjecture, etc.
+- The construction is **not a natural ML task** in the sense of a naturally occurring dataset. It is engineered so that the quantum algorithm has a clean structural handle the classical algorithm does not.
+- The advantage is **asymptotic**, not empirical on current hardware. No one has run the Liu–Arunachalam–Temme kernel SVM on a real problem and demonstrated the asymptotic advantage in practice.
+
+These results are intellectually important because they show quantum-ML separation is *possible*. They do not, by themselves, show that a quantum computer will ever be a useful ML tool for practical problems. They might be the shape of the entire frontier (separations on structured problems that rarely occur in the wild) or they might be the first step toward a broader class of advantages. We do not know.
+
+## Dequantisation — the classical counterprogramme
+
+A parallel line of work since Tang (2019) has repeatedly shown that quantum algorithms claimed to give exponential ML speedups have efficient classical analogues under reasonable data-access assumptions (sample-and-query access, which is weaker than full random access).
+
+Dequantised results, partial list:
+
+- **Quantum recommendation systems** (Kerenidis & Prakash 2017) → Tang (2019, STOC): classical algorithm with the same asymptotic complexity.
+- **Quantum PCA** (Lloyd, Mohseni, Rebentrost 2014) → Tang (2021, STOC): classical matches under sample-and-query.
+- **Quantum linear systems for ML** (various) → Chia, Gilyén, Li, Lin, Tang, Wang (2020, 2022): a general framework for dequantising a wide class of algorithms.
+
+The practical consequence: when a QML algorithm claims a polynomial or exponential speedup for learning on classical data, check whether a dequantisation is known. For many of the headline claims from 2015–2020, it is.
+
+Dequantisation does not touch regime 2 (problems with quantum-structural inputs) because the classical algorithm cannot efficiently prepare the input quantum state in the first place. That is the clean separation: dequantisation applies when the input is classical, and does not when the input is a quantum state the classical computer cannot efficiently represent.
+
+## How to read a QML paper
+
+A three-question checklist. Apply before accepting any claim of quantum advantage.
+
+### 1. Is the classical baseline strong?
+
+The baseline should be the best known classical method for the problem, tuned by someone who takes it seriously. Warning signs:
+
+- "Compared to a vanilla neural network from 2015."
+- "Compared to a generic SVM with default hyperparameters."
+- "Compared to brute force."
+- No mention of CPLEX / Gurobi for combinatorial optimisation.
+- No mention of CCSD(T) / DMRG / selected CI for chemistry.
+- No mention of classical kernels with cross-validated hyperparameters for kernel methods.
+
+A paper where the comparison is to a weak classical method is not evidence of quantum advantage. It is evidence of imbalanced engineering effort.
+
+### 2. Is the engineering cost reported?
+
+What quantum resources did the algorithm consume?
+
+- Qubit count and connectivity.
+- Circuit depth and gate count.
+- Shot count per gradient evaluation, per training step, total.
+- Classical-optimiser iterations.
+- Error-mitigation overhead.
+- Wall-clock time on real hardware (if applicable).
+
+A paper that reports only "QAOA achieves ratio 0.85" without the shot budget cannot be compared to classical methods. Classical runs report time to solution; quantum papers must as well.
+
+### 3. Is the result distribution-robust?
+
+A quantum advantage that lives on one benchmark instance — one graph, one molecule, one dataset — is not a scientific result. The question: does the advantage hold across a distribution of instances drawn from the same specification?
+
+Warning signs:
+
+- Single-instance results with no variance analysis.
+- Results on a handcrafted graph / molecule / dataset chosen after the method was designed.
+- "Advantage emerges at $n = 8$" with no scaling data to larger $n$.
+- No cross-validation, no held-out evaluation set.
+
+A paper reporting a mean and confidence interval across a distribution of instances is science. A paper reporting one number is marketing.
+
+## Should you do QML?
+
+A decision tree.
+
+- **Is your problem's input a quantum state** (a Hamiltonian, a density matrix, a quantum sensor output)? If yes, QML is a defensible research direction. Start with VQE if the problem is ground-state energy; variational quantum simulation if it is dynamics; quantum autoencoder constructions if it is state compression.
+- **Is your problem's input classical, but with known cryptographic / algebraic structure** that defeats classical learning? If yes, read Liu, Arunachalam, Temme (2021) and follow-ups and see if your problem fits. These are rare.
+- **Is your problem a generic supervised-learning task on tabular / image / text data**? Then QML is not your tool. Classical methods will beat any QML approach on current hardware, and the theoretical arguments say this is systematic, not incidental. Spend the engineering effort on classical pipelines.
+- **Do you want to build intuition for quantum computation**? Then by all means work through Lectures 2–6 and implement the examples. The algorithms are beautiful and the negative results are themselves scientifically interesting. Just don't claim victory over classical ML afterwards.
+
+## A short prediction, dated
+
+As of late 2026, the most likely trajectory for QML:
+
+- Chemistry VQE continues to improve on hardware. By 2028 we may see a published instance where a quantum computer matches or exceeds CCSD(T) on a molecule DMRG cannot handle. The commercial impact remains limited because the molecules in question are not production targets.
+- Generic supervised QML remains dominated by classical methods. The theoretical obstructions (concentration, barren plateaus, dequantisation) are foundational and are not going away. Papers claiming quantum advantage on standard ML benchmarks will continue to appear and continue to be shown non-competitive against strong classical baselines.
+- QAOA remains a research testbed. The trainability-vs-simulability conjecture (Cerezo et al. 2024, arXiv:2312.09121) will either be proved, refined, or refuted, and the answer will substantially reshape the field. If the conjecture holds broadly, QML's useful territory shrinks to regime 2 alone.
+
+These predictions are the honest reading of the evidence, not a confident forecast. The field moves; read the arXiv.
+
+## The one-line summary of this course
+
+Quantum machine learning is a real research area with real intellectual content and some genuinely interesting algorithms, structural obstructions, and complexity-theoretic separations. It is not a commercial technology, it does not currently beat classical methods on generic ML problems, and it is unlikely to for the foreseeable future outside specific quantum-structured domains. Learn the tools, read the papers critically, and resist the temptation to overclaim.
+
+## References
+
+- **Huang, H.-Y., Broughton, M., Mohseni, M., Babbush, R., Boixo, S., Neven, H., & McClean, J. R.** (2021). "Power of data in quantum machine learning." *Nature Communications*, 12, 2631. arXiv:2011.01938. [canonical] The comprehensive negative result on generic datasets.
+- **Thanasilp, S., Wang, S., Cerezo, M., & Holmes, Z.** (2024). "Exponential concentration in quantum kernel methods." *Nature Communications*, 15, 5200. arXiv:2208.11060. [canonical]
+- **McClean, J. R., Boixo, S., Smelyanskiy, V. N., Babbush, R., & Neven, H.** (2018). "Barren plateaus in quantum neural network training landscapes." *Nature Communications*, 9, 4812. arXiv:1803.11173. [canonical]
+- **Cerezo, M., Sone, A., Volkoff, T., Cincio, L., & Coles, P. J.** (2021). "Cost function dependent barren plateaus in shallow parameterized quantum circuits." *Nature Communications*, 12, 1791. arXiv:2001.00550. [canonical]
+- **Liu, Y., Arunachalam, S., & Temme, K.** (2021). "A rigorous and robust quantum speed-up in supervised machine learning." *Nature Physics*, 17, 1013–1017. arXiv:2010.02174. [canonical]
+- **Tang, E.** (2019). "A quantum-inspired classical algorithm for recommendation systems." *Proceedings of STOC 2019*, 217–228. arXiv:1807.04271. [canonical]
+- **Chia, N.-H., Gilyén, A. P., Li, T., Lin, H.-H., Tang, E., & Wang, C.** (2022). "Sampling-based sublinear low-rank matrix arithmetic framework for dequantizing quantum machine learning." *Journal of the ACM*, 69, 1–72. arXiv:1910.06151. [canonical]
+- **Bravyi, S., Kliesch, A., Koenig, R., & Tang, E.** (2020). "Obstacles to variational quantum optimization from symmetry protection." *Physical Review Letters*, 125, 260505. arXiv:1910.08980. [canonical]
+- **Farhi, E., Gamarnik, D., & Gutmann, S.** (2020). "The quantum approximate optimization algorithm needs to see the whole graph: A typical case." arXiv:2004.09002. [preprint, unverified]
+- **Cerezo, M., Verdon, G., Huang, H.-Y., Cincio, L., & Coles, P. J.** (2022). "Challenges and opportunities in quantum machine learning." *Nature Computational Science*, 2, 567–576. arXiv:2303.09491. [canonical] Status-of-the-field review.
+- **Cerezo, M. et al.** (2024). "Does provable absence of barren plateaus imply classical simulability? Or, why we need to rethink variational quantum computing." arXiv:2312.09121. [preprint, unverified]
+- **Schuld, M. & Killoran, N.** (2022). "Is quantum advantage the right goal for quantum machine learning?" *PRX Quantum*, 3, 030101. arXiv:2203.01340. [canonical] A framing argument from a QML-sympathetic perspective.
+
+## Next
+
+Return to the [course home](../index.qmd), or work through the companion [Quantum TDA course](../../quantum-tda/index.qmd) for a parallel treatment of where quantum computation does and does not help in a specific algorithmic setting — topological data analysis.

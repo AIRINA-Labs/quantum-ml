@@ -1,6 +1,7 @@
 ---
 title: "1 · Why quantum machine learning — and the honest scope"
 subtitle: "What a qubit could buy an ML pipeline, and the places that promise is mostly undelivered"
+description: "Framing lecture for the Quantum ML course: the three claims commonly made for QML, an honest verdict on each (defensible, suspect, or false), and why QML is a research area worth taking seriously despite the hype."
 author: "AIRINA Labs"
 date: last-modified
 format:
@@ -8,26 +9,98 @@ format:
     code-fold: true
 ---
 
-## The three-part pitch
+## What you'll get from this lecture
 
-A quantum machine-learning pipeline encodes data into a quantum state, applies a parameterised unitary (the "model"), and reads out measurement statistics (the "prediction"). Three mechanisms are hypothesised to help:
+By the end of this page you'll be able to:
 
-1. **Exponentially large feature spaces.** A quantum state of $n$ qubits lives in $\mathbb{C}^{2^n}$; some kernels built from such states would require exponentially many classical features.
-2. **Native variational optimisation.** Parameterised quantum circuits are trainable with gradient methods (parameter-shift rule), often with fewer parameters than a comparable neural network.
-3. **Quantum-only structure.** Problems with intrinsic quantum structure (ground-state preparation, dynamics simulation) are where quantum computers have a genuine information-theoretic advantage.
+- State the three canonical claims made for quantum machine learning and, for each, say what would count as evidence for and against it.
+- Distinguish a quantum-structural claim (ground states, dynamics) from a general supervised-learning claim (classification on tabular or image data). The two are not interchangeable.
+- Say, in one sentence, why QML is still a research area worth taking seriously even though no commercial-scale empirical advantage over classical ML has been demonstrated as of 2026.
+- Set your expectations for the rest of the course: what we will show you how to compute, and what we will refuse to let you overclaim.
 
-## The honest-scope claim
+## The pipeline, in one picture
 
-::: {.callout-warning}
-#### What this course will not endorse
-The claim that quantum ML meaningfully outperforms classical ML on **general supervised-learning tasks** currently has no rigorous support. The field has repeatedly produced advantages that evaporate once the classical baseline is strengthened (Tang 2019 on recommendations, the quantum-kernel exponential-concentration results of Thanasilp et al. 2022). Lecture 7 covers this in detail.
+Every QML algorithm covered in this course has the same three-stage structure:
 
-Where quantum ML plausibly helps: **structured inputs with known quantum encoding** (molecular ground states, equivariance groups, specific lattice models) and **hybrid optimisation** (QAOA for combinatorial problems where strong classical baselines are also run and the engineering-cost accounting is honest).
-:::
+1. **Encoding.** Classical data $x \in \mathcal{X}$ is mapped to a quantum state $\lvert \phi(x) \rangle \in \mathbb{C}^{2^n}$ by a unitary $U_\phi(x)$ applied to $\lvert 0 \rangle^{\otimes n}$.
+2. **Processing.** A parameterised unitary $U(\theta)$ (the "model") acts on $\lvert \phi(x) \rangle$.
+3. **Readout.** The expectation value $\langle O \rangle_{x, \theta} = \langle \phi(x) \rvert U(\theta)^\dagger O\, U(\theta) \lvert \phi(x) \rangle$ of an observable $O$ is estimated by repeated measurement and plugged into a classical loss function. A classical optimiser updates $\theta$.
 
-## What we will cover
+Everything else — kernels, VQE, QAOA — is a specialisation of this template. Changing the encoding, the ansatz, or the observable changes which algorithm you are running. The *quantum* part lives inside stages 1–3; the loop that calls it is classical.
 
-- Lectures 2–6: the toolkit (variational circuits, kernels, VQE, QAOA, barren plateaus).
-- Lecture 7: when QML actually beats classical ML — a careful walk through the current evidence.
+## The three claims
 
-→ [Lecture 2 · Parameterised quantum circuits as ML models](02-variational-circuits.qmd)
+Three mechanisms are commonly proposed as the reason a quantum circuit might outperform a classical model. We'll meet all three again in the technical lectures; here is the verdict up front.
+
+### Claim 1: exponentially large feature spaces
+
+The informal argument. A state on $n$ qubits is a unit vector in $\mathbb{C}^{2^n}$. Build a feature map $x \mapsto \lvert \phi(x) \rangle$ and the induced kernel
+$$
+k(x, x') = \lvert \langle \phi(x) \mid \phi(x') \rangle \rvert^2
+$$
+implicitly computes an inner product in a Hilbert space of dimension $2^n$. No classical computer can store that space, so the kernel must be hard to compute classically. Quantum SVMs should therefore be powerful.
+
+**Verdict: suspect, with one defensible subcase.** The argument has two gaps.
+
+First, "high-dimensional feature space" is not what makes a kernel useful; what matters is whether the kernel reflects structure in the data. Huang et al. (2021, *Nature Communications*) show that for most practical datasets, a well-chosen *classical* kernel — a polynomial or Gaussian kernel of modest dimension — matches or beats every quantum kernel the authors could construct. The inductive bias of the kernel, not its ambient dimension, is doing the work.
+
+Second, the quantum kernel suffers from *exponential concentration*: for sufficiently expressive encodings the off-diagonal entries $k(x, x')$ concentrate around a problem-independent value, so the kernel matrix converges to a shifted identity and carries no signal. This is Thanasilp et al. (2024, *Nature Communications*) and we'll derive it in Lecture 3.
+
+The defensible subcase: Liu, Arunachalam, and Temme (2021, *Nature Physics*) construct a **specific** dataset — a variant of the discrete-log problem — on which a quantum kernel provably beats every classical learner, conditional on standard cryptographic assumptions. The construction is not a generic ML dataset; it is a cryptographically structured problem engineered to require quantum computation. That is the shape of every rigorous quantum-ML advantage result currently in the literature.
+
+### Claim 2: native variational optimisation
+
+The informal argument. Parameterised quantum circuits (PQCs) are differentiable via the parameter-shift rule (Mitarai et al. 2018; Schuld et al. 2019). They often have fewer parameters than classical neural networks of comparable expressivity. Therefore they should train efficiently on near-term hardware.
+
+**Verdict: half-true, with a structural obstruction.** Parameter-shift gradients exist; training is well-defined. But McClean et al. (2018, *Nature Communications*) proved that sufficiently random, deep PQCs on $n$ qubits suffer from *barren plateaus* — the variance of the gradient decays as $O(2^{-n})$, so any shot-based estimator needs exponentially many measurements to detect a direction of descent. "Scale up the circuit" fails here in a way it does not fail for neural networks. Lecture 6 covers this.
+
+There is a growing 2023–2025 literature arguing that the conditions which *prevent* barren plateaus (shallow circuits, local observables, problem-informed structure) are the same conditions under which the circuit is classically simulable (Cerezo et al. 2024, arXiv:2312.09121 and its successors). This is the most important unresolved question in the field: is there a sweet spot of circuits that are trainable *and* non-trivial to simulate? We do not know as of 2026.
+
+### Claim 3: quantum-only structure
+
+The informal argument. Some problems are natively quantum: the ground state of a molecular Hamiltonian is a vector in Fock space, and classical representations (configuration-interaction, coupled cluster, DMRG) work only in restricted regimes. A quantum computer encodes the Hilbert space directly. Problems whose *input* is already a quantum state — ground-state preparation, dynamics simulation under a known Hamiltonian — are where the qubit count buys you something classical computation cannot efficiently fake.
+
+**Verdict: defensible, and the most interesting part of the course.** This is where quantum computing has an information-theoretic head start. The simulation of quantum systems was Feynman's original motivation (Feynman 1982, *International Journal of Theoretical Physics*) and remains the clearest-stated goal. VQE for small molecules (Peruzzo et al. 2014, *Nature Communications*; Kandala et al. 2017, *Nature*) has demonstrated that the pipeline works on hardware for problems within reach. It has not demonstrated an advantage over state-of-the-art classical quantum chemistry on benchmarks of commercial interest; the current frontier is competitive on small systems, uncompetitive on anything DMRG or CCSD(T) handles well. The hope is that scaling the hardware eventually opens a regime (strongly correlated electrons in transition-metal complexes, say) where classical methods degrade and quantum catches up. Lecture 4 covers VQE in detail.
+
+The same shape holds for combinatorial optimisation with QAOA (Lecture 5): a defensible research programme with no demonstrated advantage over strong classical heuristics on instances anyone cares about.
+
+## Where this course lands
+
+We teach QML as a research toolkit worth understanding — not a commercial technology ready for deployment. The reason to learn it is that:
+
+- The algorithms are compact, mathematically clean, and connect to deep structures (Lie algebras, representation theory, the Haar measure, projective measurement theory). They are worth knowing on their own terms.
+- The negative results — barren plateaus, exponential concentration, classical dequantisation — are themselves interesting pieces of applied theoretical computer science and quantum information. They clarify what quantum computation can and cannot do.
+- The problems where quantum computing is defensibly useful (chemistry, dynamics simulation, cryptographically structured kernels) are specific, well-posed, and intellectually substantial. They are not "quantum neural networks on MNIST."
+- A practitioner who can run VQE on a six-qubit molecule, read a parameter-shift gradient, and recognise a barren plateau when they see one is in a better position to evaluate claims made by vendors, lab announcements, and arXiv preprints than one who has only seen the marketing.
+
+What this course is explicitly *not*: an endorsement of quantum ML as a replacement for or improvement over classical ML on generic supervised-learning tasks. Every lecture ends with a caveats section; we expect you to take them seriously.
+
+## A one-paragraph taxonomy for reading QML papers
+
+When you read a QML paper, ask three questions.
+
+**What is the input?** If it is tabular or image data, be skeptical — this is the regime where classical methods are extremely strong and where the dequantisation results of Tang (2019, *STOC*) and Huang et al. (2021) have repeatedly collapsed claimed quantum advantages. If the input is a specification of a quantum Hamiltonian or a quantum state preparation circuit, the quantum structure is genuine and you are in the defensible regime.
+
+**What is the classical baseline?** "A neural network from 2015," "generic SVM with default hyperparameters," or "no baseline" are all red flags. The strongest classical baseline is whatever a well-resourced classical team would do on the same problem with the same evaluation protocol. For chemistry, that is DMRG, selected CI, or CCSD(T); for combinatorial optimisation, that is CPLEX / Gurobi / specialised metaheuristics; for kernels, that is a well-tuned classical kernel with cross-validated hyperparameters.
+
+**What is the engineering cost?** Qubit counts, circuit depth, shot counts, measurement grouping, calibration overhead, classical-optimiser iterations, and total wall-clock time. A quantum algorithm that is "faster in principle" but requires $10^8$ shots per gradient evaluation is not competitive on any hardware available in 2026.
+
+These three questions will do most of the work of separating substantive claims from marketing.
+
+## References
+
+- **Feynman, R. P.** (1982). "Simulating physics with computers." *International Journal of Theoretical Physics*, 21, 467–488. [canonical] The original argument for why quantum computation might help where classical does not.
+- **Peruzzo, A., McClean, J., Shadbolt, P., Yung, M.-H., Zhou, X.-Q., Love, P. J., Aspuru-Guzik, A., & O'Brien, J. L.** (2014). "A variational eigenvalue solver on a photonic quantum processor." *Nature Communications*, 5, 4213. arXiv:1304.3061. [canonical]
+- **Mitarai, K., Negoro, M., Kitagawa, M., & Fujii, K.** (2018). "Quantum circuit learning." *Physical Review A*, 98, 032309. arXiv:1803.00745. [canonical] Parameter-shift gradient rule.
+- **Schuld, M., Bergholm, V., Gogolin, C., Izaac, J., & Killoran, N.** (2019). "Evaluating analytic gradients on quantum hardware." *Physical Review A*, 99, 032331. arXiv:1811.11184. [canonical]
+- **McClean, J. R., Boixo, S., Smelyanskiy, V. N., Babbush, R., & Neven, H.** (2018). "Barren plateaus in quantum neural network training landscapes." *Nature Communications*, 9, 4812. arXiv:1803.11173. [canonical]
+- **Havlíček, V., Córcoles, A. D., Temme, K., Harrow, A. W., Kandala, A., Chow, J. M., & Gambetta, J. M.** (2019). "Supervised learning with quantum-enhanced feature spaces." *Nature*, 567, 209–212. arXiv:1804.11326. [canonical]
+- **Tang, E.** (2019). "A quantum-inspired classical algorithm for recommendation systems." *Proceedings of STOC 2019*, 217–228. arXiv:1807.04271. [canonical] The first dequantisation result; opened the field of classical algorithms matching quantum ML claims.
+- **Liu, Y., Arunachalam, S., & Temme, K.** (2021). "A rigorous and robust quantum speed-up in supervised machine learning." *Nature Physics*, 17, 1013–1017. arXiv:2010.02174. [canonical] The cryptographically structured dataset with provable quantum advantage.
+- **Huang, H.-Y., Broughton, M., Mohseni, M., Babbush, R., Boixo, S., Neven, H., & McClean, J. R.** (2021). "Power of data in quantum machine learning." *Nature Communications*, 12, 2631. arXiv:2011.01938. [canonical] The classical-kernel-equivalence argument.
+- **Thanasilp, S., Wang, S., Cerezo, M., & Holmes, Z.** (2024). "Exponential concentration in quantum kernel methods." *Nature Communications*, 15, 5200. arXiv:2208.11060. [canonical]
+- **Cerezo, M., et al.** (2024). "Does provable absence of barren plateaus imply classical simulability? Or, why we need to rethink variational quantum computing." arXiv:2312.09121. [preprint, unverified] The trainability-vs-simulability conjecture.
+
+## Next
+
+→ [Lecture 2 · Parameterised quantum circuits as ML models](02-variational-circuits.qmd) — the generic PQC template, the parameter-shift rule derived in two lines, and an end-to-end PennyLane training loop.

@@ -1,10 +1,222 @@
 ---
 title: "4 · Variational Quantum Eigensolver (VQE)"
 subtitle: "Ground-state energy as a variational optimisation on a quantum computer"
+description: "VQE end-to-end: molecular Hamiltonians as sums of Pauli strings, qubit mappings (Jordan-Wigner, Bravyi-Kitaev), UCCSD and hardware-efficient ansätze, measurement grouping, classical optimisers, shot-count scaling to chemical accuracy, and a working PennyLane example on H2."
 author: "AIRINA Labs"
 date: last-modified
+format:
+  html:
+    code-fold: true
 ---
 
-*To be written: the Rayleigh-Ritz variational principle · Hamiltonian decomposition into Pauli strings · hardware-efficient ansätze vs chemically-motivated ansätze · ADAPT-VQE · error mitigation · known classical-competitive results (STO-3G hydrogen, lithium hydride) and known hard instances (strongly-correlated electrons).*
+## What you'll get from this lecture
 
-→ [Lecture 5 · Quantum Approximate Optimization Algorithm (QAOA)](05-qaoa.qmd)
+By the end of this page you'll be able to:
+
+- State the Rayleigh–Ritz variational principle and explain why minimising $\langle \psi(\boldsymbol{\theta}) \rvert H \lvert \psi(\boldsymbol{\theta}) \rangle$ over a parameterised family returns an upper bound on the ground-state energy.
+- Convert a second-quantised molecular Hamiltonian into a qubit Hamiltonian via Jordan–Wigner or Bravyi–Kitaev, read off its decomposition into Pauli strings, and estimate the shot cost of measuring $\langle H \rangle$ to chemical accuracy ($\sim 1.6$ mHa).
+- Choose between UCCSD, $k$-UpCCGSD, and hardware-efficient ansätze on the basis of problem knowledge, qubit count, and barren-plateau risk.
+- Group commuting Pauli strings to reduce measurement cost, pick a classical optimiser appropriate to shot-noisy gradients, and run a working H2 VQE example end-to-end in PennyLane.
+
+## Why VQE is the most defensible QML application
+
+VQE's input is a quantum Hamiltonian; its output is a scalar — the ground-state energy. The pipeline exploits the only property that distinguishes quantum computing from classical: a quantum register natively represents states in $\mathbb{C}^{2^n}$, which is where the eigenvectors of $H$ live.
+
+For molecules this matters because the dimension of the configuration space grows combinatorially with the number of orbitals and electrons. Classical quantum-chemistry methods (CCSD, CCSD(T), DMRG, selected CI) approximate the ground state within a tractable subspace — and on *strongly correlated* systems where that subspace is not a good approximation, they degrade. The hope of VQE is that a quantum computer avoids the subspace restriction by working directly in the full Fock space.
+
+The honest status as of 2026: VQE has been demonstrated end-to-end on hardware for small molecules (H2, LiH, H2O, BeH2 at STO-3G; see Peruzzo et al. 2014; Kandala et al. 2017; Google Quantum AI 2020). It has *not* beaten strong classical baselines on any molecule of commercial relevance. The research question — whether scaling quantum hardware eventually opens a regime where classical degrades faster than quantum error accumulates — is open and will likely be open for some years.
+
+## The Rayleigh–Ritz variational principle
+
+Let $H$ be a Hermitian operator with ground-state energy $E_0 = \min \mathrm{spec}(H)$. For any normalised $\lvert \psi \rangle$,
+$$
+\langle \psi \rvert H \lvert \psi \rangle = \sum_k \lvert c_k \rvert^2 E_k \ge E_0,
+$$
+with equality iff $\lvert \psi \rangle$ is in the ground-state eigenspace of $H$. Pick a family $\{\lvert \psi(\boldsymbol{\theta}) \rangle : \boldsymbol{\theta} \in \mathbb{R}^p\}$ and minimise:
+$$
+E_\star = \min_{\boldsymbol{\theta}} \langle \psi(\boldsymbol{\theta}) \rvert H \lvert \psi(\boldsymbol{\theta}) \rangle \ge E_0.
+$$
+The quality of $E_\star$ as an approximation to $E_0$ depends on whether the parameterised family contains a state close to the true ground state. Everything else — encoding, measurement, optimisation — is machinery.
+
+## From molecule to qubit Hamiltonian
+
+### Second quantisation
+
+For a molecule with $M$ spin-orbitals and electrons interacting via Coulomb repulsion, the Born–Oppenheimer Hamiltonian in second quantisation is
+$$
+H = \sum_{pq} h_{pq}\, a_p^\dagger a_q + \tfrac{1}{2} \sum_{pqrs} h_{pqrs}\, a_p^\dagger a_q^\dagger a_r a_s,
+$$
+where $a_p^\dagger, a_p$ are fermionic creation/annihilation operators on orbital $p$, and $h_{pq}, h_{pqrs}$ are one- and two-electron integrals computed classically from the orbital basis (STO-3G, 6-31G, cc-pVDZ, ...).
+
+### Qubit mapping
+
+To run on a quantum computer we need to represent fermionic operators by Pauli operators acting on qubits. Two common maps:
+
+- **Jordan–Wigner (JW):** $a_j = \tfrac{1}{2}(X_j + i Y_j) \prod_{k<j} Z_k$. One qubit per spin-orbital. Preserves locality of one-body terms but introduces non-local $Z$ strings for two-body terms.
+- **Bravyi–Kitaev (BK):** also one qubit per spin-orbital, but reorganises the parity information to give operator weight $O(\log M)$ rather than $O(M)$ for fermionic operators.
+
+In both cases the result is a qubit Hamiltonian
+$$
+H = \sum_j c_j P_j, \qquad P_j = \sigma_{j,1} \otimes \cdots \otimes \sigma_{j,n}, \quad \sigma_{j,k} \in \{I, X, Y, Z\},
+$$
+a sum of **Pauli strings** with real coefficients. H2 at STO-3G, Jordan–Wigner, 4 qubits: 15 Pauli strings. LiH at STO-3G, Jordan–Wigner, 12 qubits (after freezing core and virtual orbitals, often reduced to 4 active qubits): roughly 40 Pauli strings. The count grows polynomially in $M$, typically as $O(M^4)$.
+
+### Measurement cost
+
+For each Pauli string $P_j$, we measure $\langle P_j \rangle$ by preparing $\lvert \psi(\boldsymbol{\theta}) \rangle$, rotating each qubit to the eigenbasis of its single-qubit Pauli factor (Hadamard for $X$, S†H for $Y$, identity for $Z$ or $I$), measuring in the computational basis, and computing the parity of the relevant qubits. Each $\langle P_j \rangle$ is a $\pm 1$ random variable, so estimating it to additive precision $\epsilon_j$ costs $O(1/\epsilon_j^2)$ shots.
+
+The total variance of $\langle H \rangle = \sum_j c_j \langle P_j \rangle$ is bounded by (triangle inequality):
+$$
+\mathrm{Var}[\widehat{\langle H \rangle}] \le \Big(\sum_j \lvert c_j \rvert / \sqrt{N_j}\Big)^2,
+$$
+with $N_j$ shots on string $j$. Achieving **chemical accuracy** ($\lvert \widehat{\langle H \rangle} - \langle H \rangle \rvert < 1.6 \text{ mHa}$) requires, with optimal shot allocation (Wecker, Hastings, Troyer 2015),
+$$
+N_{\text{total}} \sim \Big(\sum_j \lvert c_j \rvert\Big)^2 / \epsilon^2.
+$$
+For H2 the Pauli coefficients $\sum_j \lvert c_j \rvert \approx 1$ Ha, so chemical-accuracy evaluation of $\langle H \rangle$ once costs $\sim 10^5$ shots. Then gradient descent multiplies by the number of parameters and optimiser steps. For the full UCCSD ansatz on LiH that is $\sim 10^8$ shots per VQE run — tractable on simulators, borderline on current hardware.
+
+### Measurement grouping
+
+Pauli strings $P_i, P_j$ that **commute qubit-wise** (every single-qubit factor commutes at every position — i.e., the single-qubit factors at each site all come from a commuting set like $\{I, Z\}$ or $\{I, X\}$) can be measured simultaneously from the same post-rotation measurement set. Partitioning the full Pauli-string list into minimum-size qubit-wise-commuting groups is a graph colouring problem (greedy heuristics work well; this is what PennyLane and Qiskit do under the hood).
+
+Grouping typically reduces measurement cost by a factor of 2–5x for small molecules. More aggressive grouping, using *full commutativity* (not just qubit-wise), can give additional gains at the cost of more complex basis-change circuits (Verteletskyi, Yen, Izmaylov 2020).
+
+## Ansatz choices
+
+### UCCSD — Unitary Coupled Cluster Singles and Doubles
+
+The gold-standard chemistry-motivated ansatz:
+$$
+\lvert \psi_{\text{UCCSD}}(\boldsymbol{\theta}) \rangle = e^{T(\boldsymbol{\theta}) - T(\boldsymbol{\theta})^\dagger} \lvert \text{HF} \rangle,
+$$
+where $\lvert \text{HF} \rangle$ is the Hartree–Fock reference state and $T = T_1 + T_2$ is the cluster operator with singles $T_1 = \sum_{ia} \theta_i^a a_a^\dagger a_i$ and doubles $T_2 = \sum_{ijab} \theta_{ij}^{ab} a_a^\dagger a_b^\dagger a_i a_j$.
+
+In practice the exponential is Trotterised:
+$$
+U_{\text{UCCSD}}(\boldsymbol{\theta}) \approx \prod_k e^{\theta_k (\tau_k - \tau_k^\dagger)},
+$$
+with each factor a Jordan-Wigner or Bravyi-Kitaev-encoded Pauli rotation.
+
+- **Parameter count:** $O(M^2 N_e^2)$ for $M$ spin-orbitals and $N_e$ electrons. H2 at STO-3G: 3 parameters. LiH: around 24 parameters before any symmetry reduction.
+- **Barren-plateau risk:** low. The ansatz is heavily problem-informed and the parameters sit near the HF amplitudes, which are non-random.
+- **Circuit depth:** the Trotterised exponential of all fermionic excitations produces deep circuits. For LiH, raw UCCSD depth exceeds what noisy hardware can run.
+
+### $k$-UpCCGSD and ADAPT-VQE
+
+$k$-UpCCGSD (unitary pair coupled-cluster generalised singles and doubles) is a truncation of UCCSD using only paired excitations, repeated $k$ times. Shallower than UCCSD; often matches its accuracy on small molecules. Reference: Lee et al. (2019, *JCTC*).
+
+**ADAPT-VQE** (Grimsley, Economou, Barnes, Mayhall 2019) builds the ansatz adaptively. Start with Hartree–Fock. At each step, compute the gradients of all candidate excitations and add the one with largest gradient. Stop when the gradient norm falls below a threshold. The result is a problem-specific ansatz that is typically much more compact than UCCSD.
+
+### Hardware-efficient
+
+Standard HEA (RZ/RY/RZ rotations + CNOT ring, $L$ layers). Does not know about fermions, electrons, or orbitals. Appeals because it is short and runnable on current devices. Downsides: particle number is not conserved, so the ansatz searches over unphysical states; barren-plateau risk is high; convergence is often to spurious local minima.
+
+## Classical optimiser
+
+The classical loop sees a shot-noisy loss $\widehat{\langle H \rangle}(\boldsymbol{\theta})$ and shot-noisy parameter-shift gradients. Three practical choices:
+
+- **COBYLA:** gradient-free, trust-region-like. Robust to noise; slow near the optimum. Works well in low dimensions ($p \lesssim 20$).
+- **SPSA (Spall 1992):** two function evaluations per step regardless of parameter count. Well-suited to noisy, high-dimensional problems. Widely used in VQE.
+- **Adam with parameter-shift:** full gradient at every step, uses momentum. Expensive but can converge faster per iteration in low-noise settings.
+
+For near-term devices, SPSA and COBYLA dominate the production VQE literature. On simulators, Adam is standard.
+
+## H2 at STO-3G: the working example
+
+H2 in the STO-3G basis has 4 spin-orbitals. Freezing is not needed; the full Hamiltonian maps to 4 qubits under Jordan–Wigner (reducible to 2 qubits via Z2 symmetries, but we won't do that here).
+
+```{python}
+# requires: pennylane>=0.36, pennylane-qchem>=0.36, numpy, matplotlib
+# install: pip install pennylane pennylane-qchem numpy matplotlib
+
+import pennylane as qml
+from pennylane import numpy as pnp
+import numpy as np
+
+# 1. Build the H2 molecule and Hamiltonian at R = 0.742 Å (equilibrium).
+symbols = ["H", "H"]
+geometry = pnp.array([[0.0, 0.0, 0.0],
+                      [0.0, 0.0, 1.4]], requires_grad=False)  # atomic units
+
+H, n_qubits = qml.qchem.molecular_hamiltonian(
+    symbols,
+    geometry,
+    basis="sto-3g",
+    mapping="jordan_wigner",
+)
+print(f"Qubits: {n_qubits}")
+print(f"Number of Pauli strings: {len(H.terms()[0])}")
+
+# 2. Reference energies.
+hf_state = qml.qchem.hf_state(electrons=2, orbitals=n_qubits)
+print(f"HF reference: {hf_state}")
+
+# 3. UCCSD ansatz.
+singles, doubles = qml.qchem.excitations(electrons=2, orbitals=n_qubits)
+s_wires, d_wires = qml.qchem.excitations_to_wires(singles, doubles)
+n_params = len(singles) + len(doubles)
+print(f"UCCSD parameters: {n_params}")
+
+dev = qml.device("default.qubit", wires=n_qubits)
+
+@qml.qnode(dev, diff_method="parameter-shift")
+def circuit(params):
+    qml.UCCSD(params, wires=range(n_qubits),
+              s_wires=s_wires, d_wires=d_wires,
+              init_state=hf_state)
+    return qml.expval(H)
+
+# 4. Optimise.
+params = pnp.zeros(n_params, requires_grad=True)   # initialise at HF
+opt = qml.GradientDescentOptimizer(stepsize=0.4)
+energies = []
+for step in range(30):
+    params, energy = opt.step_and_cost(circuit, params)
+    energies.append(energy)
+    if step % 5 == 0:
+        print(f"step {step:3d}  E = {energy:.6f} Ha")
+
+exact_energy = -1.137270  # FCI reference for H2/STO-3G at R=0.742Å
+print(f"\nFinal VQE energy: {energies[-1]:.6f} Ha")
+print(f"FCI reference:    {exact_energy:.6f} Ha")
+print(f"Error:            {(energies[-1] - exact_energy) * 1000:.3f} mHa")
+```
+
+On the analytic (shot-free) simulator this converges to the FCI (full configuration interaction) energy within tenths of a millihartree in 20–30 iterations. Chemical accuracy ($1.6$ mHa) is reached easily. On a shot-based device with $N = 1000$ shots per Pauli-string evaluation, you would need measurement grouping and 5–10× more iterations before the shot noise is tight enough to resolve chemical accuracy.
+
+To reproduce the full **dissociation curve**, loop over bond distances and re-run the optimisation at each. The "unitary coupled cluster" ansatz handles the dissociation limit where RHF coupled cluster fails — this is the regime where VQE is defensibly interesting, because the classical-method accuracy degrades while UCCSD remains well-defined.
+
+## Scaling, honestly
+
+The VQE literature contains many "we ran VQE on molecule X" papers. To evaluate them, ask:
+
+- **What is the active space?** Many papers reduce the problem to 2–6 active orbitals by hand. The result is a VQE on a small Hamiltonian, not a VQE on the full molecule. The classical-method comparison must be to the same active space.
+- **What is the classical reference?** "FCI" in a small active space is tractable classically — the quantum computer is reproducing a computation a laptop can do in seconds. The claim of interest is beating FCI in an active space large enough that FCI is intractable, which no VQE result has yet achieved.
+- **What is the error-mitigation overhead?** Published results often use zero-noise extrapolation, probabilistic error cancellation, or symmetry-based post-selection, each of which multiplies the shot count by 10–100×. The energy *after* mitigation is what you want to see.
+- **What is the total shot count?** Chemical accuracy on LiH with full UCCSD requires $\sim 10^8$–$10^9$ shots on current optimisers. On real hardware at $\sim$ kHz shot rates, that is days to weeks per bond length.
+
+The frontier as of 2025–2026 is roughly: 20–40 qubits, up to $\sim$ 10 heavy atoms, in restricted active spaces, with substantial error mitigation, matching but not clearly exceeding CCSD(T) or DMRG. Not yet a commercial threat to classical quantum chemistry; a real research programme with real intellectual content.
+
+## Honest caveats
+
+- VQE on small molecules is a solved demonstration, not a competitive production tool. CCSD(T) and DMRG beat it at the molecule sizes current hardware can handle.
+- The interesting frontier — strongly correlated electrons in transition-metal complexes, catalyst design, electronic structure of excited states — is beyond current qubit counts and gate fidelities. Advantage claims in this regime are extrapolations.
+- The barren-plateau problem bites UCCSD less than HEA, but it bites ADAPT-VQE when the ansatz grows large. For deeper circuits, the shot cost of a single gradient component grows rapidly.
+- Error mitigation is essential at current noise levels and consumes orders of magnitude of shots. The honest comparison to classical methods must include that overhead.
+
+## References
+
+- **Peruzzo, A., McClean, J., Shadbolt, P., Yung, M.-H., Zhou, X.-Q., Love, P. J., Aspuru-Guzik, A., & O'Brien, J. L.** (2014). "A variational eigenvalue solver on a photonic quantum processor." *Nature Communications*, 5, 4213. arXiv:1304.3061. [canonical]
+- **McClean, J. R., Romero, J., Babbush, R., & Aspuru-Guzik, A.** (2016). "The theory of variational hybrid quantum-classical algorithms." *New Journal of Physics*, 18, 023023. arXiv:1509.04279. [canonical]
+- **Kandala, A., Mezzacapo, A., Temme, K., Takita, M., Brink, M., Chow, J. M., & Gambetta, J. M.** (2017). "Hardware-efficient variational quantum eigensolver for small molecules and quantum magnets." *Nature*, 549, 242–246. arXiv:1704.05018. [canonical]
+- **Wecker, D., Hastings, M. B., & Troyer, M.** (2015). "Progress towards practical quantum variational algorithms." *Physical Review A*, 92, 042303. arXiv:1507.08969. [canonical] Shot-allocation analysis.
+- **Grimsley, H. R., Economou, S. E., Barnes, E., & Mayhall, N. J.** (2019). "An adaptive variational algorithm for exact molecular simulations on a quantum computer." *Nature Communications*, 10, 3007. arXiv:1812.11173. [canonical] ADAPT-VQE.
+- **Lee, J., Huggins, W. J., Head-Gordon, M., & Whaley, K. B.** (2019). "Generalized unitary coupled cluster wave functions for quantum computation." *Journal of Chemical Theory and Computation*, 15, 311–324. arXiv:1810.02327. [canonical] k-UpCCGSD.
+- **Verteletskyi, V., Yen, T.-C., & Izmaylov, A. F.** (2020). "Measurement optimization in the variational quantum eigensolver using a minimum clique cover." *Journal of Chemical Physics*, 152, 124114. arXiv:1907.03358. [canonical]
+- **Bravyi, S. B. & Kitaev, A. Y.** (2002). "Fermionic quantum computation." *Annals of Physics*, 298, 210–226. arXiv:quant-ph/0003137. [canonical] Bravyi-Kitaev mapping.
+- **Google Quantum AI** (Arute, F. et al., 2020). "Hartree-Fock on a superconducting qubit quantum computer." *Science*, 369, 1084–1089. arXiv:2004.04174. [canonical] 12-qubit H6, H8, H10, H12 experiments.
+- **Cao, Y. et al.** (2019). "Quantum chemistry in the age of quantum computing." *Chemical Reviews*, 119, 10856–10915. arXiv:1812.09976. [canonical] Review article.
+
+## Next
+
+→ [Lecture 5 · Quantum Approximate Optimization Algorithm (QAOA)](05-qaoa.qmd) — the sibling algorithm for combinatorial optimisation. Max-Cut as the canonical test problem, the original Farhi–Goldstone–Gutmann result, and the gap to Goemans–Williamson classical SDP.

@@ -1,10 +1,240 @@
 ---
 title: "5 · Quantum Approximate Optimization Algorithm (QAOA)"
 subtitle: "A quantum heuristic for combinatorial optimisation, with real benchmarks"
+description: "QAOA on Max-Cut: cost Hamiltonian, mixer Hamiltonian, depth-p ansatz, the Farhi-Goldstone-Gutmann 2014 approximation ratio for 3-regular graphs, the gap to Goemans-Williamson's classical SDP, and the honest state of the QAOA-vs-classical comparison."
 author: "AIRINA Labs"
 date: last-modified
+format:
+  html:
+    code-fold: true
 ---
 
-*To be written: Farhi–Goldstone–Gutmann 2014 formulation · cost Hamiltonian and mixer Hamiltonian · depth $p$ and approximation ratio · performance on MaxCut and TSP · honest benchmarks vs CPLEX / Gurobi / simulated annealing · when and how QAOA fails to beat classical heuristics.*
+## What you'll get from this lecture
 
-→ [Lecture 6 · Barren plateaus](06-barren-plateaus.qmd)
+By the end of this page you'll be able to:
+
+- Encode a Max-Cut instance as a cost Hamiltonian $H_C$ on $n$ qubits, write down the $p$-layer QAOA ansatz, and derive its two kinds of parameters ($\boldsymbol{\gamma}$ for the cost evolution, $\boldsymbol{\beta}$ for the mixer).
+- State the Farhi–Goldstone–Gutmann (2014) result: QAOA at $p = 1$ achieves an approximation ratio of $\approx 0.6924$ on bounded-degree-3 Max-Cut, and understand why the proof is a local-neighbourhood argument.
+- Compare that to Goemans–Williamson's classical SDP bound of 0.878 and explain why the gap is the open question of whether QAOA at growing $p$ eventually competes.
+- Implement QAOA on a small Max-Cut instance in PennyLane, read the parameter concentration empirically, and interpret a histogram of sampled bitstrings as approximate solutions.
+
+## The problem: Max-Cut as a benchmark
+
+Max-Cut is the simplest nontrivial combinatorial optimisation problem that captures what QAOA is for. Given an undirected graph $G = (V, E)$, partition the vertices into two sets $S, \bar S$ maximising the number of edges crossing the cut:
+$$
+\mathrm{MaxCut}(G) = \max_{S \subseteq V} \big\lvert \{ (u, v) \in E : u \in S, v \notin S\} \big\rvert.
+$$
+
+Max-Cut is NP-hard, APX-hard, and famously hard to approximate: the best known classical approximation ratio is $\alpha_{\text{GW}} \approx 0.878$ (Goemans & Williamson 1995), and no polynomial-time algorithm can do better under the Unique Games Conjecture (Khot, Kindler, Mossel, O'Donnell 2007). For bounded-degree instances, specialised classical algorithms achieve higher ratios — Halperin, Livnat, Zwick (2004) give $\approx 0.9326$ on 3-regular graphs — but these are highly engineered.
+
+QAOA was introduced on Max-Cut (Farhi, Goldstone, Gutmann 2014, arXiv:1411.4028) as the clearest-stated quantum attempt to compete.
+
+## The QAOA ansatz
+
+### Encoding the cost function
+
+Represent each vertex $v$ by a qubit. A cut $S$ corresponds to the computational-basis state $\lvert z \rangle$ with $z_v = 0$ if $v \in S$ and $z_v = 1$ otherwise. The number of edges across the cut is
+$$
+C(z) = \sum_{(u, v) \in E} \tfrac{1}{2} (1 - (-1)^{z_u + z_v}) = \sum_{(u, v) \in E} \tfrac{1}{2} (1 - z_u \oplus z_v).
+$$
+In qubit form, using $Z_v \lvert z_v \rangle = (-1)^{z_v} \lvert z_v \rangle$,
+$$
+H_C = \sum_{(u, v) \in E} \tfrac{1}{2}(I - Z_u Z_v).
+$$
+By construction, $H_C \lvert z \rangle = C(z) \lvert z \rangle$. So the ground state of $-H_C$ (equivalently the maximum-eigenvalue state of $H_C$) is a bitstring encoding an optimal cut. Minimising $-\langle H_C \rangle$ over some parameterised state family is a variational proxy for solving Max-Cut.
+
+### The mixer
+
+QAOA layers alternate two unitaries. The **cost-driving** unitary
+$$
+U_C(\gamma) = e^{-i \gamma H_C} = \prod_{(u,v) \in E} e^{-i \gamma \cdot \tfrac{1}{2}(I - Z_u Z_v)}
+$$
+applies a phase to each computational-basis state proportional to its cut value. The **mixing** unitary
+$$
+U_M(\beta) = e^{-i \beta H_M}, \qquad H_M = \sum_{v \in V} X_v
+$$
+moves probability amplitude between bitstrings. Without $U_M$, the state would remain diagonal in the computational basis and no amplification toward good cuts could happen.
+
+### Depth-$p$ ansatz
+
+Starting from the uniform superposition $\lvert + \rangle^{\otimes n} = H^{\otimes n} \lvert 0 \rangle^{\otimes n}$,
+$$
+\lvert \psi_p(\boldsymbol{\gamma}, \boldsymbol{\beta}) \rangle = U_M(\beta_p) U_C(\gamma_p) \cdots U_M(\beta_1) U_C(\gamma_1) \lvert + \rangle^{\otimes n}.
+$$
+This has $2p$ parameters. The variational objective is
+$$
+F_p(\boldsymbol{\gamma}, \boldsymbol{\beta}) = \langle \psi_p(\boldsymbol{\gamma}, \boldsymbol{\beta}) \rvert H_C \lvert \psi_p(\boldsymbol{\gamma}, \boldsymbol{\beta}) \rangle.
+$$
+Maximise $F_p$ over $(\boldsymbol{\gamma}, \boldsymbol{\beta})$, then sample the final state to read out candidate cuts. The ratio $F_p^\star / \mathrm{MaxCut}(G)$ is the **approximation ratio** achieved by QAOA at depth $p$.
+
+## The Farhi–Goldstone–Gutmann (2014) result
+
+**Claim.** For any 3-regular graph $G$, QAOA at $p = 1$ achieves $F_1^\star \ge 0.6924 \cdot \lvert E(G) \rvert$.
+
+**Why this is an interesting result.** Two features:
+
+- It is **provable**, not empirical. The authors compute $F_1(\boldsymbol{\gamma}, \boldsymbol{\beta})$ in closed form on any 3-regular graph and optimise analytically.
+- It is **worst-case over graphs**. The bound does not depend on $G$ beyond "3-regular"; it holds for the worst 3-regular graph.
+
+**Proof sketch.** The key observation: at $p = 1$, $\langle H_C \rangle$ decomposes as a sum of edge contributions, and each edge's contribution depends only on its *local neighbourhood* out to radius 1. In a 3-regular graph each edge has a limited set of local neighbourhoods; the authors enumerate the cases, write the expectation value in closed form, and maximise over $(\gamma, \beta)$ analytically. The result, $\approx 0.6924$, is the minimum over neighbourhood types of the per-edge contribution.
+
+The locality argument generalises: at depth $p$, QAOA sees the $p$-neighbourhood of each edge. For a graph where local structure is uniform (regular graphs with large girth, random regular graphs), the per-edge contribution is determined by the local tree. For graphs with heterogeneous local structure the analysis gets harder.
+
+## The gap to classical
+
+| Method | Approximation ratio on Max-Cut |
+|---|---|
+| Random cut (trivial baseline) | $0.5$ |
+| Goemans–Williamson SDP (classical) | $\approx 0.878$ |
+| Halperin–Livnat–Zwick (3-regular, classical) | $\approx 0.9326$ |
+| QAOA, $p = 1$ (worst 3-regular) | $\approx 0.6924$ |
+| QAOA, $p = 2$ (worst 3-regular, Wurtz & Love 2021) | $\approx 0.7559$ |
+| QAOA, $p = 11$ (worst 3-regular, Wurtz & Love 2021) | $\approx 0.8678$ |
+
+QAOA's approximation ratio increases with $p$, but slowly. Wurtz and Love (2021, *PRA*) computed worst-case ratios up to $p = 11$ on 3-regular Max-Cut analytically. Reaching the Goemans–Williamson bound of 0.878 requires $p \approx 11$ already on the best-case (they don't give an exact crossing on worst-case 3-regular). To **exceed** Goemans–Williamson, worst-case over bounded-degree graphs, no analytic result is known and no numerical experiment has unambiguously demonstrated it.
+
+The key open question: **does there exist a constant $p$ at which QAOA worst-case beats classical worst-case?** The answer as of 2026 is unknown. Two further hard facts:
+
+- Bravyi, Kliesch, Koenig, Tang (2020, *PRL*) showed that QAOA at any constant $p$ is "classically simulable in the obstruction sense" — their locality argument identifies graph families on which constant-depth QAOA cannot exceed a specific threshold. For some bounded-degree problems the threshold is below the Goemans–Williamson classical bound. This is a **no-go** for constant-depth QAOA beating classical SDP on certain graph families.
+- Farhi, Gamarnik, Gutmann (2020, arXiv:2004.09002) extended the Bravyi-Kliesch-Koenig-Tang obstruction: on random sparse graphs, QAOA at depth sub-logarithmic in $n$ cannot beat the overlap-gap-property threshold achievable by classical message-passing algorithms.
+
+So the honest current picture: QAOA at small constant $p$ is provably inferior to classical SDP on worst-case bounded-degree Max-Cut. QAOA at large $p$ might eventually beat classical — but that is extrapolation, not fact, and the required depth grows with the problem size in a way that erodes any practical quantum speedup.
+
+## A working QAOA example
+
+```{python}
+# requires: pennylane>=0.36, numpy, networkx, matplotlib
+# install: pip install pennylane numpy networkx matplotlib
+
+import pennylane as qml
+from pennylane import numpy as pnp
+import numpy as np
+import networkx as nx
+
+# 1. A small Max-Cut instance: 3-regular graph on 6 vertices.
+G = nx.random_regular_graph(d=3, n=6, seed=0)
+edges = list(G.edges())
+n = G.number_of_nodes()
+print(f"Graph: {n} vertices, {len(edges)} edges")
+
+# 2. Cost and mixer Hamiltonians.
+H_C = qml.Hamiltonian(
+    coeffs=[0.5] * len(edges),
+    observables=[qml.Identity(0) - qml.PauliZ(u) @ qml.PauliZ(v) for u, v in edges],
+)
+# Note: pennylane has qml.qaoa.maxcut as a one-liner; we unroll it for clarity.
+
+def cost_layer(gamma):
+    for (u, v) in edges:
+        qml.CNOT(wires=[u, v])
+        qml.RZ(2 * gamma * 0.5, wires=v)
+        qml.CNOT(wires=[u, v])
+
+def mixer_layer(beta):
+    for v in range(n):
+        qml.RX(2 * beta, wires=v)
+
+# 3. The QAOA circuit at depth p.
+p = 3
+dev = qml.device("default.qubit", wires=n)
+
+@qml.qnode(dev)
+def qaoa_circuit(params):
+    gammas = params[:p]
+    betas = params[p:]
+    for v in range(n):
+        qml.Hadamard(wires=v)                # |+>^n
+    for layer in range(p):
+        cost_layer(gammas[layer])
+        mixer_layer(betas[layer])
+    return qml.expval(H_C)
+
+# 4. Compute true Max-Cut by brute force for comparison.
+def cut_value(bitstring, edges):
+    return sum(1 for (u, v) in edges if bitstring[u] != bitstring[v])
+
+best_cut = max(cut_value([(x >> i) & 1 for i in range(n)], edges)
+               for x in range(2 ** n))
+print(f"True Max-Cut value: {best_cut}")
+
+# 5. Optimise.
+rng = np.random.default_rng(1)
+params = pnp.array(rng.uniform(0, np.pi, 2 * p), requires_grad=True)
+
+opt = qml.AdamOptimizer(stepsize=0.1)
+for step in range(100):
+    params, F = opt.step_and_cost(qaoa_circuit, params)
+    if step % 20 == 0:
+        print(f"step {step:3d}  <H_C> = {F:.4f}  "
+              f"ratio = {F / best_cut:.3f}")
+
+final_ratio = qaoa_circuit(params) / best_cut
+print(f"\nFinal approximation ratio: {final_ratio:.3f}")
+
+# 6. Sample the final distribution.
+@qml.qnode(qml.device("default.qubit", wires=n, shots=2000))
+def sample_qaoa(params):
+    gammas = params[:p]
+    betas = params[p:]
+    for v in range(n):
+        qml.Hadamard(wires=v)
+    for layer in range(p):
+        cost_layer(gammas[layer])
+        mixer_layer(betas[layer])
+    return qml.sample(wires=range(n))
+
+samples = sample_qaoa(params)
+sampled_cuts = [cut_value(list(s), edges) for s in samples]
+print(f"Best cut found in 2000 samples: {max(sampled_cuts)}")
+print(f"Fraction of samples hitting Max-Cut: "
+      f"{sum(1 for c in sampled_cuts if c == best_cut) / len(sampled_cuts):.2f}")
+```
+
+On a 6-vertex 3-regular graph, QAOA at $p = 3$ typically reaches approximation ratio 0.9+ and samples the true Max-Cut in a substantial fraction of shots. This is a *tiny* problem; brute force beats QAOA trivially on anything up to $n \sim 25$. The pedagogical value is the mechanics.
+
+## Parameter concentration
+
+An empirical observation (Brandão, Broughton, Farhi, Gutmann, Neven 2018): the optimal $(\boldsymbol{\gamma}^\star, \boldsymbol{\beta}^\star)$ tend to be similar across *different* graphs of the same local structure. This means:
+
+- Train the QAOA parameters on one 3-regular graph.
+- Transfer them to another 3-regular graph without retraining.
+- Get an approximation ratio close to the trained one.
+
+This "parameter concentration" is a genuine positive for near-term QAOA: it suggests that the exponential cost of training (classical optimisation over a noisy loss landscape) might be avoidable by training on a classical simulator for small instances and transferring to larger hardware instances. Akshay, Philathong, Morales, Biamonte (2020) and Zhou et al. (2020) explore this systematically.
+
+The caveat: parameter concentration is a property of specific graph families (regular graphs with nice local structure). On irregular or weighted graphs it fails.
+
+## Beyond Max-Cut
+
+QAOA is defined for any cost function encoded as a Pauli-$Z$-only diagonal Hamiltonian:
+$$
+H_C = \sum_{S \subseteq [n]} c_S \prod_{i \in S} Z_i.
+$$
+This covers QUBO (Quadratic Unconstrained Binary Optimisation) with integer or real coefficients. Constrained problems (Max-Independent-Set, Travelling Salesman) can be encoded by penalty terms or by using XY-mixers that preserve constraint feasibility (Hadfield et al. 2019).
+
+Results on non-Max-Cut problems are mixed. On random TSP and Max-Independent-Set, QAOA at modest $p$ does not beat simulated annealing or specialised heuristics. On structured problems (portfolio optimisation, specific graph colouring instances), small-scale QAOA demonstrations exist. None of these have beaten the state-of-the-art classical heuristic on a problem of commercial interest.
+
+## Honest caveats
+
+- QAOA at constant $p$ is provably unable to beat classical SDP on worst-case bounded-degree Max-Cut (Bravyi et al. 2020; Farhi, Gamarnik, Gutmann 2020). To exceed classical, depth must grow with problem size — and the rate at which it must grow is an open question.
+- Parameter concentration is a real phenomenon on structured instances but does not extend to arbitrary problems.
+- All published QAOA experiments on real hardware are on small ($n \lesssim 50$) instances where brute-force classical and specialised heuristics beat QAOA trivially. "QAOA worked on hardware" is not "QAOA beat classical."
+- Error-mitigation overhead on current devices is substantial. A fair benchmark against classical must include that overhead. Most published QAOA-vs-classical comparisons are on simulators, where the comparison is dominated by what classical method you choose to compare against.
+
+## References
+
+- **Farhi, E., Goldstone, J., & Gutmann, S.** (2014). "A quantum approximate optimization algorithm." arXiv:1411.4028. [canonical] The original paper. Note: never formally journal-published, but universally cited.
+- **Farhi, E., Goldstone, J., & Gutmann, S.** (2014). "A quantum approximate optimization algorithm applied to a bounded occurrence constraint problem." arXiv:1412.6062. [canonical]
+- **Goemans, M. X. & Williamson, D. P.** (1995). "Improved approximation algorithms for maximum cut and satisfiability problems using semidefinite programming." *Journal of the ACM*, 42, 1115–1145. [canonical] The classical bound.
+- **Khot, S., Kindler, G., Mossel, E., & O'Donnell, R.** (2007). "Optimal inapproximability results for MAX-CUT and other 2-variable CSPs?" *SIAM Journal on Computing*, 37, 319–357. [canonical]
+- **Wurtz, J. & Love, P.** (2021). "MaxCut quantum approximate optimization algorithm performance guarantees for $p > 1$." *Physical Review A*, 103, 042612. arXiv:2010.11209. [canonical]
+- **Bravyi, S., Kliesch, A., Koenig, R., & Tang, E.** (2020). "Obstacles to variational quantum optimization from symmetry protection." *Physical Review Letters*, 125, 260505. arXiv:1910.08980. [canonical]
+- **Farhi, E., Gamarnik, D., & Gutmann, S.** (2020). "The quantum approximate optimization algorithm needs to see the whole graph: A typical case." arXiv:2004.09002. [preprint, unverified]
+- **Hadfield, S., Wang, Z., O'Gorman, B., Rieffel, E. G., Venturelli, D., & Biswas, R.** (2019). "From the quantum approximate optimization algorithm to a quantum alternating operator ansatz." *Algorithms*, 12, 34. arXiv:1709.03489. [canonical]
+- **Zhou, L., Wang, S.-T., Choi, S., Pichler, H., & Lukin, M. D.** (2020). "Quantum approximate optimization algorithm: Performance, mechanism, and implementation on near-term devices." *Physical Review X*, 10, 021067. arXiv:1812.01041. [canonical]
+- **Brandão, F. G. S. L., Broughton, M., Farhi, E., Gutmann, S., & Neven, H.** (2018). "For fixed control parameters the quantum approximate optimization algorithm's objective function value concentrates for typical instances." arXiv:1812.04170. [preprint, unverified] Parameter concentration.
+- **Halperin, E., Livnat, D., & Zwick, U.** (2004). "MAX CUT in cubic graphs." *Journal of Algorithms*, 53, 169–185. [canonical]
+
+## Next
+
+→ [Lecture 6 · Barren plateaus](06-barren-plateaus.qmd) — the structural obstruction that explains why most QML training is hard. The McClean et al. 2018 theorem, Weingarten calculus, and the mitigation strategies that work (and the ones that silently reintroduce classical simulability).

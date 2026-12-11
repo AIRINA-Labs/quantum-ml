@@ -1,10 +1,215 @@
 ---
 title: "2 · Parameterised quantum circuits as ML models"
 subtitle: "Trainable unitaries, measurement expectations, and the parameter-shift rule"
+description: "Variational quantum circuits as differentiable models: hardware-efficient vs problem-informed ansätze, the parameter-shift rule derived from first principles, and an end-to-end training loop in PennyLane."
 author: "AIRINA Labs"
 date: last-modified
+format:
+  html:
+    code-fold: true
 ---
 
-*To be written: the generic variational ansatz $U(\theta)$ · measurement observable $\langle O \rangle_\theta$ · parameter-shift rule (Schuld et al. 2019) · comparison to classical NNs · expressivity vs trainability trade-off.*
+## What you'll get from this lecture
 
-→ [Lecture 3 · Quantum kernels](03-quantum-kernels.qmd)
+By the end of this page you'll be able to:
+
+- Write down a parameterised quantum circuit (PQC) as a composition of single-parameter rotations and fixed entanglers, and state the cost function a PQC optimises.
+- Derive the parameter-shift rule for Pauli-rotation gates from the structure of the generator and apply it to compute an exact analytic gradient on hardware.
+- Distinguish a *hardware-efficient* ansatz from a *problem-informed* ansatz, and say why the choice matters for trainability.
+- Implement an end-to-end PQC training loop in PennyLane, with shot noise, that minimises a scalar observable.
+
+## The variational template
+
+A PQC is a unitary $U(\boldsymbol{\theta}) \in \mathrm{SU}(2^n)$ with a parameter vector $\boldsymbol{\theta} \in \mathbb{R}^p$, applied to an initial state $\lvert \psi_0 \rangle$ (typically $\lvert 0 \rangle^{\otimes n}$ or a data-encoded state $\lvert \phi(x) \rangle$). The "output" is the expectation value of some observable $O$ — usually a sum of Pauli strings:
+$$
+f(\boldsymbol{\theta}; x) = \langle \psi_0 \rvert U_\phi(x)^\dagger U(\boldsymbol{\theta})^\dagger O\, U(\boldsymbol{\theta}) U_\phi(x) \lvert \psi_0 \rangle.
+$$
+Training means: pick a loss $\mathcal{L}(\boldsymbol{\theta})$ built from $f$ on a dataset (or from $f$ itself, when $O$ is the Hamiltonian whose ground-state energy we are approximating), and run gradient descent on $\boldsymbol{\theta}$.
+
+The quantum computer evaluates $f$. Everything else — the loss, the optimiser, the data pipeline — is classical. The design choices are:
+
+- The **encoding** $U_\phi(x)$: how classical inputs become quantum states.
+- The **ansatz** $U(\boldsymbol{\theta})$: what family of unitaries the parameters sweep out.
+- The **observable** $O$: what we measure and use as the model output.
+- The **optimiser**: how we update $\boldsymbol{\theta}$ given shot-noise-corrupted gradient estimates.
+
+The lecture focuses on the ansatz and the gradient. Encodings return in Lecture 3; observables are the subject of Lecture 4.
+
+## Two families of ansatz
+
+### Hardware-efficient
+
+A hardware-efficient ansatz (HEA) interleaves single-qubit rotations with a fixed entangling block that respects the native connectivity of the target device. The canonical form is:
+$$
+U_{\text{HEA}}(\boldsymbol{\theta}) = \prod_{\ell=1}^{L} \big[ W_{\text{ent}} \cdot \bigotimes_{q=1}^{n} R_z(\theta^{(\ell)}_{q,3}) R_y(\theta^{(\ell)}_{q,2}) R_z(\theta^{(\ell)}_{q,1}) \big],
+$$
+with $W_{\text{ent}}$ a fixed pattern of CNOTs or CZs, and $L$ the number of layers. The family of unitaries reachable grows quickly with $L$: at sufficient depth, $U_{\text{HEA}}$ forms an approximate 2-design on $\mathrm{SU}(2^n)$.
+
+Practical appeal: short circuits, native gates, no need to know anything about the problem. Pedagogical appeal: easy to write down. Theoretical drawback: this is exactly the regime where McClean et al.'s barren-plateau theorem bites (Lecture 6).
+
+### Problem-informed
+
+A problem-informed ansatz builds in known structure. Three canonical examples:
+
+- **UCCSD** (Unitary Coupled Cluster Singles and Doubles) for molecular VQE: generators are the fermionic single- and double-excitation operators. The ansatz exactly reproduces the gold-standard classical CCSD wavefunction at trotterised depth; its parameters are the cluster amplitudes. See Lecture 4.
+- **QAOA** for combinatorial optimisation: alternates a cost-Hamiltonian evolution $e^{-i \gamma_k H_C}$ with a mixer evolution $e^{-i \beta_k H_M}$. The parameters are the evolution times. See Lecture 5.
+- **Equivariant / symmetry-respecting** ansätze: build in known symmetries of the problem (particle-number conservation, spin-$S^z$ conservation, permutation symmetry). Meyer et al. (2023, *PRX Quantum*) is the current reference. These restrict $U$ to a subgroup of $\mathrm{SU}(2^n)$ that contains the target.
+
+Problem-informed ansätze typically have fewer parameters, reach the target with shallower circuits, and are less susceptible to barren plateaus. They cost you flexibility — you need to know enough about the problem to design them.
+
+The honest tension: HEA is where almost all the "quantum neural networks on image data" papers live, and it is the regime where theoretical arguments against useful trainability are strongest. Problem-informed ansätze are where the defensible results sit, and they are harder to design.
+
+## The parameter-shift rule
+
+To train by gradient descent we need $\partial f / \partial \theta_i$. A finite difference would need two evaluations per parameter at some step size $\epsilon$ and would introduce bias $O(\epsilon^2)$ plus amplified shot noise $O(1/\epsilon)$. We can do better.
+
+Any single-qubit Pauli rotation $R_P(\theta) = \exp(-i\theta P / 2)$, for $P \in \{X, Y, Z\}$, has generator $P/2$ with eigenvalues $\pm 1/2$. This is the key structural fact.
+
+**Claim.** If $\theta_i$ parameterises a gate of the form $R_P(\theta_i) = \exp(-i\theta_i P / 2)$ in an otherwise fixed circuit, then
+$$
+\frac{\partial f}{\partial \theta_i} = \tfrac{1}{2} \left[ f\big(\theta_i + \tfrac{\pi}{2}\big) - f\big(\theta_i - \tfrac{\pi}{2}\big) \right],
+$$
+where $f(\theta_i \pm \pi/2)$ denotes the expectation value with $\theta_i$ shifted while all other parameters remain fixed.
+
+**Derivation.** Absorb all circuitry before and after the gate into unitaries $V$ and $W$ so that
+$$
+f(\theta_i) = \langle 0 \rvert V^\dagger R_P(\theta_i)^\dagger W^\dagger O W R_P(\theta_i) V \lvert 0 \rangle.
+$$
+Let $\rho = V \lvert 0 \rangle \langle 0 \rvert V^\dagger$ and $\tilde O = W^\dagger O W$. Then $f(\theta_i) = \mathrm{Tr}[\tilde O\, R_P(\theta_i) \rho R_P(\theta_i)^\dagger]$. Compute the derivative using $\partial_\theta R_P(\theta) = -\tfrac{i}{2} P R_P(\theta)$:
+$$
+\frac{\partial f}{\partial \theta_i} = -\tfrac{i}{2} \mathrm{Tr}\big[\tilde O \, [P, R_P(\theta_i) \rho R_P(\theta_i)^\dagger]\big].
+$$
+Now use the identity, valid because $P$ has eigenvalues $\pm 1$ (so $P^2 = I$):
+$$
+-\tfrac{i}{2} [P, A] = \tfrac{1}{2}\big[R_P(\tfrac{\pi}{2}) A R_P(\tfrac{\pi}{2})^\dagger - R_P(-\tfrac{\pi}{2}) A R_P(-\tfrac{\pi}{2})^\dagger\big],
+$$
+which one verifies by expanding both sides on the $\pm 1$ eigenspaces of $P$. Substitute $A = R_P(\theta_i) \rho R_P(\theta_i)^\dagger$ and use $R_P(\alpha) R_P(\beta) = R_P(\alpha + \beta)$. The result is exactly the parameter-shift formula above. $\blacksquare$
+
+**Properties of the formula.**
+
+- It is **exact**, not an approximation. The two evaluations at $\theta_i \pm \pi/2$ give the derivative without discretisation error.
+- It is **hardware-native**: the shifted circuits are the same circuit with one parameter changed. No ancilla, no controlled operations, no Hadamard test.
+- It **inherits shot noise**. If each $f$ is estimated with $N$ shots and variance $\sigma^2$, the gradient estimate has variance $\sigma^2 / (2N)$ per shift pair. For $p$ parameters, a full gradient costs $2pN$ shots.
+
+For gates whose generator has more than two distinct eigenvalues (CRZ with arbitrary rotation angle, multi-qubit entanglers), the two-term formula fails and a *generalised* parameter-shift rule is required (Wierichs et al. 2022, *Quantum*). PennyLane handles both automatically through its differentiation framework.
+
+## An end-to-end training loop
+
+We'll fit a PQC to approximate a simple target function: the expectation value of $Z_0$ after an encoding $R_y(x)$ on each qubit, for $x$ sampled uniformly. The point is the mechanics, not the task.
+
+```{python}
+# requires: pennylane>=0.36, numpy, matplotlib
+# install: pip install pennylane numpy matplotlib
+
+import pennylane as qml
+from pennylane import numpy as pnp
+import numpy as np
+
+n_qubits = 4
+n_layers = 3
+n_shots = 1000
+
+# A shot-based device — the training loop will see noisy gradients.
+dev = qml.device("default.qubit", wires=n_qubits, shots=n_shots)
+
+def encode(x):
+    # Angle encoding: each feature rotates one qubit.
+    for q in range(n_qubits):
+        qml.RY(x[q], wires=q)
+
+def ansatz(params):
+    # Hardware-efficient ansatz: L layers of (RZ, RY, RZ) + a ring of CNOTs.
+    for layer in range(n_layers):
+        for q in range(n_qubits):
+            qml.RZ(params[layer, q, 0], wires=q)
+            qml.RY(params[layer, q, 1], wires=q)
+            qml.RZ(params[layer, q, 2], wires=q)
+        for q in range(n_qubits):
+            qml.CNOT(wires=[q, (q + 1) % n_qubits])
+
+@qml.qnode(dev, diff_method="parameter-shift")
+def circuit(params, x):
+    encode(x)
+    ansatz(params)
+    return qml.expval(qml.PauliZ(0))
+
+# Target: a deterministic function of x. We're not learning anything deep,
+# just exercising the loop.
+def target(x):
+    return np.cos(x[0]) * np.cos(x[1])
+
+def loss(params, xs, ys):
+    preds = pnp.array([circuit(params, x) for x in xs])
+    return pnp.mean((preds - ys) ** 2)
+
+# Initialise parameters small — a standard trick to avoid barren-plateau regions
+# at start. See Lecture 6.
+rng = np.random.default_rng(0)
+params = pnp.array(
+    0.1 * rng.standard_normal((n_layers, n_qubits, 3)),
+    requires_grad=True,
+)
+
+# Training data: 50 random points in [0, 2π]^4.
+xs = 2 * np.pi * rng.random((50, n_qubits))
+ys = pnp.array([target(x) for x in xs])
+
+opt = qml.AdamOptimizer(stepsize=0.1)
+
+for step in range(30):
+    params, loss_val = opt.step_and_cost(lambda p: loss(p, xs, ys), params)
+    if step % 5 == 0:
+        print(f"step {step:3d}  loss = {loss_val:.4f}")
+```
+
+What to notice:
+
+- `diff_method="parameter-shift"` means PennyLane runs two extra circuit evaluations per parameter per gradient step. With $p = 36$ parameters and 50 training points, that is $2 \times 36 \times 50 = 3600$ circuit runs per gradient step, each averaging 1000 shots. On a real device this is slow; on a simulator it is instant.
+- The training noise comes from finite shots. Reduce `n_shots` to 100 and watch the loss plateau higher. Set `shots=None` for analytic (infinite-shot) gradients and the loss will fall further.
+- `AdamOptimizer` is a classical optimiser on classical parameters. It has no quantum content.
+
+## Shot budgeting
+
+The reason to think carefully about parameter-shift is cost. A full gradient step on a PQC with $p$ parameters evaluated on a dataset of $m$ points at $N$ shots each costs $2 \cdot p \cdot m \cdot N$ circuit executions. With $p = 100$, $m = 1000$, $N = 10^4$, that is $2 \times 10^9$ shots per step. At even optimistic 1 kHz shot rates on near-term hardware, one step takes weeks.
+
+Mitigations that are used in practice:
+
+- **Stochastic shot allocation**: sample a mini-batch of parameters to differentiate on at each step (SPSA, or coordinate descent variants). Spall (1992) is the reference for SPSA.
+- **Shot-frugal optimisers**: *Rosalin* and *iCANS* (Kübler et al. 2020, Arrasmith et al. 2020) adapt the shot budget per parameter based on the signal-to-noise ratio of each partial derivative.
+- **Measurement grouping**: when the observable is a sum of commuting Pauli strings, all can be estimated from the same measurement set. This is the main technique in VQE; Lecture 4 covers it.
+
+The point for this lecture: the parameter-shift rule gives you an exact gradient, but *exact in the mean, noisy in any finite sample*. The shot-noise-aware optimiser is where most of the real research in variational training lives.
+
+## Expressivity vs trainability — the central tension
+
+The expressivity of a PQC is how large a subset of $\mathrm{SU}(2^n)$ its parameters can reach. A deep HEA with random parameters approximates a Haar-random unitary — maximum expressivity.
+
+**Trainability**, roughly, is how well the gradient-based optimiser can navigate the resulting loss landscape. A Haar-random PQC has gradients whose variance decays as $O(2^{-n})$ (Lecture 6). More expressive means harder to train.
+
+Problem-informed ansätze trade expressivity for trainability: they cover a smaller slice of $\mathrm{SU}(2^n)$ (so they might miss the true optimum), but the gradients on that slice are non-vanishing and the optimisation is tractable.
+
+The design choice is genuinely hard. Holmes et al. (2022, *PRX Quantum*) formalise the trade-off: expressivity, in a precise sense, is the dual of barren plateau susceptibility. You can have one or the other, not both in generic form. Problem structure is the only known escape.
+
+## Honest caveats
+
+- The elegance of the parameter-shift rule does not make PQC training easy. Gradient variance decays exponentially in $n$ for generic ansätze; the shot cost of an accurate gradient scales accordingly.
+- Hardware-efficient ansätze are easy to describe and hard to train. Most published QML benchmarks on image or tabular data use HEAs on $\le 10$ qubits, where the barren-plateau regime has not yet asserted itself. Those results do not extrapolate.
+- Even on problem-informed ansätze, the classical optimiser often falls into local minima that are **spurious** — minima of the sample-noisy loss that are not minima of the exact loss. Anschuetz & Kiani (2022, *Nature Communications*) argue that this is a generic feature, not a bug.
+- As of 2026, there is no published demonstration of a PQC-based ML model beating a strong classical baseline on a non-contrived dataset. The algorithms below are worth learning as theory; they are not production tools.
+
+## References
+
+- **Mitarai, K., Negoro, M., Kitagawa, M., & Fujii, K.** (2018). "Quantum circuit learning." *Physical Review A*, 98, 032309. arXiv:1803.00745. [canonical]
+- **Schuld, M., Bergholm, V., Gogolin, C., Izaac, J., & Killoran, N.** (2019). "Evaluating analytic gradients on quantum hardware." *Physical Review A*, 99, 032331. arXiv:1811.11184. [canonical] The parameter-shift rule paper.
+- **Wierichs, D., Izaac, J., Wang, C., & Lin, C. Y.-Y.** (2022). "General parameter-shift rules for quantum gradients." *Quantum*, 6, 677. arXiv:2107.12390. [canonical]
+- **McClean, J. R., Boixo, S., Smelyanskiy, V. N., Babbush, R., & Neven, H.** (2018). "Barren plateaus in quantum neural network training landscapes." *Nature Communications*, 9, 4812. arXiv:1803.11173. [canonical]
+- **Holmes, Z., Sharma, K., Cerezo, M., & Coles, P. J.** (2022). "Connecting ansatz expressibility to gradient magnitudes and barren plateaus." *PRX Quantum*, 3, 010313. arXiv:2101.02138. [canonical]
+- **Anschuetz, E. R. & Kiani, B. T.** (2022). "Quantum variational algorithms are swamped with traps." *Nature Communications*, 13, 7760. arXiv:2205.05786. [canonical]
+- **Meyer, J. J., Mularski, M., Gil-Fuster, E., Mele, A. A., Arzani, F., Wilms, A., & Eisert, J.** (2023). "Exploiting symmetry in variational quantum machine learning." *PRX Quantum*, 4, 010328. arXiv:2205.06217. [canonical]
+- **Kübler, J. M., Arrasmith, A., Cincio, L., & Coles, P. J.** (2020). "An adaptive optimizer for measurement-frugal variational algorithms." *Quantum*, 4, 263. arXiv:1909.09083. [canonical]
+- **Arrasmith, A., Cincio, L., Somma, R. D., & Coles, P. J.** (2020). "Operator sampling for shot-frugal optimization in variational algorithms." arXiv:2004.06252. [preprint, unverified]
+- **Bergholm, V. et al.** (2018–2024). "PennyLane: Automatic differentiation of hybrid quantum-classical computations." arXiv:1811.04968. [canonical] Software reference.
+
+## Next
+
+→ [Lecture 3 · Quantum kernels and feature maps](03-quantum-kernels.qmd) — turn the PQC into a feature map, build the kernel matrix, and meet the exponential-concentration obstruction.

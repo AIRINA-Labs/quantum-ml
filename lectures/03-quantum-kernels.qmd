@@ -1,10 +1,194 @@
 ---
 title: "3 · Quantum kernels and feature maps"
-subtitle: "SVMs in Hilbert space the size of $2^n$"
+subtitle: "SVMs in Hilbert space the size of $2^n$ — and the obstructions nobody tells you about"
+description: "Quantum kernel methods: feature maps, fidelity kernels, inversion and SWAP-test estimators with shot-cost accounting, exponential concentration, and the classical dequantisation argument of Huang et al. 2021."
 author: "AIRINA Labs"
 date: last-modified
+format:
+  html:
+    code-fold: true
 ---
 
-*To be written: feature map $\phi(x) = |\phi(x)\rangle$ · quantum kernel $k(x, x') = |\langle\phi(x)|\phi(x')\rangle|^2$ · fidelity-based kernels · Havlíček et al. 2019 construction · the exponential-concentration failure mode (Thanasilp et al. 2022).*
+## What you'll get from this lecture
 
-→ [Lecture 4 · Variational Quantum Eigensolver (VQE)](04-vqe.qmd)
+By the end of this page you'll be able to:
+
+- Define a quantum feature map $x \mapsto \lvert \phi(x) \rangle$ and the fidelity kernel $k(x, x') = \lvert \langle \phi(x) \mid \phi(x') \rangle \rvert^2$, and explain why this is a valid positive-semidefinite kernel for an SVM.
+- Implement the kernel by two independent estimators — the **inversion test** (run $U_\phi(x')^\dagger U_\phi(x) \lvert 0 \rangle$ and measure $\lvert 0 \rangle \langle 0 \rvert$) and the **SWAP test** — and account for their shot-noise cost as $O(1/\epsilon^2)$ per entry, $O(m^2/\epsilon^2)$ for a training set of size $m$.
+- State the exponential-concentration obstruction (Thanasilp et al. 2024) and relate it to the dequantisation argument of Huang et al. (2021) on why classical kernels dominate for generic data.
+- Recognise the one well-characterised dataset family on which quantum kernels provably beat every classical learner (Liu, Arunachalam, & Temme 2021) and explain why the construction does not generalise.
+
+## The kernel trick, quickly
+
+A kernel $k : \mathcal{X} \times \mathcal{X} \to \mathbb{R}$ is positive semidefinite (PSD) if for any finite $\{x_1, \ldots, x_m\} \subset \mathcal{X}$ the Gram matrix $K_{ij} = k(x_i, x_j)$ is PSD. Mercer's theorem: every PSD kernel equals $\langle \phi(x), \phi(x') \rangle_{\mathcal{H}}$ for some feature map $\phi : \mathcal{X} \to \mathcal{H}$ into a Hilbert space.
+
+The SVM classifier decides via $\mathrm{sgn}\big(\sum_i \alpha_i y_i k(x_i, x) + b\big)$. The optimisation that fits the $\alpha_i$ depends only on $K$, never on $\phi$ directly. So any procedure that evaluates $k(x, x')$ on arbitrary pairs gives a working SVM.
+
+The quantum pitch, in one sentence: use a quantum state preparation $x \mapsto \lvert \phi(x) \rangle$ as the feature map, use the quantum computer to evaluate inner products of such states, and get a kernel in a space of dimension $2^n$ that no classical procedure can store.
+
+## Quantum feature maps
+
+Pick a data-dependent unitary $U_\phi : \mathcal{X} \to \mathrm{SU}(2^n)$, acting on $\lvert 0 \rangle^{\otimes n}$:
+$$
+\lvert \phi(x) \rangle = U_\phi(x) \lvert 0 \rangle^{\otimes n}.
+$$
+The induced **fidelity kernel** is
+$$
+k(x, x') = \lvert \langle \phi(x) \mid \phi(x') \rangle \rvert^2 = \lvert \langle 0 \rvert U_\phi(x')^\dagger U_\phi(x) \lvert 0 \rangle \rvert^2.
+$$
+
+This is PSD: $K_{ij} = \lvert \langle \phi(x_i) \mid \phi(x_j) \rangle \rvert^2$ is the entrywise square of the Gram matrix of $\{\lvert \phi(x_i) \rangle\}$, and entrywise squaring preserves PSD on complex-valued Gram matrices (Schur product theorem applied to $K \odot \bar K$ for the complex-conjugate pair).
+
+**The canonical construction** (Havlíček et al. 2019, *Nature*): on $n$ qubits, interleave Hadamards with data-dependent phase rotations and ZZ couplings:
+$$
+U_\phi(x) = \big[\prod_{\text{layer}} U_Z(x)\, H^{\otimes n}\big],
+\qquad
+U_Z(x) = \exp\Big(i \sum_i \phi_i(x) Z_i + i \sum_{i<j} \phi_{ij}(x) Z_i Z_j\Big),
+$$
+with $\phi_i(x) = x_i$ and $\phi_{ij}(x) = (\pi - x_i)(\pi - x_j)$ in the original paper. Two layers give a feature map for which (the authors argue) classical computation of $k(x, x')$ would require classical simulation of a specific family of quantum circuits that is not believed to be efficiently simulable.
+
+The feature map is not unique; any PQC-style encoding gives a kernel. Which kernel is *useful* for a specific dataset is empirical. The Havlíček construction was designed to be hard to simulate, not to encode anything in particular about any specific learning problem.
+
+## Two estimators for the kernel
+
+### Inversion test
+
+The simplest route. Build the circuit
+$$
+U_\phi(x')^\dagger U_\phi(x) \lvert 0 \rangle,
+$$
+measure in the computational basis, and return the fraction of shots that land on $\lvert 0 \rangle^{\otimes n}$. By construction this fraction is an unbiased estimator of $k(x, x')$. Shot cost: $O(1/\epsilon^2)$ shots for additive error $\epsilon$ by Hoeffding.
+
+```{python}
+# requires: pennylane>=0.36, numpy
+# install: pip install pennylane numpy
+
+import pennylane as qml
+from pennylane import numpy as pnp
+import numpy as np
+
+n_qubits = 4
+dev = qml.device("default.qubit", wires=n_qubits, shots=4000)
+
+def feature_map(x, wires):
+    # Havlíček-style ZZ feature map, two layers.
+    for _ in range(2):
+        for i, w in enumerate(wires):
+            qml.Hadamard(wires=w)
+            qml.RZ(2 * x[i], wires=w)
+        for i in range(len(wires) - 1):
+            qml.CNOT(wires=[wires[i], wires[i + 1]])
+            qml.RZ(2 * (np.pi - x[i]) * (np.pi - x[i + 1]),
+                   wires=wires[i + 1])
+            qml.CNOT(wires=[wires[i], wires[i + 1]])
+
+@qml.qnode(dev)
+def inversion_kernel(x, x_prime):
+    feature_map(x, wires=range(n_qubits))
+    qml.adjoint(feature_map)(x_prime, wires=range(n_qubits))
+    return qml.probs(wires=range(n_qubits))
+
+def kernel(x, x_prime):
+    # Probability of the all-zero outcome = fidelity.
+    return inversion_kernel(x, x_prime)[0]
+
+rng = np.random.default_rng(0)
+x1 = rng.uniform(0, 2 * np.pi, n_qubits)
+x2 = rng.uniform(0, 2 * np.pi, n_qubits)
+print(f"k(x1, x1) = {kernel(x1, x1):.3f}   # should be exactly 1 in the no-shot limit")
+print(f"k(x1, x2) = {kernel(x1, x2):.3f}")
+```
+
+Two notes. First, `k(x1, x1)` is only approximately 1 because shot noise pushes the estimator below the true value. Second, the PennyLane `qml.adjoint(feature_map)` call cleanly inverts the encoding — this is one of the design features of PennyLane that makes kernel code readable.
+
+### SWAP test
+
+An alternative. Prepare two copies, $\lvert \phi(x) \rangle$ on register $A$ and $\lvert \phi(x') \rangle$ on register $B$, with an ancilla $\lvert 0 \rangle$. Apply Hadamard to the ancilla, apply a controlled-SWAP of $A$ and $B$, apply Hadamard again, and measure the ancilla. The probability of outcome $0$ is
+$$
+\Pr[\text{ancilla} = 0] = \tfrac{1}{2} + \tfrac{1}{2} \lvert \langle \phi(x) \mid \phi(x') \rangle \rvert^2 = \tfrac{1}{2}(1 + k(x, x')).
+$$
+So an unbiased estimator of $k$ is $2\Pr[\text{ancilla} = 0] - 1$. Shot cost is again $O(1/\epsilon^2)$.
+
+The SWAP test uses $2n + 1$ qubits (two registers of $n$ plus one ancilla) and $O(n)$ controlled-SWAP depth. The inversion test uses $n$ qubits and $2\lvert U_\phi \rvert$ depth. For near-term hardware, the inversion test is almost always cheaper and preferred.
+
+### Total kernel-matrix cost
+
+To train an SVM on $m$ data points, the Gram matrix needs $m(m-1)/2$ off-diagonal entries (the diagonal is 1 by construction). Each entry at precision $\epsilon$ costs $O(1/\epsilon^2)$ shots. Total cost:
+$$
+\text{shots} = O\big(m^2 / \epsilon^2\big).
+$$
+For $m = 10^4$ (a modest ML dataset) and $\epsilon = 10^{-2}$, this is $\sim 10^{12}$ shots. At a shot rate of 10 kHz — which is optimistic for today's superconducting devices — the kernel matrix alone takes about three years. This is a fundamental obstacle the "exponentially large feature space" pitch rarely mentions.
+
+Approximations exist (sampling columns of the kernel matrix via Nyström; Rahimi–Recht-style random features for quantum kernels in Jerbi et al. 2023, *Nature Communications*), but they do not change the asymptotic $m^2$ dependence.
+
+## Exponential concentration — the actual obstruction
+
+Beyond the shot cost, there is a deeper problem. For many natural quantum feature maps, the off-diagonal entries of the kernel matrix concentrate around a small, problem-independent value as $n$ grows.
+
+**Informal statement (Thanasilp et al. 2024, *Nature Communications*).** Suppose $U_\phi(x)$ is drawn from a distribution that forms a 2-design for sufficiently varied $x$ (true of the Havlíček construction at enough layers). Then for any pair $x \ne x'$,
+$$
+\mathbb{E}[k(x, x')] = \frac{1}{2^n + 1}, \qquad \mathrm{Var}[k(x, x')] = O(2^{-2n}).
+$$
+So with exponentially high probability, $k(x_i, x_j) \approx 2^{-n}$ for all $i \ne j$ and the Gram matrix converges to a shifted identity:
+$$
+K \approx I + 2^{-n}(J - I),
+$$
+where $J$ is the all-ones matrix. This matrix carries no information about the data — any two data points look equally dissimilar in the quantum feature space.
+
+**Consequence.** To distinguish $k(x_i, x_j)$ from $k(x_k, x_\ell)$ you need shot precision $\epsilon = o(2^{-n})$. By the $O(1/\epsilon^2)$ scaling of the estimator, each kernel entry costs $\Omega(2^{2n})$ shots. The "exponentially large feature space" has rolled over into "exponentially many shots to see any signal."
+
+This is the quantum-kernel analogue of the barren-plateau result for PQCs, and the mechanism is the same: averaging over Haar-random unitaries washes out any structure. The escape, as for PQCs, is to use *problem-informed* feature maps that are not Haar-typical — but then the "no classical computer could compute this" argument no longer holds in general.
+
+## The classical equivalence argument (Huang et al. 2021)
+
+Huang, Broughton, Mohseni, Babbush, Boixo, Neven, and McClean (2021, *Nature Communications*) ran this argument through on a broad set of benchmarks. Their claim, roughly:
+
+> For any quantum kernel $k_Q$, there exists a classical kernel $k_C$ (a polynomial kernel over classical features computed by polynomial-time projection of the quantum model) such that any learner using $k_Q$ can be matched, up to polynomial overhead, by a classical learner using $k_C$ on sufficient data.
+
+The construction turns the quantum kernel into a classical feature vector by projecting onto a well-chosen set of observables and training a classical SVM on those. Their empirical result: on 13 standard datasets ranging across tabular ML and image recognition, no quantum kernel the authors tried outperformed a simple classical kernel of modest dimension. The paper is the clearest single piece of "classical baselines strengthen; quantum advantage evaporates" evidence in the current literature.
+
+The theorem is **conditional** — it assumes polynomial-time access to a certain projection and polynomially-bounded training-set size. For cryptographically structured datasets this access is not available by assumption, and the quantum advantage of Liu, Arunachalam, & Temme (2021) exploits exactly that gap.
+
+## The one defensible advantage
+
+Liu, Arunachalam, & Temme (2021, *Nature Physics*) construct a dataset where the labels are determined by a discrete-log-based function. The quantum kernel can detect the label from an inner product of two states encoding the inputs; any classical learner would need to solve discrete log, which is believed hard (and is hard assuming standard cryptographic conjectures). On this dataset, the quantum SVM provably generalises with polynomial sample complexity while every classical algorithm requires super-polynomial samples.
+
+The limits of this result:
+
+- The dataset is engineered. It is a cryptographic function, not a natural machine-learning problem.
+- The advantage holds only as long as the cryptographic assumption does. If discrete log were efficiently classically solvable, the advantage would vanish.
+- No extension to a natural dataset has been found. As of 2026 the result remains an existence proof: *there exists* a learning problem with provable quantum kernel advantage. It has not generated a productive research direction for applied ML.
+
+This is representative of the current frontier: existence proofs on structured problems, not performance wins on natural data.
+
+## When to think about quantum kernels at all
+
+A short, honest list.
+
+- As an object of study — the kernel $k$ is a well-defined mathematical quantity whose properties (expressivity, concentration, generalisation) are a productive theoretical research area.
+- As a tool for data that is natively quantum — if your inputs are already parameters of a quantum circuit (a molecular Hamiltonian, a quantum sensor trace), encoding is free and the kernel might be informative.
+- As a diagnostic — plotting the eigenvalues of the estimated Gram matrix on your data gives you a direct read on whether the kernel has concentrated into near-identity. A flat eigenspectrum is a signal to change the feature map.
+
+Not as a drop-in replacement for an RBF kernel on tabular data. Classical kernels dominate that regime, and have for a decade; nothing in the current QML literature suggests that will change for generic data.
+
+## Honest caveats
+
+- The shot cost of a quantum kernel matrix is $O(m^2 / \epsilon^2)$ and this does not include the cost of fighting exponential concentration, which can push $\epsilon$ down by factors of $2^n$.
+- The Havlíček feature map was chosen for classical-hardness, not for inductive bias on any particular learning problem. There is no known general recipe for designing a feature map that captures structure in natural data.
+- "Quantum SVM beats classical SVM on dataset X" is almost always a result on a small $n$ (4–8 qubits) where exponential concentration has not yet bitten. These results do not extrapolate to larger problems.
+- The one rigorous separation (Liu, Arunachalam, & Temme 2021) is on a cryptographically structured dataset and does not imply advantage on any natural data.
+
+## References
+
+- **Havlíček, V., Córcoles, A. D., Temme, K., Harrow, A. W., Kandala, A., Chow, J. M., & Gambetta, J. M.** (2019). "Supervised learning with quantum-enhanced feature spaces." *Nature*, 567, 209–212. arXiv:1804.11326. [canonical]
+- **Schuld, M. & Killoran, N.** (2019). "Quantum machine learning in feature Hilbert spaces." *Physical Review Letters*, 122, 040504. arXiv:1803.07128. [canonical]
+- **Liu, Y., Arunachalam, S., & Temme, K.** (2021). "A rigorous and robust quantum speed-up in supervised machine learning." *Nature Physics*, 17, 1013–1017. arXiv:2010.02174. [canonical]
+- **Huang, H.-Y., Broughton, M., Mohseni, M., Babbush, R., Boixo, S., Neven, H., & McClean, J. R.** (2021). "Power of data in quantum machine learning." *Nature Communications*, 12, 2631. arXiv:2011.01938. [canonical]
+- **Thanasilp, S., Wang, S., Cerezo, M., & Holmes, Z.** (2024). "Exponential concentration in quantum kernel methods." *Nature Communications*, 15, 5200. arXiv:2208.11060. [canonical]
+- **Jerbi, S., Fiderer, L. J., Poulsen Nautrup, H., Kübler, J. M., Briegel, H. J., & Dunjko, V.** (2023). "Quantum machine learning beyond kernel methods." *Nature Communications*, 14, 517. arXiv:2110.13162. [canonical]
+- **Schuld, M.** (2021). "Supervised quantum machine learning models are kernel methods." arXiv:2101.11020. [preprint, unverified] The embedding argument unifying PQC-based classifiers and kernel methods.
+- **Buhrman, H., Cleve, R., Watrous, J., & de Wolf, R.** (2001). "Quantum fingerprinting." *Physical Review Letters*, 87, 167902. arXiv:quant-ph/0102001. [canonical] The SWAP test.
+
+## Next
+
+→ [Lecture 4 · Variational Quantum Eigensolver (VQE)](04-vqe.qmd) — the first defensible QML application: computing ground-state energies of molecules. Pauli decompositions, measurement grouping, UCCSD, and a working H2 example.
