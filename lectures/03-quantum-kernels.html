@@ -666,7 +666,7 @@ U_Z(x) = \exp\Big(i \sum_i \phi_i(x) Z_i + i \sum_{i&lt;j} \phi_{ij}(x) Z_i Z_j\
 <p>The simplest route. Build the circuit <span class="math display">
 U_\phi(x')^\dagger U_\phi(x) \lvert 0 \rangle,
 </span> measure in the computational basis, and return the fraction of shots that land on <span class="math inline">\lvert 0 \rangle^{\otimes n}</span>. By construction this fraction is an unbiased estimator of <span class="math inline">k(x, x')</span>. Shot cost: <span class="math inline">O(1/\epsilon^2)</span> shots for additive error <span class="math inline">\epsilon</span> by Hoeffding.</p>
-<div id="fa20df4d" class="cell">
+<div id="b06b9966" class="cell">
 <details class="code-fold">
 <summary>Code</summary>
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co"># requires: pennylane&gt;=0.36, numpy</span></span>
