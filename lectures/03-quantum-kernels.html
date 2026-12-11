@@ -7,7 +7,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 <meta name="author" content="AIRINA Labs">
-<meta name="dcterms.date" content="2026-12-10">
+<meta name="dcterms.date" content="2026-12-11">
+<meta name="description" content="Quantum kernel methods: feature maps, fidelity kernels, inversion and SWAP-test estimators with shot-cost accounting, exponential concentration, and the classical dequantisation argument of Huang et al.&nbsp;2021.">
 
 <title>3 · Quantum kernels and feature maps – Quantum Machine Learning — AIRINA Labs</title>
 <style>
@@ -87,9 +88,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
 <script src="../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-78089faa40d358c8e51550ff2f24e814.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="../site_libs/bootstrap/bootstrap-dark-a8b0219742e85bcefcb71ef9e5640123.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
-<link href="../site_libs/bootstrap/bootstrap-78089faa40d358c8e51550ff2f24e814.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-c36e5510a9883e0173856dce3fa20177.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-dark-8257bcfefb53ce571a305e9cff3adb0f.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../site_libs/bootstrap/bootstrap-c36e5510a9883e0173856dce3fa20177.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -562,8 +563,29 @@ window.Quarto = {
 </nav>
 <div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
 <!-- margin-sidebar -->
-    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar zindex-bottom">
-        
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul>
+  <li><a href="#what-youll-get-from-this-lecture" id="toc-what-youll-get-from-this-lecture" class="nav-link active" data-scroll-target="#what-youll-get-from-this-lecture">What you’ll get from this lecture</a></li>
+  <li><a href="#the-kernel-trick-quickly" id="toc-the-kernel-trick-quickly" class="nav-link" data-scroll-target="#the-kernel-trick-quickly">The kernel trick, quickly</a></li>
+  <li><a href="#quantum-feature-maps" id="toc-quantum-feature-maps" class="nav-link" data-scroll-target="#quantum-feature-maps">Quantum feature maps</a></li>
+  <li><a href="#two-estimators-for-the-kernel" id="toc-two-estimators-for-the-kernel" class="nav-link" data-scroll-target="#two-estimators-for-the-kernel">Two estimators for the kernel</a>
+  <ul class="collapse">
+  <li><a href="#inversion-test" id="toc-inversion-test" class="nav-link" data-scroll-target="#inversion-test">Inversion test</a></li>
+  <li><a href="#swap-test" id="toc-swap-test" class="nav-link" data-scroll-target="#swap-test">SWAP test</a></li>
+  <li><a href="#total-kernel-matrix-cost" id="toc-total-kernel-matrix-cost" class="nav-link" data-scroll-target="#total-kernel-matrix-cost">Total kernel-matrix cost</a></li>
+  </ul></li>
+  <li><a href="#exponential-concentration-the-actual-obstruction" id="toc-exponential-concentration-the-actual-obstruction" class="nav-link" data-scroll-target="#exponential-concentration-the-actual-obstruction">Exponential concentration — the actual obstruction</a></li>
+  <li><a href="#the-classical-equivalence-argument-huang-et-al.-2021" id="toc-the-classical-equivalence-argument-huang-et-al.-2021" class="nav-link" data-scroll-target="#the-classical-equivalence-argument-huang-et-al.-2021">The classical equivalence argument (Huang et al.&nbsp;2021)</a></li>
+  <li><a href="#the-one-defensible-advantage" id="toc-the-one-defensible-advantage" class="nav-link" data-scroll-target="#the-one-defensible-advantage">The one defensible advantage</a></li>
+  <li><a href="#when-to-think-about-quantum-kernels-at-all" id="toc-when-to-think-about-quantum-kernels-at-all" class="nav-link" data-scroll-target="#when-to-think-about-quantum-kernels-at-all">When to think about quantum kernels at all</a></li>
+  <li><a href="#honest-caveats" id="toc-honest-caveats" class="nav-link" data-scroll-target="#honest-caveats">Honest caveats</a></li>
+  <li><a href="#references" id="toc-references" class="nav-link" data-scroll-target="#references">References</a></li>
+  <li><a href="#next" id="toc-next" class="nav-link" data-scroll-target="#next">Next</a></li>
+  </ul>
+<div class="toc-actions"><ul><li><a href="https://github.com/AIRINA-Labs/quantum-ml/edit/main/lectures/03-quantum-kernels.qmd" class="toc-action"><i class="bi bi-github"></i>Edit this page</a></li><li><a href="https://github.com/AIRINA-Labs/quantum-ml/issues/new" class="toc-action"><i class="bi empty"></i>Report an issue</a></li></ul></div></nav>
     </div>
 <!-- main -->
 <main class="content" id="quarto-document-content" tabindex="-1">
@@ -571,10 +593,15 @@ window.Quarto = {
 
 <header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="Breadcrumbs"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../lectures/01-why-qml.html">Lectures</a></li><li class="breadcrumb-item"><a href="../lectures/03-quantum-kernels.html">3 · Quantum kernels and feature maps</a></li></ol></nav>
 <div class="quarto-title">
-<div class="quarto-title-block"><div><h1 class="title">3 · Quantum kernels and feature maps</h1><button type="button" class="btn code-tools-button" id="quarto-code-tools-source"><i class="bi"></i> Code</button></div></div>
-<p class="subtitle lead">SVMs in Hilbert space the size of <span class="math inline">2^n</span></p>
+<div class="quarto-title-block"><div><h1 class="title">3 · Quantum kernels and feature maps</h1><button type="button" class="btn code-tools-button dropdown-toggle" id="quarto-code-tools-menu" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi"></i> Code</button><ul class="dropdown-menu dropdown-menu-end" aria-labelelledby="quarto-code-tools-menu"><li><a id="quarto-show-all-code" class="dropdown-item" href="javascript:void(0)" role="button">Show All Code</a></li><li><a id="quarto-hide-all-code" class="dropdown-item" href="javascript:void(0)" role="button">Hide All Code</a></li><li><hr class="dropdown-divider"></li><li><a id="quarto-view-source" class="dropdown-item" href="javascript:void(0)" role="button">View Source</a></li></ul></div></div>
+<p class="subtitle lead">SVMs in Hilbert space the size of <span class="math inline">2^n</span> — and the obstructions nobody tells you about</p>
 </div>
 
+<div>
+  <div class="description">
+    Quantum kernel methods: feature maps, fidelity kernels, inversion and SWAP-test estimators with shot-cost accounting, exponential concentration, and the classical dequantisation argument of Huang et al.&nbsp;2021.
+  </div>
+</div>
 
 
 <div class="quarto-title-meta">
@@ -589,7 +616,7 @@ window.Quarto = {
     <div>
     <div class="quarto-title-meta-heading">Published</div>
     <div class="quarto-title-meta-contents">
-      <p class="date">December 10, 2026</p>
+      <p class="date">December 11, 2026</p>
     </div>
   </div>
   
@@ -601,12 +628,174 @@ window.Quarto = {
 </header>
 
 
-<p><em>To be written: feature map <span class="math inline">\phi(x) = |\phi(x)\rangle</span> · quantum kernel <span class="math inline">k(x, x') = |\langle\phi(x)|\phi(x')\rangle|^2</span> · fidelity-based kernels · Havlíček et al.&nbsp;2019 construction · the exponential-concentration failure mode (Thanasilp et al.&nbsp;2022).</em></p>
-<p>→ <a href="../lectures/04-vqe.html">Lecture 4 · Variational Quantum Eigensolver (VQE)</a></p>
+<section id="what-youll-get-from-this-lecture" class="level2">
+<h2 class="anchored" data-anchor-id="what-youll-get-from-this-lecture">What you’ll get from this lecture</h2>
+<p>By the end of this page you’ll be able to:</p>
+<ul>
+<li>Define a quantum feature map <span class="math inline">x \mapsto \lvert \phi(x) \rangle</span> and the fidelity kernel <span class="math inline">k(x, x') = \lvert \langle \phi(x) \mid \phi(x') \rangle \rvert^2</span>, and explain why this is a valid positive-semidefinite kernel for an SVM.</li>
+<li>Implement the kernel by two independent estimators — the <strong>inversion test</strong> (run <span class="math inline">U_\phi(x')^\dagger U_\phi(x) \lvert 0 \rangle</span> and measure <span class="math inline">\lvert 0 \rangle \langle 0 \rvert</span>) and the <strong>SWAP test</strong> — and account for their shot-noise cost as <span class="math inline">O(1/\epsilon^2)</span> per entry, <span class="math inline">O(m^2/\epsilon^2)</span> for a training set of size <span class="math inline">m</span>.</li>
+<li>State the exponential-concentration obstruction (Thanasilp et al.&nbsp;2024) and relate it to the dequantisation argument of Huang et al.&nbsp;(2021) on why classical kernels dominate for generic data.</li>
+<li>Recognise the one well-characterised dataset family on which quantum kernels provably beat every classical learner (Liu, Arunachalam, &amp; Temme 2021) and explain why the construction does not generalise.</li>
+</ul>
+</section>
+<section id="the-kernel-trick-quickly" class="level2">
+<h2 class="anchored" data-anchor-id="the-kernel-trick-quickly">The kernel trick, quickly</h2>
+<p>A kernel <span class="math inline">k : \mathcal{X} \times \mathcal{X} \to \mathbb{R}</span> is positive semidefinite (PSD) if for any finite <span class="math inline">\{x_1, \ldots, x_m\} \subset \mathcal{X}</span> the Gram matrix <span class="math inline">K_{ij} = k(x_i, x_j)</span> is PSD. Mercer’s theorem: every PSD kernel equals <span class="math inline">\langle \phi(x), \phi(x') \rangle_{\mathcal{H}}</span> for some feature map <span class="math inline">\phi : \mathcal{X} \to \mathcal{H}</span> into a Hilbert space.</p>
+<p>The SVM classifier decides via <span class="math inline">\mathrm{sgn}\big(\sum_i \alpha_i y_i k(x_i, x) + b\big)</span>. The optimisation that fits the <span class="math inline">\alpha_i</span> depends only on <span class="math inline">K</span>, never on <span class="math inline">\phi</span> directly. So any procedure that evaluates <span class="math inline">k(x, x')</span> on arbitrary pairs gives a working SVM.</p>
+<p>The quantum pitch, in one sentence: use a quantum state preparation <span class="math inline">x \mapsto \lvert \phi(x) \rangle</span> as the feature map, use the quantum computer to evaluate inner products of such states, and get a kernel in a space of dimension <span class="math inline">2^n</span> that no classical procedure can store.</p>
+</section>
+<section id="quantum-feature-maps" class="level2">
+<h2 class="anchored" data-anchor-id="quantum-feature-maps">Quantum feature maps</h2>
+<p>Pick a data-dependent unitary <span class="math inline">U_\phi : \mathcal{X} \to \mathrm{SU}(2^n)</span>, acting on <span class="math inline">\lvert 0 \rangle^{\otimes n}</span>: <span class="math display">
+\lvert \phi(x) \rangle = U_\phi(x) \lvert 0 \rangle^{\otimes n}.
+</span> The induced <strong>fidelity kernel</strong> is <span class="math display">
+k(x, x') = \lvert \langle \phi(x) \mid \phi(x') \rangle \rvert^2 = \lvert \langle 0 \rvert U_\phi(x')^\dagger U_\phi(x) \lvert 0 \rangle \rvert^2.
+</span></p>
+<p>This is PSD: <span class="math inline">K_{ij} = \lvert \langle \phi(x_i) \mid \phi(x_j) \rangle \rvert^2</span> is the entrywise square of the Gram matrix of <span class="math inline">\{\lvert \phi(x_i) \rangle\}</span>, and entrywise squaring preserves PSD on complex-valued Gram matrices (Schur product theorem applied to <span class="math inline">K \odot \bar K</span> for the complex-conjugate pair).</p>
+<p><strong>The canonical construction</strong> (Havlíček et al.&nbsp;2019, <em>Nature</em>): on <span class="math inline">n</span> qubits, interleave Hadamards with data-dependent phase rotations and ZZ couplings: <span class="math display">
+U_\phi(x) = \big[\prod_{\text{layer}} U_Z(x)\, H^{\otimes n}\big],
+\qquad
+U_Z(x) = \exp\Big(i \sum_i \phi_i(x) Z_i + i \sum_{i&lt;j} \phi_{ij}(x) Z_i Z_j\Big),
+</span> with <span class="math inline">\phi_i(x) = x_i</span> and <span class="math inline">\phi_{ij}(x) = (\pi - x_i)(\pi - x_j)</span> in the original paper. Two layers give a feature map for which (the authors argue) classical computation of <span class="math inline">k(x, x')</span> would require classical simulation of a specific family of quantum circuits that is not believed to be efficiently simulable.</p>
+<p>The feature map is not unique; any PQC-style encoding gives a kernel. Which kernel is <em>useful</em> for a specific dataset is empirical. The Havlíček construction was designed to be hard to simulate, not to encode anything in particular about any specific learning problem.</p>
+</section>
+<section id="two-estimators-for-the-kernel" class="level2">
+<h2 class="anchored" data-anchor-id="two-estimators-for-the-kernel">Two estimators for the kernel</h2>
+<section id="inversion-test" class="level3">
+<h3 class="anchored" data-anchor-id="inversion-test">Inversion test</h3>
+<p>The simplest route. Build the circuit <span class="math display">
+U_\phi(x')^\dagger U_\phi(x) \lvert 0 \rangle,
+</span> measure in the computational basis, and return the fraction of shots that land on <span class="math inline">\lvert 0 \rangle^{\otimes n}</span>. By construction this fraction is an unbiased estimator of <span class="math inline">k(x, x')</span>. Shot cost: <span class="math inline">O(1/\epsilon^2)</span> shots for additive error <span class="math inline">\epsilon</span> by Hoeffding.</p>
+<div id="1069c620" class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co"># requires: pennylane&gt;=0.36, numpy</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="co"># install: pip install pennylane numpy</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pennylane <span class="im">as</span> qml</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> pennylane <span class="im">import</span> numpy <span class="im">as</span> pnp</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>n_qubits <span class="op">=</span> <span class="dv">4</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>dev <span class="op">=</span> qml.device(<span class="st">"default.qubit"</span>, wires<span class="op">=</span>n_qubits, shots<span class="op">=</span><span class="dv">4000</span>)</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> feature_map(x, wires):</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Havlíček-style ZZ feature map, two layers.</span></span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> _ <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">2</span>):</span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> i, w <span class="kw">in</span> <span class="bu">enumerate</span>(wires):</span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>            qml.Hadamard(wires<span class="op">=</span>w)</span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>            qml.RZ(<span class="dv">2</span> <span class="op">*</span> x[i], wires<span class="op">=</span>w)</span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(<span class="bu">len</span>(wires) <span class="op">-</span> <span class="dv">1</span>):</span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>            qml.CNOT(wires<span class="op">=</span>[wires[i], wires[i <span class="op">+</span> <span class="dv">1</span>]])</span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a>            qml.RZ(<span class="dv">2</span> <span class="op">*</span> (np.pi <span class="op">-</span> x[i]) <span class="op">*</span> (np.pi <span class="op">-</span> x[i <span class="op">+</span> <span class="dv">1</span>]),</span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a>                   wires<span class="op">=</span>wires[i <span class="op">+</span> <span class="dv">1</span>])</span>
+<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a>            qml.CNOT(wires<span class="op">=</span>[wires[i], wires[i <span class="op">+</span> <span class="dv">1</span>]])</span>
+<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a><span class="at">@qml.qnode</span>(dev)</span>
+<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> inversion_kernel(x, x_prime):</span>
+<span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a>    feature_map(x, wires<span class="op">=</span><span class="bu">range</span>(n_qubits))</span>
+<span id="cb1-26"><a href="#cb1-26" aria-hidden="true" tabindex="-1"></a>    qml.adjoint(feature_map)(x_prime, wires<span class="op">=</span><span class="bu">range</span>(n_qubits))</span>
+<span id="cb1-27"><a href="#cb1-27" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> qml.probs(wires<span class="op">=</span><span class="bu">range</span>(n_qubits))</span>
+<span id="cb1-28"><a href="#cb1-28" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-29"><a href="#cb1-29" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> kernel(x, x_prime):</span>
+<span id="cb1-30"><a href="#cb1-30" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Probability of the all-zero outcome = fidelity.</span></span>
+<span id="cb1-31"><a href="#cb1-31" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> inversion_kernel(x, x_prime)[<span class="dv">0</span>]</span>
+<span id="cb1-32"><a href="#cb1-32" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-33"><a href="#cb1-33" aria-hidden="true" tabindex="-1"></a>rng <span class="op">=</span> np.random.default_rng(<span class="dv">0</span>)</span>
+<span id="cb1-34"><a href="#cb1-34" aria-hidden="true" tabindex="-1"></a>x1 <span class="op">=</span> rng.uniform(<span class="dv">0</span>, <span class="dv">2</span> <span class="op">*</span> np.pi, n_qubits)</span>
+<span id="cb1-35"><a href="#cb1-35" aria-hidden="true" tabindex="-1"></a>x2 <span class="op">=</span> rng.uniform(<span class="dv">0</span>, <span class="dv">2</span> <span class="op">*</span> np.pi, n_qubits)</span>
+<span id="cb1-36"><a href="#cb1-36" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"k(x1, x1) = </span><span class="sc">{</span>kernel(x1, x1)<span class="sc">:.3f}</span><span class="ss">   # should be exactly 1 in the no-shot limit"</span>)</span>
+<span id="cb1-37"><a href="#cb1-37" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"k(x1, x2) = </span><span class="sc">{</span>kernel(x1, x2)<span class="sc">:.3f}</span><span class="ss">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+</div>
+<p>Two notes. First, <code>k(x1, x1)</code> is only approximately 1 because shot noise pushes the estimator below the true value. Second, the PennyLane <code>qml.adjoint(feature_map)</code> call cleanly inverts the encoding — this is one of the design features of PennyLane that makes kernel code readable.</p>
+</section>
+<section id="swap-test" class="level3">
+<h3 class="anchored" data-anchor-id="swap-test">SWAP test</h3>
+<p>An alternative. Prepare two copies, <span class="math inline">\lvert \phi(x) \rangle</span> on register <span class="math inline">A</span> and <span class="math inline">\lvert \phi(x') \rangle</span> on register <span class="math inline">B</span>, with an ancilla <span class="math inline">\lvert 0 \rangle</span>. Apply Hadamard to the ancilla, apply a controlled-SWAP of <span class="math inline">A</span> and <span class="math inline">B</span>, apply Hadamard again, and measure the ancilla. The probability of outcome <span class="math inline">0</span> is <span class="math display">
+\Pr[\text{ancilla} = 0] = \tfrac{1}{2} + \tfrac{1}{2} \lvert \langle \phi(x) \mid \phi(x') \rangle \rvert^2 = \tfrac{1}{2}(1 + k(x, x')).
+</span> So an unbiased estimator of <span class="math inline">k</span> is <span class="math inline">2\Pr[\text{ancilla} = 0] - 1</span>. Shot cost is again <span class="math inline">O(1/\epsilon^2)</span>.</p>
+<p>The SWAP test uses <span class="math inline">2n + 1</span> qubits (two registers of <span class="math inline">n</span> plus one ancilla) and <span class="math inline">O(n)</span> controlled-SWAP depth. The inversion test uses <span class="math inline">n</span> qubits and <span class="math inline">2\lvert U_\phi \rvert</span> depth. For near-term hardware, the inversion test is almost always cheaper and preferred.</p>
+</section>
+<section id="total-kernel-matrix-cost" class="level3">
+<h3 class="anchored" data-anchor-id="total-kernel-matrix-cost">Total kernel-matrix cost</h3>
+<p>To train an SVM on <span class="math inline">m</span> data points, the Gram matrix needs <span class="math inline">m(m-1)/2</span> off-diagonal entries (the diagonal is 1 by construction). Each entry at precision <span class="math inline">\epsilon</span> costs <span class="math inline">O(1/\epsilon^2)</span> shots. Total cost: <span class="math display">
+\text{shots} = O\big(m^2 / \epsilon^2\big).
+</span> For <span class="math inline">m = 10^4</span> (a modest ML dataset) and <span class="math inline">\epsilon = 10^{-2}</span>, this is <span class="math inline">\sim 10^{12}</span> shots. At a shot rate of 10 kHz — which is optimistic for today’s superconducting devices — the kernel matrix alone takes about three years. This is a fundamental obstacle the “exponentially large feature space” pitch rarely mentions.</p>
+<p>Approximations exist (sampling columns of the kernel matrix via Nyström; Rahimi–Recht-style random features for quantum kernels in Jerbi et al.&nbsp;2023, <em>Nature Communications</em>), but they do not change the asymptotic <span class="math inline">m^2</span> dependence.</p>
+</section>
+</section>
+<section id="exponential-concentration-the-actual-obstruction" class="level2">
+<h2 class="anchored" data-anchor-id="exponential-concentration-the-actual-obstruction">Exponential concentration — the actual obstruction</h2>
+<p>Beyond the shot cost, there is a deeper problem. For many natural quantum feature maps, the off-diagonal entries of the kernel matrix concentrate around a small, problem-independent value as <span class="math inline">n</span> grows.</p>
+<p><strong>Informal statement (Thanasilp et al.&nbsp;2024, <em>Nature Communications</em>).</strong> Suppose <span class="math inline">U_\phi(x)</span> is drawn from a distribution that forms a 2-design for sufficiently varied <span class="math inline">x</span> (true of the Havlíček construction at enough layers). Then for any pair <span class="math inline">x \ne x'</span>, <span class="math display">
+\mathbb{E}[k(x, x')] = \frac{1}{2^n + 1}, \qquad \mathrm{Var}[k(x, x')] = O(2^{-2n}).
+</span> So with exponentially high probability, <span class="math inline">k(x_i, x_j) \approx 2^{-n}</span> for all <span class="math inline">i \ne j</span> and the Gram matrix converges to a shifted identity: <span class="math display">
+K \approx I + 2^{-n}(J - I),
+</span> where <span class="math inline">J</span> is the all-ones matrix. This matrix carries no information about the data — any two data points look equally dissimilar in the quantum feature space.</p>
+<p><strong>Consequence.</strong> To distinguish <span class="math inline">k(x_i, x_j)</span> from <span class="math inline">k(x_k, x_\ell)</span> you need shot precision <span class="math inline">\epsilon = o(2^{-n})</span>. By the <span class="math inline">O(1/\epsilon^2)</span> scaling of the estimator, each kernel entry costs <span class="math inline">\Omega(2^{2n})</span> shots. The “exponentially large feature space” has rolled over into “exponentially many shots to see any signal.”</p>
+<p>This is the quantum-kernel analogue of the barren-plateau result for PQCs, and the mechanism is the same: averaging over Haar-random unitaries washes out any structure. The escape, as for PQCs, is to use <em>problem-informed</em> feature maps that are not Haar-typical — but then the “no classical computer could compute this” argument no longer holds in general.</p>
+</section>
+<section id="the-classical-equivalence-argument-huang-et-al.-2021" class="level2">
+<h2 class="anchored" data-anchor-id="the-classical-equivalence-argument-huang-et-al.-2021">The classical equivalence argument (Huang et al.&nbsp;2021)</h2>
+<p>Huang, Broughton, Mohseni, Babbush, Boixo, Neven, and McClean (2021, <em>Nature Communications</em>) ran this argument through on a broad set of benchmarks. Their claim, roughly:</p>
+<blockquote class="blockquote">
+<p>For any quantum kernel <span class="math inline">k_Q</span>, there exists a classical kernel <span class="math inline">k_C</span> (a polynomial kernel over classical features computed by polynomial-time projection of the quantum model) such that any learner using <span class="math inline">k_Q</span> can be matched, up to polynomial overhead, by a classical learner using <span class="math inline">k_C</span> on sufficient data.</p>
+</blockquote>
+<p>The construction turns the quantum kernel into a classical feature vector by projecting onto a well-chosen set of observables and training a classical SVM on those. Their empirical result: on 13 standard datasets ranging across tabular ML and image recognition, no quantum kernel the authors tried outperformed a simple classical kernel of modest dimension. The paper is the clearest single piece of “classical baselines strengthen; quantum advantage evaporates” evidence in the current literature.</p>
+<p>The theorem is <strong>conditional</strong> — it assumes polynomial-time access to a certain projection and polynomially-bounded training-set size. For cryptographically structured datasets this access is not available by assumption, and the quantum advantage of Liu, Arunachalam, &amp; Temme (2021) exploits exactly that gap.</p>
+</section>
+<section id="the-one-defensible-advantage" class="level2">
+<h2 class="anchored" data-anchor-id="the-one-defensible-advantage">The one defensible advantage</h2>
+<p>Liu, Arunachalam, &amp; Temme (2021, <em>Nature Physics</em>) construct a dataset where the labels are determined by a discrete-log-based function. The quantum kernel can detect the label from an inner product of two states encoding the inputs; any classical learner would need to solve discrete log, which is believed hard (and is hard assuming standard cryptographic conjectures). On this dataset, the quantum SVM provably generalises with polynomial sample complexity while every classical algorithm requires super-polynomial samples.</p>
+<p>The limits of this result:</p>
+<ul>
+<li>The dataset is engineered. It is a cryptographic function, not a natural machine-learning problem.</li>
+<li>The advantage holds only as long as the cryptographic assumption does. If discrete log were efficiently classically solvable, the advantage would vanish.</li>
+<li>No extension to a natural dataset has been found. As of 2026 the result remains an existence proof: <em>there exists</em> a learning problem with provable quantum kernel advantage. It has not generated a productive research direction for applied ML.</li>
+</ul>
+<p>This is representative of the current frontier: existence proofs on structured problems, not performance wins on natural data.</p>
+</section>
+<section id="when-to-think-about-quantum-kernels-at-all" class="level2">
+<h2 class="anchored" data-anchor-id="when-to-think-about-quantum-kernels-at-all">When to think about quantum kernels at all</h2>
+<p>A short, honest list.</p>
+<ul>
+<li>As an object of study — the kernel <span class="math inline">k</span> is a well-defined mathematical quantity whose properties (expressivity, concentration, generalisation) are a productive theoretical research area.</li>
+<li>As a tool for data that is natively quantum — if your inputs are already parameters of a quantum circuit (a molecular Hamiltonian, a quantum sensor trace), encoding is free and the kernel might be informative.</li>
+<li>As a diagnostic — plotting the eigenvalues of the estimated Gram matrix on your data gives you a direct read on whether the kernel has concentrated into near-identity. A flat eigenspectrum is a signal to change the feature map.</li>
+</ul>
+<p>Not as a drop-in replacement for an RBF kernel on tabular data. Classical kernels dominate that regime, and have for a decade; nothing in the current QML literature suggests that will change for generic data.</p>
+</section>
+<section id="honest-caveats" class="level2">
+<h2 class="anchored" data-anchor-id="honest-caveats">Honest caveats</h2>
+<ul>
+<li>The shot cost of a quantum kernel matrix is <span class="math inline">O(m^2 / \epsilon^2)</span> and this does not include the cost of fighting exponential concentration, which can push <span class="math inline">\epsilon</span> down by factors of <span class="math inline">2^n</span>.</li>
+<li>The Havlíček feature map was chosen for classical-hardness, not for inductive bias on any particular learning problem. There is no known general recipe for designing a feature map that captures structure in natural data.</li>
+<li>“Quantum SVM beats classical SVM on dataset X” is almost always a result on a small <span class="math inline">n</span> (4–8 qubits) where exponential concentration has not yet bitten. These results do not extrapolate to larger problems.</li>
+<li>The one rigorous separation (Liu, Arunachalam, &amp; Temme 2021) is on a cryptographically structured dataset and does not imply advantage on any natural data.</li>
+</ul>
+</section>
+<section id="references" class="level2">
+<h2 class="anchored" data-anchor-id="references">References</h2>
+<ul>
+<li><strong>Havlíček, V., Córcoles, A. D., Temme, K., Harrow, A. W., Kandala, A., Chow, J. M., &amp; Gambetta, J. M.</strong> (2019). “Supervised learning with quantum-enhanced feature spaces.” <em>Nature</em>, 567, 209–212. arXiv:1804.11326. [canonical]</li>
+<li><strong>Schuld, M. &amp; Killoran, N.</strong> (2019). “Quantum machine learning in feature Hilbert spaces.” <em>Physical Review Letters</em>, 122, 040504. arXiv:1803.07128. [canonical]</li>
+<li><strong>Liu, Y., Arunachalam, S., &amp; Temme, K.</strong> (2021). “A rigorous and robust quantum speed-up in supervised machine learning.” <em>Nature Physics</em>, 17, 1013–1017. arXiv:2010.02174. [canonical]</li>
+<li><strong>Huang, H.-Y., Broughton, M., Mohseni, M., Babbush, R., Boixo, S., Neven, H., &amp; McClean, J. R.</strong> (2021). “Power of data in quantum machine learning.” <em>Nature Communications</em>, 12, 2631. arXiv:2011.01938. [canonical]</li>
+<li><strong>Thanasilp, S., Wang, S., Cerezo, M., &amp; Holmes, Z.</strong> (2024). “Exponential concentration in quantum kernel methods.” <em>Nature Communications</em>, 15, 5200. arXiv:2208.11060. [canonical]</li>
+<li><strong>Jerbi, S., Fiderer, L. J., Poulsen Nautrup, H., Kübler, J. M., Briegel, H. J., &amp; Dunjko, V.</strong> (2023). “Quantum machine learning beyond kernel methods.” <em>Nature Communications</em>, 14, 517. arXiv:2110.13162. [canonical]</li>
+<li><strong>Schuld, M.</strong> (2021). “Supervised quantum machine learning models are kernel methods.” arXiv:2101.11020. [preprint, unverified] The embedding argument unifying PQC-based classifiers and kernel methods.</li>
+<li><strong>Buhrman, H., Cleve, R., Watrous, J., &amp; de Wolf, R.</strong> (2001). “Quantum fingerprinting.” <em>Physical Review Letters</em>, 87, 167902. arXiv:quant-ph/0102001. [canonical] The SWAP test.</li>
+</ul>
+</section>
+<section id="next" class="level2">
+<h2 class="anchored" data-anchor-id="next">Next</h2>
+<p>→ <a href="../lectures/04-vqe.html">Lecture 4 · Variational Quantum Eigensolver (VQE)</a> — the first defensible QML application: computing ground-state energies of molecules. Pauli decompositions, measurement grouping, UCCSD, and a working H2 example.</p>
 
 
 <!-- -->
 
+</section>
 
 <a onclick="window.scrollTo(0, 0); return false;" role="button" id="quarto-back-to-top"><i class="bi bi-arrow-up"></i> Back to top</a></main> <!-- /main -->
 <script id="quarto-html-after-body" type="application/javascript">
@@ -1196,16 +1385,201 @@ window.Quarto = {
       </a>
   </div>
 </nav><div class="modal fade" id="quarto-embedded-source-code-modal" tabindex="-1" aria-labelledby="quarto-embedded-source-code-modal-label" aria-hidden="true"><div class="modal-dialog modal-dialog-scrollable"><div class="modal-content"><div class="modal-header"><h5 class="modal-title" id="quarto-embedded-source-code-modal-label">Source Code</h5><button class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class="">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1" data-shortcodes="false"><pre class="sourceCode markdown code-with-copy"><code class="sourceCode markdown"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="an">title:</span><span class="co"> "3 · Quantum kernels and feature maps"</span></span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="an">subtitle:</span><span class="co"> "SVMs in Hilbert space the size of $2^n$"</span></span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="an">author:</span><span class="co"> "AIRINA Labs"</span></span>
-<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="an">date:</span><span class="co"> last-modified</span></span>
-<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
-<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>*To be written: feature map $\phi(x) = |\phi(x)\rangle$ · quantum kernel $k(x, x') = |\langle\phi(x)|\phi(x')\rangle|^2$ · fidelity-based kernels · Havlíček et al. 2019 construction · the exponential-concentration failure mode (Thanasilp et al. 2022).*</span>
-<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>→ <span class="co">[</span><span class="ot">Lecture 4 · Variational Quantum Eigensolver (VQE)</span><span class="co">](04-vqe.qmd)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2" data-shortcodes="false"><pre class="sourceCode markdown code-with-copy"><code class="sourceCode markdown"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="an">title:</span><span class="co"> "3 · Quantum kernels and feature maps"</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="an">subtitle:</span><span class="co"> "SVMs in Hilbert space the size of $2^n$ — and the obstructions nobody tells you about"</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="an">description:</span><span class="co"> "Quantum kernel methods: feature maps, fidelity kernels, inversion and SWAP-test estimators with shot-cost accounting, exponential concentration, and the classical dequantisation argument of Huang et al. 2021."</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="an">author:</span><span class="co"> "AIRINA Labs"</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="an">date:</span><span class="co"> last-modified</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="an">format:</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="co">  html:</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="co">    code-fold: true</span></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a><span class="fu">## What you'll get from this lecture</span></span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>By the end of this page you'll be able to:</span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Define a quantum feature map $x \mapsto \lvert \phi(x) \rangle$ and the fidelity kernel $k(x, x') = \lvert \langle \phi(x) \mid \phi(x') \rangle \rvert^2$, and explain why this is a valid positive-semidefinite kernel for an SVM.</span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Implement the kernel by two independent estimators — the **inversion test** (run $U_\phi(x')^\dagger U_\phi(x) \lvert 0 \rangle$ and measure $\lvert 0 \rangle \langle 0 \rvert$) and the **SWAP test** — and account for their shot-noise cost as $O(1/\epsilon^2)$ per entry, $O(m^2/\epsilon^2)$ for a training set of size $m$.</span>
+<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>State the exponential-concentration obstruction (Thanasilp et al. 2024) and relate it to the dequantisation argument of Huang et al. (2021) on why classical kernels dominate for generic data.</span>
+<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Recognise the one well-characterised dataset family on which quantum kernels provably beat every classical learner (Liu, Arunachalam, &amp; Temme 2021) and explain why the construction does not generalise.</span>
+<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a><span class="fu">## The kernel trick, quickly</span></span>
+<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a>A kernel $k : \mathcal{X} \times \mathcal{X} \to \mathbb{R}$ is positive semidefinite (PSD) if for any finite $<span class="sc">\{</span>x_1, \ldots, x_m<span class="sc">\}</span> \subset \mathcal{X}$ the Gram matrix $K_{ij} = k(x_i, x_j)$ is PSD. Mercer's theorem: every PSD kernel equals $\langle \phi(x), \phi(x') \rangle_{\mathcal{H}}$ for some feature map $\phi : \mathcal{X} \to \mathcal{H}$ into a Hilbert space.</span>
+<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a>The SVM classifier decides via $\mathrm{sgn}\big(\sum_i \alpha_i y_i k(x_i, x) + b\big)$. The optimisation that fits the $\alpha_i$ depends only on $K$, never on $\phi$ directly. So any procedure that evaluates $k(x, x')$ on arbitrary pairs gives a working SVM.</span>
+<span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a>The quantum pitch, in one sentence: use a quantum state preparation $x \mapsto \lvert \phi(x) \rangle$ as the feature map, use the quantum computer to evaluate inner products of such states, and get a kernel in a space of dimension $2^n$ that no classical procedure can store.</span>
+<span id="cb2-28"><a href="#cb2-28" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-29"><a href="#cb2-29" aria-hidden="true" tabindex="-1"></a><span class="fu">## Quantum feature maps</span></span>
+<span id="cb2-30"><a href="#cb2-30" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-31"><a href="#cb2-31" aria-hidden="true" tabindex="-1"></a>Pick a data-dependent unitary $U_\phi : \mathcal{X} \to \mathrm{SU}(2^n)$, acting on $\lvert 0 \rangle^{\otimes n}$:</span>
+<span id="cb2-32"><a href="#cb2-32" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-33"><a href="#cb2-33" aria-hidden="true" tabindex="-1"></a>\lvert \phi(x) \rangle = U_\phi(x) \lvert 0 \rangle^{\otimes n}.</span>
+<span id="cb2-34"><a href="#cb2-34" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-35"><a href="#cb2-35" aria-hidden="true" tabindex="-1"></a>The induced **fidelity kernel** is</span>
+<span id="cb2-36"><a href="#cb2-36" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-37"><a href="#cb2-37" aria-hidden="true" tabindex="-1"></a>k(x, x') = \lvert \langle \phi(x) \mid \phi(x') \rangle \rvert^2 = \lvert \langle 0 \rvert U_\phi(x')^\dagger U_\phi(x) \lvert 0 \rangle \rvert^2.</span>
+<span id="cb2-38"><a href="#cb2-38" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-39"><a href="#cb2-39" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-40"><a href="#cb2-40" aria-hidden="true" tabindex="-1"></a>This is PSD: $K_{ij} = \lvert \langle \phi(x_i) \mid \phi(x_j) \rangle \rvert^2$ is the entrywise square of the Gram matrix of $<span class="sc">\{</span>\lvert \phi(x_i) \rangle<span class="sc">\}</span>$, and entrywise squaring preserves PSD on complex-valued Gram matrices (Schur product theorem applied to $K \odot \bar K$ for the complex-conjugate pair).</span>
+<span id="cb2-41"><a href="#cb2-41" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-42"><a href="#cb2-42" aria-hidden="true" tabindex="-1"></a>**The canonical construction** (Havlíček et al. 2019, *Nature*): on $n$ qubits, interleave Hadamards with data-dependent phase rotations and ZZ couplings:</span>
+<span id="cb2-43"><a href="#cb2-43" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-44"><a href="#cb2-44" aria-hidden="true" tabindex="-1"></a>U_\phi(x) = \big<span class="co">[</span><span class="ot">\prod_{\text{layer}} U_Z(x)\, H^{\otimes n}\big</span><span class="co">]</span>,</span>
+<span id="cb2-45"><a href="#cb2-45" aria-hidden="true" tabindex="-1"></a>\qquad</span>
+<span id="cb2-46"><a href="#cb2-46" aria-hidden="true" tabindex="-1"></a>U_Z(x) = \exp\Big(i \sum_i \phi_i(x) Z_i + i \sum_{i&lt;j} \phi_{ij}(x) Z_i Z_j\Big),</span>
+<span id="cb2-47"><a href="#cb2-47" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-48"><a href="#cb2-48" aria-hidden="true" tabindex="-1"></a>with $\phi_i(x) = x_i$ and $\phi_{ij}(x) = (\pi - x_i)(\pi - x_j)$ in the original paper. Two layers give a feature map for which (the authors argue) classical computation of $k(x, x')$ would require classical simulation of a specific family of quantum circuits that is not believed to be efficiently simulable.</span>
+<span id="cb2-49"><a href="#cb2-49" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-50"><a href="#cb2-50" aria-hidden="true" tabindex="-1"></a>The feature map is not unique; any PQC-style encoding gives a kernel. Which kernel is *useful* for a specific dataset is empirical. The Havlíček construction was designed to be hard to simulate, not to encode anything in particular about any specific learning problem.</span>
+<span id="cb2-51"><a href="#cb2-51" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-52"><a href="#cb2-52" aria-hidden="true" tabindex="-1"></a><span class="fu">## Two estimators for the kernel</span></span>
+<span id="cb2-53"><a href="#cb2-53" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-54"><a href="#cb2-54" aria-hidden="true" tabindex="-1"></a><span class="fu">### Inversion test</span></span>
+<span id="cb2-55"><a href="#cb2-55" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-56"><a href="#cb2-56" aria-hidden="true" tabindex="-1"></a>The simplest route. Build the circuit</span>
+<span id="cb2-57"><a href="#cb2-57" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-58"><a href="#cb2-58" aria-hidden="true" tabindex="-1"></a>U_\phi(x')^\dagger U_\phi(x) \lvert 0 \rangle,</span>
+<span id="cb2-59"><a href="#cb2-59" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-60"><a href="#cb2-60" aria-hidden="true" tabindex="-1"></a>measure in the computational basis, and return the fraction of shots that land on $\lvert 0 \rangle^{\otimes n}$. By construction this fraction is an unbiased estimator of $k(x, x')$. Shot cost: $O(1/\epsilon^2)$ shots for additive error $\epsilon$ by Hoeffding.</span>
+<span id="cb2-61"><a href="#cb2-61" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-64"><a href="#cb2-64" aria-hidden="true" tabindex="-1"></a><span class="in">```{python}</span></span>
+<span id="cb2-65"><a href="#cb2-65" aria-hidden="true" tabindex="-1"></a><span class="co"># requires: pennylane&gt;=0.36, numpy</span></span>
+<span id="cb2-66"><a href="#cb2-66" aria-hidden="true" tabindex="-1"></a><span class="co"># install: pip install pennylane numpy</span></span>
+<span id="cb2-67"><a href="#cb2-67" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-68"><a href="#cb2-68" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pennylane <span class="im">as</span> qml</span>
+<span id="cb2-69"><a href="#cb2-69" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> pennylane <span class="im">import</span> numpy <span class="im">as</span> pnp</span>
+<span id="cb2-70"><a href="#cb2-70" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb2-71"><a href="#cb2-71" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-72"><a href="#cb2-72" aria-hidden="true" tabindex="-1"></a>n_qubits <span class="op">=</span> <span class="dv">4</span></span>
+<span id="cb2-73"><a href="#cb2-73" aria-hidden="true" tabindex="-1"></a>dev <span class="op">=</span> qml.device(<span class="st">"default.qubit"</span>, wires<span class="op">=</span>n_qubits, shots<span class="op">=</span><span class="dv">4000</span>)</span>
+<span id="cb2-74"><a href="#cb2-74" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-75"><a href="#cb2-75" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> feature_map(x, wires):</span>
+<span id="cb2-76"><a href="#cb2-76" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Havlíček-style ZZ feature map, two layers.</span></span>
+<span id="cb2-77"><a href="#cb2-77" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> _ <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">2</span>):</span>
+<span id="cb2-78"><a href="#cb2-78" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> i, w <span class="kw">in</span> <span class="bu">enumerate</span>(wires):</span>
+<span id="cb2-79"><a href="#cb2-79" aria-hidden="true" tabindex="-1"></a>            qml.Hadamard(wires<span class="op">=</span>w)</span>
+<span id="cb2-80"><a href="#cb2-80" aria-hidden="true" tabindex="-1"></a>            qml.RZ(<span class="dv">2</span> <span class="op">*</span> x[i], wires<span class="op">=</span>w)</span>
+<span id="cb2-81"><a href="#cb2-81" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(<span class="bu">len</span>(wires) <span class="op">-</span> <span class="dv">1</span>):</span>
+<span id="cb2-82"><a href="#cb2-82" aria-hidden="true" tabindex="-1"></a>            qml.CNOT(wires<span class="op">=</span>[wires[i], wires[i <span class="op">+</span> <span class="dv">1</span>]])</span>
+<span id="cb2-83"><a href="#cb2-83" aria-hidden="true" tabindex="-1"></a>            qml.RZ(<span class="dv">2</span> <span class="op">*</span> (np.pi <span class="op">-</span> x[i]) <span class="op">*</span> (np.pi <span class="op">-</span> x[i <span class="op">+</span> <span class="dv">1</span>]),</span>
+<span id="cb2-84"><a href="#cb2-84" aria-hidden="true" tabindex="-1"></a>                   wires<span class="op">=</span>wires[i <span class="op">+</span> <span class="dv">1</span>])</span>
+<span id="cb2-85"><a href="#cb2-85" aria-hidden="true" tabindex="-1"></a>            qml.CNOT(wires<span class="op">=</span>[wires[i], wires[i <span class="op">+</span> <span class="dv">1</span>]])</span>
+<span id="cb2-86"><a href="#cb2-86" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-87"><a href="#cb2-87" aria-hidden="true" tabindex="-1"></a><span class="at">@qml.qnode</span>(dev)</span>
+<span id="cb2-88"><a href="#cb2-88" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> inversion_kernel(x, x_prime):</span>
+<span id="cb2-89"><a href="#cb2-89" aria-hidden="true" tabindex="-1"></a>    feature_map(x, wires<span class="op">=</span><span class="bu">range</span>(n_qubits))</span>
+<span id="cb2-90"><a href="#cb2-90" aria-hidden="true" tabindex="-1"></a>    qml.adjoint(feature_map)(x_prime, wires<span class="op">=</span><span class="bu">range</span>(n_qubits))</span>
+<span id="cb2-91"><a href="#cb2-91" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> qml.probs(wires<span class="op">=</span><span class="bu">range</span>(n_qubits))</span>
+<span id="cb2-92"><a href="#cb2-92" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-93"><a href="#cb2-93" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> kernel(x, x_prime):</span>
+<span id="cb2-94"><a href="#cb2-94" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Probability of the all-zero outcome = fidelity.</span></span>
+<span id="cb2-95"><a href="#cb2-95" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> inversion_kernel(x, x_prime)[<span class="dv">0</span>]</span>
+<span id="cb2-96"><a href="#cb2-96" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-97"><a href="#cb2-97" aria-hidden="true" tabindex="-1"></a>rng <span class="op">=</span> np.random.default_rng(<span class="dv">0</span>)</span>
+<span id="cb2-98"><a href="#cb2-98" aria-hidden="true" tabindex="-1"></a>x1 <span class="op">=</span> rng.uniform(<span class="dv">0</span>, <span class="dv">2</span> <span class="op">*</span> np.pi, n_qubits)</span>
+<span id="cb2-99"><a href="#cb2-99" aria-hidden="true" tabindex="-1"></a>x2 <span class="op">=</span> rng.uniform(<span class="dv">0</span>, <span class="dv">2</span> <span class="op">*</span> np.pi, n_qubits)</span>
+<span id="cb2-100"><a href="#cb2-100" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"k(x1, x1) = </span><span class="sc">{</span>kernel(x1, x1)<span class="sc">:.3f}</span><span class="ss">   # should be exactly 1 in the no-shot limit"</span>)</span>
+<span id="cb2-101"><a href="#cb2-101" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"k(x1, x2) = </span><span class="sc">{</span>kernel(x1, x2)<span class="sc">:.3f}</span><span class="ss">"</span>)</span>
+<span id="cb2-102"><a href="#cb2-102" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb2-103"><a href="#cb2-103" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-104"><a href="#cb2-104" aria-hidden="true" tabindex="-1"></a>Two notes. First, <span class="in">`k(x1, x1)`</span> is only approximately 1 because shot noise pushes the estimator below the true value. Second, the PennyLane <span class="in">`qml.adjoint(feature_map)`</span> call cleanly inverts the encoding — this is one of the design features of PennyLane that makes kernel code readable.</span>
+<span id="cb2-105"><a href="#cb2-105" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-106"><a href="#cb2-106" aria-hidden="true" tabindex="-1"></a><span class="fu">### SWAP test</span></span>
+<span id="cb2-107"><a href="#cb2-107" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-108"><a href="#cb2-108" aria-hidden="true" tabindex="-1"></a>An alternative. Prepare two copies, $\lvert \phi(x) \rangle$ on register $A$ and $\lvert \phi(x') \rangle$ on register $B$, with an ancilla $\lvert 0 \rangle$. Apply Hadamard to the ancilla, apply a controlled-SWAP of $A$ and $B$, apply Hadamard again, and measure the ancilla. The probability of outcome $0$ is</span>
+<span id="cb2-109"><a href="#cb2-109" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-110"><a href="#cb2-110" aria-hidden="true" tabindex="-1"></a>\Pr<span class="co">[</span><span class="ot">\text{ancilla} = 0</span><span class="co">]</span> = \tfrac{1}{2} + \tfrac{1}{2} \lvert \langle \phi(x) \mid \phi(x') \rangle \rvert^2 = \tfrac{1}{2}(1 + k(x, x')).</span>
+<span id="cb2-111"><a href="#cb2-111" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-112"><a href="#cb2-112" aria-hidden="true" tabindex="-1"></a>So an unbiased estimator of $k$ is $2\Pr<span class="co">[</span><span class="ot">\text{ancilla} = 0</span><span class="co">]</span> - 1$. Shot cost is again $O(1/\epsilon^2)$.</span>
+<span id="cb2-113"><a href="#cb2-113" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-114"><a href="#cb2-114" aria-hidden="true" tabindex="-1"></a>The SWAP test uses $2n + 1$ qubits (two registers of $n$ plus one ancilla) and $O(n)$ controlled-SWAP depth. The inversion test uses $n$ qubits and $2\lvert U_\phi \rvert$ depth. For near-term hardware, the inversion test is almost always cheaper and preferred.</span>
+<span id="cb2-115"><a href="#cb2-115" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-116"><a href="#cb2-116" aria-hidden="true" tabindex="-1"></a><span class="fu">### Total kernel-matrix cost</span></span>
+<span id="cb2-117"><a href="#cb2-117" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-118"><a href="#cb2-118" aria-hidden="true" tabindex="-1"></a>To train an SVM on $m$ data points, the Gram matrix needs $m(m-1)/2$ off-diagonal entries (the diagonal is 1 by construction). Each entry at precision $\epsilon$ costs $O(1/\epsilon^2)$ shots. Total cost:</span>
+<span id="cb2-119"><a href="#cb2-119" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-120"><a href="#cb2-120" aria-hidden="true" tabindex="-1"></a>\text{shots} = O\big(m^2 / \epsilon^2\big).</span>
+<span id="cb2-121"><a href="#cb2-121" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-122"><a href="#cb2-122" aria-hidden="true" tabindex="-1"></a>For $m = 10^4$ (a modest ML dataset) and $\epsilon = 10^{-2}$, this is $\sim 10^{12}$ shots. At a shot rate of 10 kHz — which is optimistic for today's superconducting devices — the kernel matrix alone takes about three years. This is a fundamental obstacle the "exponentially large feature space" pitch rarely mentions.</span>
+<span id="cb2-123"><a href="#cb2-123" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-124"><a href="#cb2-124" aria-hidden="true" tabindex="-1"></a>Approximations exist (sampling columns of the kernel matrix via Nyström; Rahimi–Recht-style random features for quantum kernels in Jerbi et al. 2023, *Nature Communications*), but they do not change the asymptotic $m^2$ dependence.</span>
+<span id="cb2-125"><a href="#cb2-125" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-126"><a href="#cb2-126" aria-hidden="true" tabindex="-1"></a><span class="fu">## Exponential concentration — the actual obstruction</span></span>
+<span id="cb2-127"><a href="#cb2-127" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-128"><a href="#cb2-128" aria-hidden="true" tabindex="-1"></a>Beyond the shot cost, there is a deeper problem. For many natural quantum feature maps, the off-diagonal entries of the kernel matrix concentrate around a small, problem-independent value as $n$ grows.</span>
+<span id="cb2-129"><a href="#cb2-129" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-130"><a href="#cb2-130" aria-hidden="true" tabindex="-1"></a>**Informal statement (Thanasilp et al. 2024, *Nature Communications*).** Suppose $U_\phi(x)$ is drawn from a distribution that forms a 2-design for sufficiently varied $x$ (true of the Havlíček construction at enough layers). Then for any pair $x \ne x'$,</span>
+<span id="cb2-131"><a href="#cb2-131" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-132"><a href="#cb2-132" aria-hidden="true" tabindex="-1"></a>\mathbb{E}<span class="co">[</span><span class="ot">k(x, x')</span><span class="co">]</span> = \frac{1}{2^n + 1}, \qquad \mathrm{Var}<span class="co">[</span><span class="ot">k(x, x')</span><span class="co">]</span> = O(2^{-2n}).</span>
+<span id="cb2-133"><a href="#cb2-133" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-134"><a href="#cb2-134" aria-hidden="true" tabindex="-1"></a>So with exponentially high probability, $k(x_i, x_j) \approx 2^{-n}$ for all $i \ne j$ and the Gram matrix converges to a shifted identity:</span>
+<span id="cb2-135"><a href="#cb2-135" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-136"><a href="#cb2-136" aria-hidden="true" tabindex="-1"></a>K \approx I + 2^{-n}(J - I),</span>
+<span id="cb2-137"><a href="#cb2-137" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-138"><a href="#cb2-138" aria-hidden="true" tabindex="-1"></a>where $J$ is the all-ones matrix. This matrix carries no information about the data — any two data points look equally dissimilar in the quantum feature space.</span>
+<span id="cb2-139"><a href="#cb2-139" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-140"><a href="#cb2-140" aria-hidden="true" tabindex="-1"></a>**Consequence.** To distinguish $k(x_i, x_j)$ from $k(x_k, x_\ell)$ you need shot precision $\epsilon = o(2^{-n})$. By the $O(1/\epsilon^2)$ scaling of the estimator, each kernel entry costs $\Omega(2^{2n})$ shots. The "exponentially large feature space" has rolled over into "exponentially many shots to see any signal."</span>
+<span id="cb2-141"><a href="#cb2-141" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-142"><a href="#cb2-142" aria-hidden="true" tabindex="-1"></a>This is the quantum-kernel analogue of the barren-plateau result for PQCs, and the mechanism is the same: averaging over Haar-random unitaries washes out any structure. The escape, as for PQCs, is to use *problem-informed* feature maps that are not Haar-typical — but then the "no classical computer could compute this" argument no longer holds in general.</span>
+<span id="cb2-143"><a href="#cb2-143" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-144"><a href="#cb2-144" aria-hidden="true" tabindex="-1"></a><span class="fu">## The classical equivalence argument (Huang et al. 2021)</span></span>
+<span id="cb2-145"><a href="#cb2-145" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-146"><a href="#cb2-146" aria-hidden="true" tabindex="-1"></a>Huang, Broughton, Mohseni, Babbush, Boixo, Neven, and McClean (2021, *Nature Communications*) ran this argument through on a broad set of benchmarks. Their claim, roughly:</span>
+<span id="cb2-147"><a href="#cb2-147" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-148"><a href="#cb2-148" aria-hidden="true" tabindex="-1"></a><span class="at">&gt; For any quantum kernel $k_Q$, there exists a classical kernel $k_C$ (a polynomial kernel over classical features computed by polynomial-time projection of the quantum model) such that any learner using $k_Q$ can be matched, up to polynomial overhead, by a classical learner using $k_C$ on sufficient data.</span></span>
+<span id="cb2-149"><a href="#cb2-149" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-150"><a href="#cb2-150" aria-hidden="true" tabindex="-1"></a>The construction turns the quantum kernel into a classical feature vector by projecting onto a well-chosen set of observables and training a classical SVM on those. Their empirical result: on 13 standard datasets ranging across tabular ML and image recognition, no quantum kernel the authors tried outperformed a simple classical kernel of modest dimension. The paper is the clearest single piece of "classical baselines strengthen; quantum advantage evaporates" evidence in the current literature.</span>
+<span id="cb2-151"><a href="#cb2-151" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-152"><a href="#cb2-152" aria-hidden="true" tabindex="-1"></a>The theorem is **conditional** — it assumes polynomial-time access to a certain projection and polynomially-bounded training-set size. For cryptographically structured datasets this access is not available by assumption, and the quantum advantage of Liu, Arunachalam, &amp; Temme (2021) exploits exactly that gap.</span>
+<span id="cb2-153"><a href="#cb2-153" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-154"><a href="#cb2-154" aria-hidden="true" tabindex="-1"></a><span class="fu">## The one defensible advantage</span></span>
+<span id="cb2-155"><a href="#cb2-155" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-156"><a href="#cb2-156" aria-hidden="true" tabindex="-1"></a>Liu, Arunachalam, &amp; Temme (2021, *Nature Physics*) construct a dataset where the labels are determined by a discrete-log-based function. The quantum kernel can detect the label from an inner product of two states encoding the inputs; any classical learner would need to solve discrete log, which is believed hard (and is hard assuming standard cryptographic conjectures). On this dataset, the quantum SVM provably generalises with polynomial sample complexity while every classical algorithm requires super-polynomial samples.</span>
+<span id="cb2-157"><a href="#cb2-157" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-158"><a href="#cb2-158" aria-hidden="true" tabindex="-1"></a>The limits of this result:</span>
+<span id="cb2-159"><a href="#cb2-159" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-160"><a href="#cb2-160" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>The dataset is engineered. It is a cryptographic function, not a natural machine-learning problem.</span>
+<span id="cb2-161"><a href="#cb2-161" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>The advantage holds only as long as the cryptographic assumption does. If discrete log were efficiently classically solvable, the advantage would vanish.</span>
+<span id="cb2-162"><a href="#cb2-162" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>No extension to a natural dataset has been found. As of 2026 the result remains an existence proof: *there exists* a learning problem with provable quantum kernel advantage. It has not generated a productive research direction for applied ML.</span>
+<span id="cb2-163"><a href="#cb2-163" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-164"><a href="#cb2-164" aria-hidden="true" tabindex="-1"></a>This is representative of the current frontier: existence proofs on structured problems, not performance wins on natural data.</span>
+<span id="cb2-165"><a href="#cb2-165" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-166"><a href="#cb2-166" aria-hidden="true" tabindex="-1"></a><span class="fu">## When to think about quantum kernels at all</span></span>
+<span id="cb2-167"><a href="#cb2-167" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-168"><a href="#cb2-168" aria-hidden="true" tabindex="-1"></a>A short, honest list.</span>
+<span id="cb2-169"><a href="#cb2-169" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-170"><a href="#cb2-170" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>As an object of study — the kernel $k$ is a well-defined mathematical quantity whose properties (expressivity, concentration, generalisation) are a productive theoretical research area.</span>
+<span id="cb2-171"><a href="#cb2-171" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>As a tool for data that is natively quantum — if your inputs are already parameters of a quantum circuit (a molecular Hamiltonian, a quantum sensor trace), encoding is free and the kernel might be informative.</span>
+<span id="cb2-172"><a href="#cb2-172" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>As a diagnostic — plotting the eigenvalues of the estimated Gram matrix on your data gives you a direct read on whether the kernel has concentrated into near-identity. A flat eigenspectrum is a signal to change the feature map.</span>
+<span id="cb2-173"><a href="#cb2-173" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-174"><a href="#cb2-174" aria-hidden="true" tabindex="-1"></a>Not as a drop-in replacement for an RBF kernel on tabular data. Classical kernels dominate that regime, and have for a decade; nothing in the current QML literature suggests that will change for generic data.</span>
+<span id="cb2-175"><a href="#cb2-175" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-176"><a href="#cb2-176" aria-hidden="true" tabindex="-1"></a><span class="fu">## Honest caveats</span></span>
+<span id="cb2-177"><a href="#cb2-177" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-178"><a href="#cb2-178" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>The shot cost of a quantum kernel matrix is $O(m^2 / \epsilon^2)$ and this does not include the cost of fighting exponential concentration, which can push $\epsilon$ down by factors of $2^n$.</span>
+<span id="cb2-179"><a href="#cb2-179" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>The Havlíček feature map was chosen for classical-hardness, not for inductive bias on any particular learning problem. There is no known general recipe for designing a feature map that captures structure in natural data.</span>
+<span id="cb2-180"><a href="#cb2-180" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>"Quantum SVM beats classical SVM on dataset X" is almost always a result on a small $n$ (4–8 qubits) where exponential concentration has not yet bitten. These results do not extrapolate to larger problems.</span>
+<span id="cb2-181"><a href="#cb2-181" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>The one rigorous separation (Liu, Arunachalam, &amp; Temme 2021) is on a cryptographically structured dataset and does not imply advantage on any natural data.</span>
+<span id="cb2-182"><a href="#cb2-182" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-183"><a href="#cb2-183" aria-hidden="true" tabindex="-1"></a><span class="fu">## References</span></span>
+<span id="cb2-184"><a href="#cb2-184" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-185"><a href="#cb2-185" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Havlíček, V., Córcoles, A. D., Temme, K., Harrow, A. W., Kandala, A., Chow, J. M., &amp; Gambetta, J. M.** (2019). "Supervised learning with quantum-enhanced feature spaces." *Nature*, 567, 209–212. arXiv:1804.11326. <span class="co">[</span><span class="ot">canonical</span><span class="co">]</span></span>
+<span id="cb2-186"><a href="#cb2-186" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Schuld, M. &amp; Killoran, N.** (2019). "Quantum machine learning in feature Hilbert spaces." *Physical Review Letters*, 122, 040504. arXiv:1803.07128. <span class="co">[</span><span class="ot">canonical</span><span class="co">]</span></span>
+<span id="cb2-187"><a href="#cb2-187" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Liu, Y., Arunachalam, S., &amp; Temme, K.** (2021). "A rigorous and robust quantum speed-up in supervised machine learning." *Nature Physics*, 17, 1013–1017. arXiv:2010.02174. <span class="co">[</span><span class="ot">canonical</span><span class="co">]</span></span>
+<span id="cb2-188"><a href="#cb2-188" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Huang, H.-Y., Broughton, M., Mohseni, M., Babbush, R., Boixo, S., Neven, H., &amp; McClean, J. R.** (2021). "Power of data in quantum machine learning." *Nature Communications*, 12, 2631. arXiv:2011.01938. <span class="co">[</span><span class="ot">canonical</span><span class="co">]</span></span>
+<span id="cb2-189"><a href="#cb2-189" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Thanasilp, S., Wang, S., Cerezo, M., &amp; Holmes, Z.** (2024). "Exponential concentration in quantum kernel methods." *Nature Communications*, 15, 5200. arXiv:2208.11060. <span class="co">[</span><span class="ot">canonical</span><span class="co">]</span></span>
+<span id="cb2-190"><a href="#cb2-190" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Jerbi, S., Fiderer, L. J., Poulsen Nautrup, H., Kübler, J. M., Briegel, H. J., &amp; Dunjko, V.** (2023). "Quantum machine learning beyond kernel methods." *Nature Communications*, 14, 517. arXiv:2110.13162. <span class="co">[</span><span class="ot">canonical</span><span class="co">]</span></span>
+<span id="cb2-191"><a href="#cb2-191" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Schuld, M.** (2021). "Supervised quantum machine learning models are kernel methods." arXiv:2101.11020. <span class="co">[</span><span class="ot">preprint, unverified</span><span class="co">]</span> The embedding argument unifying PQC-based classifiers and kernel methods.</span>
+<span id="cb2-192"><a href="#cb2-192" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Buhrman, H., Cleve, R., Watrous, J., &amp; de Wolf, R.** (2001). "Quantum fingerprinting." *Physical Review Letters*, 87, 167902. arXiv:quant-ph/0102001. <span class="co">[</span><span class="ot">canonical</span><span class="co">]</span> The SWAP test.</span>
+<span id="cb2-193"><a href="#cb2-193" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-194"><a href="#cb2-194" aria-hidden="true" tabindex="-1"></a><span class="fu">## Next</span></span>
+<span id="cb2-195"><a href="#cb2-195" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-196"><a href="#cb2-196" aria-hidden="true" tabindex="-1"></a>→ <span class="co">[</span><span class="ot">Lecture 4 · Variational Quantum Eigensolver (VQE)</span><span class="co">](04-vqe.qmd)</span> — the first defensible QML application: computing ground-state energies of molecules. Pauli decompositions, measurement grouping, UCCSD, and a working H2 example.</span>
+</code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->
 <footer class="footer">
@@ -1215,7 +1589,7 @@ window.Quarto = {
 </div>   
     <div class="nav-footer-center">
       &nbsp;
-    <div class="toc-actions"><ul><li><a href="https://github.com/AIRINA-Labs/quantum-ml/edit/main/lectures/03-quantum-kernels.qmd" class="toc-action"><i class="bi bi-github"></i>Edit this page</a></li><li><a href="https://github.com/AIRINA-Labs/quantum-ml/issues/new" class="toc-action"><i class="bi empty"></i>Report an issue</a></li></ul></div></div>
+    <div class="toc-actions d-sm-block d-md-none"><ul><li><a href="https://github.com/AIRINA-Labs/quantum-ml/edit/main/lectures/03-quantum-kernels.qmd" class="toc-action"><i class="bi bi-github"></i>Edit this page</a></li><li><a href="https://github.com/AIRINA-Labs/quantum-ml/issues/new" class="toc-action"><i class="bi empty"></i>Report an issue</a></li></ul></div></div>
     <div class="nav-footer-right">
       <ul class="footer-items list-unstyled">
     <li class="nav-item">

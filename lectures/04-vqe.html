@@ -7,7 +7,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 <meta name="author" content="AIRINA Labs">
-<meta name="dcterms.date" content="2026-12-10">
+<meta name="dcterms.date" content="2026-12-11">
+<meta name="description" content="VQE end-to-end: molecular Hamiltonians as sums of Pauli strings, qubit mappings (Jordan-Wigner, Bravyi-Kitaev), UCCSD and hardware-efficient ansätze, measurement grouping, classical optimisers, shot-count scaling to chemical accuracy, and a working PennyLane example on H2.">
 
 <title>4 · Variational Quantum Eigensolver (VQE) – Quantum Machine Learning — AIRINA Labs</title>
 <style>
@@ -87,9 +88,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
 <script src="../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-78089faa40d358c8e51550ff2f24e814.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="../site_libs/bootstrap/bootstrap-dark-a8b0219742e85bcefcb71ef9e5640123.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
-<link href="../site_libs/bootstrap/bootstrap-78089faa40d358c8e51550ff2f24e814.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-c36e5510a9883e0173856dce3fa20177.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-dark-8257bcfefb53ce571a305e9cff3adb0f.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../site_libs/bootstrap/bootstrap-c36e5510a9883e0173856dce3fa20177.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -119,6 +120,49 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 }</script>
 <style>html{ scroll-behavior: smooth; }</style>
 
+  <script>window.backupDefine = window.define; window.define = undefined;</script><script src="https://cdn.jsdelivr.net/npm/katex@latest/dist/katex.min.js"></script>
+  <script>document.addEventListener("DOMContentLoaded", function () {
+ var mathElements = document.getElementsByClassName("math");
+ var macros = [];
+ for (var i = 0; i < mathElements.length; i++) {
+  var texText = mathElements[i].firstChild;
+  if (mathElements[i].tagName == "SPAN") {
+   katex.render(texText.data, mathElements[i], {
+    displayMode: mathElements[i].classList.contains('display'),
+    throwOnError: false,
+    macros: macros,
+    fleqn: false
+   });
+}}});
+  </script>
+  <script>window.define = window.backupDefine; window.backupDefine = undefined;</script><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@latest/dist/katex.min.css">
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
 
 <link rel="stylesheet" href="../assets/styles.css">
 </head>
@@ -519,8 +563,35 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </nav>
 <div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
 <!-- margin-sidebar -->
-    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar zindex-bottom">
-        
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul>
+  <li><a href="#what-youll-get-from-this-lecture" id="toc-what-youll-get-from-this-lecture" class="nav-link active" data-scroll-target="#what-youll-get-from-this-lecture">What you’ll get from this lecture</a></li>
+  <li><a href="#why-vqe-is-the-most-defensible-qml-application" id="toc-why-vqe-is-the-most-defensible-qml-application" class="nav-link" data-scroll-target="#why-vqe-is-the-most-defensible-qml-application">Why VQE is the most defensible QML application</a></li>
+  <li><a href="#the-rayleighritz-variational-principle" id="toc-the-rayleighritz-variational-principle" class="nav-link" data-scroll-target="#the-rayleighritz-variational-principle">The Rayleigh–Ritz variational principle</a></li>
+  <li><a href="#from-molecule-to-qubit-hamiltonian" id="toc-from-molecule-to-qubit-hamiltonian" class="nav-link" data-scroll-target="#from-molecule-to-qubit-hamiltonian">From molecule to qubit Hamiltonian</a>
+  <ul class="collapse">
+  <li><a href="#second-quantisation" id="toc-second-quantisation" class="nav-link" data-scroll-target="#second-quantisation">Second quantisation</a></li>
+  <li><a href="#qubit-mapping" id="toc-qubit-mapping" class="nav-link" data-scroll-target="#qubit-mapping">Qubit mapping</a></li>
+  <li><a href="#measurement-cost" id="toc-measurement-cost" class="nav-link" data-scroll-target="#measurement-cost">Measurement cost</a></li>
+  <li><a href="#measurement-grouping" id="toc-measurement-grouping" class="nav-link" data-scroll-target="#measurement-grouping">Measurement grouping</a></li>
+  </ul></li>
+  <li><a href="#ansatz-choices" id="toc-ansatz-choices" class="nav-link" data-scroll-target="#ansatz-choices">Ansatz choices</a>
+  <ul class="collapse">
+  <li><a href="#uccsd-unitary-coupled-cluster-singles-and-doubles" id="toc-uccsd-unitary-coupled-cluster-singles-and-doubles" class="nav-link" data-scroll-target="#uccsd-unitary-coupled-cluster-singles-and-doubles">UCCSD — Unitary Coupled Cluster Singles and Doubles</a></li>
+  <li><a href="#k-upccgsd-and-adapt-vqe" id="toc-k-upccgsd-and-adapt-vqe" class="nav-link" data-scroll-target="#k-upccgsd-and-adapt-vqe"><span class="math inline">k</span>-UpCCGSD and ADAPT-VQE</a></li>
+  <li><a href="#hardware-efficient" id="toc-hardware-efficient" class="nav-link" data-scroll-target="#hardware-efficient">Hardware-efficient</a></li>
+  </ul></li>
+  <li><a href="#classical-optimiser" id="toc-classical-optimiser" class="nav-link" data-scroll-target="#classical-optimiser">Classical optimiser</a></li>
+  <li><a href="#h2-at-sto-3g-the-working-example" id="toc-h2-at-sto-3g-the-working-example" class="nav-link" data-scroll-target="#h2-at-sto-3g-the-working-example">H2 at STO-3G: the working example</a></li>
+  <li><a href="#scaling-honestly" id="toc-scaling-honestly" class="nav-link" data-scroll-target="#scaling-honestly">Scaling, honestly</a></li>
+  <li><a href="#honest-caveats" id="toc-honest-caveats" class="nav-link" data-scroll-target="#honest-caveats">Honest caveats</a></li>
+  <li><a href="#references" id="toc-references" class="nav-link" data-scroll-target="#references">References</a></li>
+  <li><a href="#next" id="toc-next" class="nav-link" data-scroll-target="#next">Next</a></li>
+  </ul>
+<div class="toc-actions"><ul><li><a href="https://github.com/AIRINA-Labs/quantum-ml/edit/main/lectures/04-vqe.qmd" class="toc-action"><i class="bi bi-github"></i>Edit this page</a></li><li><a href="https://github.com/AIRINA-Labs/quantum-ml/issues/new" class="toc-action"><i class="bi empty"></i>Report an issue</a></li></ul></div></nav>
     </div>
 <!-- main -->
 <main class="content" id="quarto-document-content" tabindex="-1">
@@ -528,10 +599,15 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 
 <header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="Breadcrumbs"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../lectures/01-why-qml.html">Lectures</a></li><li class="breadcrumb-item"><a href="../lectures/04-vqe.html">4 · Variational Quantum Eigensolver (VQE)</a></li></ol></nav>
 <div class="quarto-title">
-<div class="quarto-title-block"><div><h1 class="title">4 · Variational Quantum Eigensolver (VQE)</h1><button type="button" class="btn code-tools-button" id="quarto-code-tools-source"><i class="bi"></i> Code</button></div></div>
+<div class="quarto-title-block"><div><h1 class="title">4 · Variational Quantum Eigensolver (VQE)</h1><button type="button" class="btn code-tools-button dropdown-toggle" id="quarto-code-tools-menu" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi"></i> Code</button><ul class="dropdown-menu dropdown-menu-end" aria-labelelledby="quarto-code-tools-menu"><li><a id="quarto-show-all-code" class="dropdown-item" href="javascript:void(0)" role="button">Show All Code</a></li><li><a id="quarto-hide-all-code" class="dropdown-item" href="javascript:void(0)" role="button">Hide All Code</a></li><li><hr class="dropdown-divider"></li><li><a id="quarto-view-source" class="dropdown-item" href="javascript:void(0)" role="button">View Source</a></li></ul></div></div>
 <p class="subtitle lead">Ground-state energy as a variational optimisation on a quantum computer</p>
 </div>
 
+<div>
+  <div class="description">
+    VQE end-to-end: molecular Hamiltonians as sums of Pauli strings, qubit mappings (Jordan-Wigner, Bravyi-Kitaev), UCCSD and hardware-efficient ansätze, measurement grouping, classical optimisers, shot-count scaling to chemical accuracy, and a working PennyLane example on H2.
+  </div>
+</div>
 
 
 <div class="quarto-title-meta">
@@ -546,7 +622,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     <div>
     <div class="quarto-title-meta-heading">Published</div>
     <div class="quarto-title-meta-contents">
-      <p class="date">December 10, 2026</p>
+      <p class="date">December 11, 2026</p>
     </div>
   </div>
   
@@ -558,12 +634,208 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </header>
 
 
-<p><em>To be written: the Rayleigh-Ritz variational principle · Hamiltonian decomposition into Pauli strings · hardware-efficient ansätze vs chemically-motivated ansätze · ADAPT-VQE · error mitigation · known classical-competitive results (STO-3G hydrogen, lithium hydride) and known hard instances (strongly-correlated electrons).</em></p>
-<p>→ <a href="../lectures/05-qaoa.html">Lecture 5 · Quantum Approximate Optimization Algorithm (QAOA)</a></p>
+<section id="what-youll-get-from-this-lecture" class="level2">
+<h2 class="anchored" data-anchor-id="what-youll-get-from-this-lecture">What you’ll get from this lecture</h2>
+<p>By the end of this page you’ll be able to:</p>
+<ul>
+<li>State the Rayleigh–Ritz variational principle and explain why minimising <span class="math inline">\langle \psi(\boldsymbol{\theta}) \rvert H \lvert \psi(\boldsymbol{\theta}) \rangle</span> over a parameterised family returns an upper bound on the ground-state energy.</li>
+<li>Convert a second-quantised molecular Hamiltonian into a qubit Hamiltonian via Jordan–Wigner or Bravyi–Kitaev, read off its decomposition into Pauli strings, and estimate the shot cost of measuring <span class="math inline">\langle H \rangle</span> to chemical accuracy (<span class="math inline">\sim 1.6</span> mHa).</li>
+<li>Choose between UCCSD, <span class="math inline">k</span>-UpCCGSD, and hardware-efficient ansätze on the basis of problem knowledge, qubit count, and barren-plateau risk.</li>
+<li>Group commuting Pauli strings to reduce measurement cost, pick a classical optimiser appropriate to shot-noisy gradients, and run a working H2 VQE example end-to-end in PennyLane.</li>
+</ul>
+</section>
+<section id="why-vqe-is-the-most-defensible-qml-application" class="level2">
+<h2 class="anchored" data-anchor-id="why-vqe-is-the-most-defensible-qml-application">Why VQE is the most defensible QML application</h2>
+<p>VQE’s input is a quantum Hamiltonian; its output is a scalar — the ground-state energy. The pipeline exploits the only property that distinguishes quantum computing from classical: a quantum register natively represents states in <span class="math inline">\mathbb{C}^{2^n}</span>, which is where the eigenvectors of <span class="math inline">H</span> live.</p>
+<p>For molecules this matters because the dimension of the configuration space grows combinatorially with the number of orbitals and electrons. Classical quantum-chemistry methods (CCSD, CCSD(T), DMRG, selected CI) approximate the ground state within a tractable subspace — and on <em>strongly correlated</em> systems where that subspace is not a good approximation, they degrade. The hope of VQE is that a quantum computer avoids the subspace restriction by working directly in the full Fock space.</p>
+<p>The honest status as of 2026: VQE has been demonstrated end-to-end on hardware for small molecules (H2, LiH, H2O, BeH2 at STO-3G; see Peruzzo et al.&nbsp;2014; Kandala et al.&nbsp;2017; Google Quantum AI 2020). It has <em>not</em> beaten strong classical baselines on any molecule of commercial relevance. The research question — whether scaling quantum hardware eventually opens a regime where classical degrades faster than quantum error accumulates — is open and will likely be open for some years.</p>
+</section>
+<section id="the-rayleighritz-variational-principle" class="level2">
+<h2 class="anchored" data-anchor-id="the-rayleighritz-variational-principle">The Rayleigh–Ritz variational principle</h2>
+<p>Let <span class="math inline">H</span> be a Hermitian operator with ground-state energy <span class="math inline">E_0 = \min \mathrm{spec}(H)</span>. For any normalised <span class="math inline">\lvert \psi \rangle</span>, <span class="math display">
+\langle \psi \rvert H \lvert \psi \rangle = \sum_k \lvert c_k \rvert^2 E_k \ge E_0,
+</span> with equality iff <span class="math inline">\lvert \psi \rangle</span> is in the ground-state eigenspace of <span class="math inline">H</span>. Pick a family <span class="math inline">\{\lvert \psi(\boldsymbol{\theta}) \rangle : \boldsymbol{\theta} \in \mathbb{R}^p\}</span> and minimise: <span class="math display">
+E_\star = \min_{\boldsymbol{\theta}} \langle \psi(\boldsymbol{\theta}) \rvert H \lvert \psi(\boldsymbol{\theta}) \rangle \ge E_0.
+</span> The quality of <span class="math inline">E_\star</span> as an approximation to <span class="math inline">E_0</span> depends on whether the parameterised family contains a state close to the true ground state. Everything else — encoding, measurement, optimisation — is machinery.</p>
+</section>
+<section id="from-molecule-to-qubit-hamiltonian" class="level2">
+<h2 class="anchored" data-anchor-id="from-molecule-to-qubit-hamiltonian">From molecule to qubit Hamiltonian</h2>
+<section id="second-quantisation" class="level3">
+<h3 class="anchored" data-anchor-id="second-quantisation">Second quantisation</h3>
+<p>For a molecule with <span class="math inline">M</span> spin-orbitals and electrons interacting via Coulomb repulsion, the Born–Oppenheimer Hamiltonian in second quantisation is <span class="math display">
+H = \sum_{pq} h_{pq}\, a_p^\dagger a_q + \tfrac{1}{2} \sum_{pqrs} h_{pqrs}\, a_p^\dagger a_q^\dagger a_r a_s,
+</span> where <span class="math inline">a_p^\dagger, a_p</span> are fermionic creation/annihilation operators on orbital <span class="math inline">p</span>, and <span class="math inline">h_{pq}, h_{pqrs}</span> are one- and two-electron integrals computed classically from the orbital basis (STO-3G, 6-31G, cc-pVDZ, …).</p>
+</section>
+<section id="qubit-mapping" class="level3">
+<h3 class="anchored" data-anchor-id="qubit-mapping">Qubit mapping</h3>
+<p>To run on a quantum computer we need to represent fermionic operators by Pauli operators acting on qubits. Two common maps:</p>
+<ul>
+<li><strong>Jordan–Wigner (JW):</strong> <span class="math inline">a_j = \tfrac{1}{2}(X_j + i Y_j) \prod_{k&lt;j} Z_k</span>. One qubit per spin-orbital. Preserves locality of one-body terms but introduces non-local <span class="math inline">Z</span> strings for two-body terms.</li>
+<li><strong>Bravyi–Kitaev (BK):</strong> also one qubit per spin-orbital, but reorganises the parity information to give operator weight <span class="math inline">O(\log M)</span> rather than <span class="math inline">O(M)</span> for fermionic operators.</li>
+</ul>
+<p>In both cases the result is a qubit Hamiltonian <span class="math display">
+H = \sum_j c_j P_j, \qquad P_j = \sigma_{j,1} \otimes \cdots \otimes \sigma_{j,n}, \quad \sigma_{j,k} \in \{I, X, Y, Z\},
+</span> a sum of <strong>Pauli strings</strong> with real coefficients. H2 at STO-3G, Jordan–Wigner, 4 qubits: 15 Pauli strings. LiH at STO-3G, Jordan–Wigner, 12 qubits (after freezing core and virtual orbitals, often reduced to 4 active qubits): roughly 40 Pauli strings. The count grows polynomially in <span class="math inline">M</span>, typically as <span class="math inline">O(M^4)</span>.</p>
+</section>
+<section id="measurement-cost" class="level3">
+<h3 class="anchored" data-anchor-id="measurement-cost">Measurement cost</h3>
+<p>For each Pauli string <span class="math inline">P_j</span>, we measure <span class="math inline">\langle P_j \rangle</span> by preparing <span class="math inline">\lvert \psi(\boldsymbol{\theta}) \rangle</span>, rotating each qubit to the eigenbasis of its single-qubit Pauli factor (Hadamard for <span class="math inline">X</span>, S†H for <span class="math inline">Y</span>, identity for <span class="math inline">Z</span> or <span class="math inline">I</span>), measuring in the computational basis, and computing the parity of the relevant qubits. Each <span class="math inline">\langle P_j \rangle</span> is a <span class="math inline">\pm 1</span> random variable, so estimating it to additive precision <span class="math inline">\epsilon_j</span> costs <span class="math inline">O(1/\epsilon_j^2)</span> shots.</p>
+<p>The total variance of <span class="math inline">\langle H \rangle = \sum_j c_j \langle P_j \rangle</span> is bounded by (triangle inequality): <span class="math display">
+\mathrm{Var}[\widehat{\langle H \rangle}] \le \Big(\sum_j \lvert c_j \rvert / \sqrt{N_j}\Big)^2,
+</span> with <span class="math inline">N_j</span> shots on string <span class="math inline">j</span>. Achieving <strong>chemical accuracy</strong> (<span class="math inline">\lvert \widehat{\langle H \rangle} - \langle H \rangle \rvert &lt; 1.6 \text{ mHa}</span>) requires, with optimal shot allocation (Wecker, Hastings, Troyer 2015), <span class="math display">
+N_{\text{total}} \sim \Big(\sum_j \lvert c_j \rvert\Big)^2 / \epsilon^2.
+</span> For H2 the Pauli coefficients <span class="math inline">\sum_j \lvert c_j \rvert \approx 1</span> Ha, so chemical-accuracy evaluation of <span class="math inline">\langle H \rangle</span> once costs <span class="math inline">\sim 10^5</span> shots. Then gradient descent multiplies by the number of parameters and optimiser steps. For the full UCCSD ansatz on LiH that is <span class="math inline">\sim 10^8</span> shots per VQE run — tractable on simulators, borderline on current hardware.</p>
+</section>
+<section id="measurement-grouping" class="level3">
+<h3 class="anchored" data-anchor-id="measurement-grouping">Measurement grouping</h3>
+<p>Pauli strings <span class="math inline">P_i, P_j</span> that <strong>commute qubit-wise</strong> (every single-qubit factor commutes at every position — i.e., the single-qubit factors at each site all come from a commuting set like <span class="math inline">\{I, Z\}</span> or <span class="math inline">\{I, X\}</span>) can be measured simultaneously from the same post-rotation measurement set. Partitioning the full Pauli-string list into minimum-size qubit-wise-commuting groups is a graph colouring problem (greedy heuristics work well; this is what PennyLane and Qiskit do under the hood).</p>
+<p>Grouping typically reduces measurement cost by a factor of 2–5x for small molecules. More aggressive grouping, using <em>full commutativity</em> (not just qubit-wise), can give additional gains at the cost of more complex basis-change circuits (Verteletskyi, Yen, Izmaylov 2020).</p>
+</section>
+</section>
+<section id="ansatz-choices" class="level2">
+<h2 class="anchored" data-anchor-id="ansatz-choices">Ansatz choices</h2>
+<section id="uccsd-unitary-coupled-cluster-singles-and-doubles" class="level3">
+<h3 class="anchored" data-anchor-id="uccsd-unitary-coupled-cluster-singles-and-doubles">UCCSD — Unitary Coupled Cluster Singles and Doubles</h3>
+<p>The gold-standard chemistry-motivated ansatz: <span class="math display">
+\lvert \psi_{\text{UCCSD}}(\boldsymbol{\theta}) \rangle = e^{T(\boldsymbol{\theta}) - T(\boldsymbol{\theta})^\dagger} \lvert \text{HF} \rangle,
+</span> where <span class="math inline">\lvert \text{HF} \rangle</span> is the Hartree–Fock reference state and <span class="math inline">T = T_1 + T_2</span> is the cluster operator with singles <span class="math inline">T_1 = \sum_{ia} \theta_i^a a_a^\dagger a_i</span> and doubles <span class="math inline">T_2 = \sum_{ijab} \theta_{ij}^{ab} a_a^\dagger a_b^\dagger a_i a_j</span>.</p>
+<p>In practice the exponential is Trotterised: <span class="math display">
+U_{\text{UCCSD}}(\boldsymbol{\theta}) \approx \prod_k e^{\theta_k (\tau_k - \tau_k^\dagger)},
+</span> with each factor a Jordan-Wigner or Bravyi-Kitaev-encoded Pauli rotation.</p>
+<ul>
+<li><strong>Parameter count:</strong> <span class="math inline">O(M^2 N_e^2)</span> for <span class="math inline">M</span> spin-orbitals and <span class="math inline">N_e</span> electrons. H2 at STO-3G: 3 parameters. LiH: around 24 parameters before any symmetry reduction.</li>
+<li><strong>Barren-plateau risk:</strong> low. The ansatz is heavily problem-informed and the parameters sit near the HF amplitudes, which are non-random.</li>
+<li><strong>Circuit depth:</strong> the Trotterised exponential of all fermionic excitations produces deep circuits. For LiH, raw UCCSD depth exceeds what noisy hardware can run.</li>
+</ul>
+</section>
+<section id="k-upccgsd-and-adapt-vqe" class="level3">
+<h3 class="anchored" data-anchor-id="k-upccgsd-and-adapt-vqe"><span class="math inline">k</span>-UpCCGSD and ADAPT-VQE</h3>
+<p><span class="math inline">k</span>-UpCCGSD (unitary pair coupled-cluster generalised singles and doubles) is a truncation of UCCSD using only paired excitations, repeated <span class="math inline">k</span> times. Shallower than UCCSD; often matches its accuracy on small molecules. Reference: Lee et al.&nbsp;(2019, <em>JCTC</em>).</p>
+<p><strong>ADAPT-VQE</strong> (Grimsley, Economou, Barnes, Mayhall 2019) builds the ansatz adaptively. Start with Hartree–Fock. At each step, compute the gradients of all candidate excitations and add the one with largest gradient. Stop when the gradient norm falls below a threshold. The result is a problem-specific ansatz that is typically much more compact than UCCSD.</p>
+</section>
+<section id="hardware-efficient" class="level3">
+<h3 class="anchored" data-anchor-id="hardware-efficient">Hardware-efficient</h3>
+<p>Standard HEA (RZ/RY/RZ rotations + CNOT ring, <span class="math inline">L</span> layers). Does not know about fermions, electrons, or orbitals. Appeals because it is short and runnable on current devices. Downsides: particle number is not conserved, so the ansatz searches over unphysical states; barren-plateau risk is high; convergence is often to spurious local minima.</p>
+</section>
+</section>
+<section id="classical-optimiser" class="level2">
+<h2 class="anchored" data-anchor-id="classical-optimiser">Classical optimiser</h2>
+<p>The classical loop sees a shot-noisy loss <span class="math inline">\widehat{\langle H \rangle}(\boldsymbol{\theta})</span> and shot-noisy parameter-shift gradients. Three practical choices:</p>
+<ul>
+<li><strong>COBYLA:</strong> gradient-free, trust-region-like. Robust to noise; slow near the optimum. Works well in low dimensions (<span class="math inline">p \lesssim 20</span>).</li>
+<li><strong>SPSA (Spall 1992):</strong> two function evaluations per step regardless of parameter count. Well-suited to noisy, high-dimensional problems. Widely used in VQE.</li>
+<li><strong>Adam with parameter-shift:</strong> full gradient at every step, uses momentum. Expensive but can converge faster per iteration in low-noise settings.</li>
+</ul>
+<p>For near-term devices, SPSA and COBYLA dominate the production VQE literature. On simulators, Adam is standard.</p>
+</section>
+<section id="h2-at-sto-3g-the-working-example" class="level2">
+<h2 class="anchored" data-anchor-id="h2-at-sto-3g-the-working-example">H2 at STO-3G: the working example</h2>
+<p>H2 in the STO-3G basis has 4 spin-orbitals. Freezing is not needed; the full Hamiltonian maps to 4 qubits under Jordan–Wigner (reducible to 2 qubits via Z2 symmetries, but we won’t do that here).</p>
+<div id="39e4323d" class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co"># requires: pennylane&gt;=0.36, pennylane-qchem&gt;=0.36, numpy, matplotlib</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="co"># install: pip install pennylane pennylane-qchem numpy matplotlib</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pennylane <span class="im">as</span> qml</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> pennylane <span class="im">import</span> numpy <span class="im">as</span> pnp</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="co"># 1. Build the H2 molecule and Hamiltonian at R = 0.742 Å (equilibrium).</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>symbols <span class="op">=</span> [<span class="st">"H"</span>, <span class="st">"H"</span>]</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>geometry <span class="op">=</span> pnp.array([[<span class="fl">0.0</span>, <span class="fl">0.0</span>, <span class="fl">0.0</span>],</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>                      [<span class="fl">0.0</span>, <span class="fl">0.0</span>, <span class="fl">1.4</span>]], requires_grad<span class="op">=</span><span class="va">False</span>)  <span class="co"># atomic units</span></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>H, n_qubits <span class="op">=</span> qml.qchem.molecular_hamiltonian(</span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>    symbols,</span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>    geometry,</span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>    basis<span class="op">=</span><span class="st">"sto-3g"</span>,</span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>    mapping<span class="op">=</span><span class="st">"jordan_wigner"</span>,</span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Qubits: </span><span class="sc">{</span>n_qubits<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Number of Pauli strings: </span><span class="sc">{</span><span class="bu">len</span>(H.terms()[<span class="dv">0</span>])<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a><span class="co"># 2. Reference energies.</span></span>
+<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a>hf_state <span class="op">=</span> qml.qchem.hf_state(electrons<span class="op">=</span><span class="dv">2</span>, orbitals<span class="op">=</span>n_qubits)</span>
+<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"HF reference: </span><span class="sc">{</span>hf_state<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-26"><a href="#cb1-26" aria-hidden="true" tabindex="-1"></a><span class="co"># 3. UCCSD ansatz.</span></span>
+<span id="cb1-27"><a href="#cb1-27" aria-hidden="true" tabindex="-1"></a>singles, doubles <span class="op">=</span> qml.qchem.excitations(electrons<span class="op">=</span><span class="dv">2</span>, orbitals<span class="op">=</span>n_qubits)</span>
+<span id="cb1-28"><a href="#cb1-28" aria-hidden="true" tabindex="-1"></a>s_wires, d_wires <span class="op">=</span> qml.qchem.excitations_to_wires(singles, doubles)</span>
+<span id="cb1-29"><a href="#cb1-29" aria-hidden="true" tabindex="-1"></a>n_params <span class="op">=</span> <span class="bu">len</span>(singles) <span class="op">+</span> <span class="bu">len</span>(doubles)</span>
+<span id="cb1-30"><a href="#cb1-30" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"UCCSD parameters: </span><span class="sc">{</span>n_params<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb1-31"><a href="#cb1-31" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-32"><a href="#cb1-32" aria-hidden="true" tabindex="-1"></a>dev <span class="op">=</span> qml.device(<span class="st">"default.qubit"</span>, wires<span class="op">=</span>n_qubits)</span>
+<span id="cb1-33"><a href="#cb1-33" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-34"><a href="#cb1-34" aria-hidden="true" tabindex="-1"></a><span class="at">@qml.qnode</span>(dev, diff_method<span class="op">=</span><span class="st">"parameter-shift"</span>)</span>
+<span id="cb1-35"><a href="#cb1-35" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> circuit(params):</span>
+<span id="cb1-36"><a href="#cb1-36" aria-hidden="true" tabindex="-1"></a>    qml.UCCSD(params, wires<span class="op">=</span><span class="bu">range</span>(n_qubits),</span>
+<span id="cb1-37"><a href="#cb1-37" aria-hidden="true" tabindex="-1"></a>              s_wires<span class="op">=</span>s_wires, d_wires<span class="op">=</span>d_wires,</span>
+<span id="cb1-38"><a href="#cb1-38" aria-hidden="true" tabindex="-1"></a>              init_state<span class="op">=</span>hf_state)</span>
+<span id="cb1-39"><a href="#cb1-39" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> qml.expval(H)</span>
+<span id="cb1-40"><a href="#cb1-40" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-41"><a href="#cb1-41" aria-hidden="true" tabindex="-1"></a><span class="co"># 4. Optimise.</span></span>
+<span id="cb1-42"><a href="#cb1-42" aria-hidden="true" tabindex="-1"></a>params <span class="op">=</span> pnp.zeros(n_params, requires_grad<span class="op">=</span><span class="va">True</span>)   <span class="co"># initialise at HF</span></span>
+<span id="cb1-43"><a href="#cb1-43" aria-hidden="true" tabindex="-1"></a>opt <span class="op">=</span> qml.GradientDescentOptimizer(stepsize<span class="op">=</span><span class="fl">0.4</span>)</span>
+<span id="cb1-44"><a href="#cb1-44" aria-hidden="true" tabindex="-1"></a>energies <span class="op">=</span> []</span>
+<span id="cb1-45"><a href="#cb1-45" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> step <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">30</span>):</span>
+<span id="cb1-46"><a href="#cb1-46" aria-hidden="true" tabindex="-1"></a>    params, energy <span class="op">=</span> opt.step_and_cost(circuit, params)</span>
+<span id="cb1-47"><a href="#cb1-47" aria-hidden="true" tabindex="-1"></a>    energies.append(energy)</span>
+<span id="cb1-48"><a href="#cb1-48" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> step <span class="op">%</span> <span class="dv">5</span> <span class="op">==</span> <span class="dv">0</span>:</span>
+<span id="cb1-49"><a href="#cb1-49" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="ss">f"step </span><span class="sc">{</span>step<span class="sc">:3d}</span><span class="ss">  E = </span><span class="sc">{</span>energy<span class="sc">:.6f}</span><span class="ss"> Ha"</span>)</span>
+<span id="cb1-50"><a href="#cb1-50" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-51"><a href="#cb1-51" aria-hidden="true" tabindex="-1"></a>exact_energy <span class="op">=</span> <span class="op">-</span><span class="fl">1.137270</span>  <span class="co"># FCI reference for H2/STO-3G at R=0.742Å</span></span>
+<span id="cb1-52"><a href="#cb1-52" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"</span><span class="ch">\n</span><span class="ss">Final VQE energy: </span><span class="sc">{</span>energies[<span class="op">-</span><span class="dv">1</span>]<span class="sc">:.6f}</span><span class="ss"> Ha"</span>)</span>
+<span id="cb1-53"><a href="#cb1-53" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"FCI reference:    </span><span class="sc">{</span>exact_energy<span class="sc">:.6f}</span><span class="ss"> Ha"</span>)</span>
+<span id="cb1-54"><a href="#cb1-54" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Error:            </span><span class="sc">{</span>(energies[<span class="op">-</span><span class="dv">1</span>] <span class="op">-</span> exact_energy) <span class="op">*</span> <span class="dv">1000</span><span class="sc">:.3f}</span><span class="ss"> mHa"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+</div>
+<p>On the analytic (shot-free) simulator this converges to the FCI (full configuration interaction) energy within tenths of a millihartree in 20–30 iterations. Chemical accuracy (<span class="math inline">1.6</span> mHa) is reached easily. On a shot-based device with <span class="math inline">N = 1000</span> shots per Pauli-string evaluation, you would need measurement grouping and 5–10× more iterations before the shot noise is tight enough to resolve chemical accuracy.</p>
+<p>To reproduce the full <strong>dissociation curve</strong>, loop over bond distances and re-run the optimisation at each. The “unitary coupled cluster” ansatz handles the dissociation limit where RHF coupled cluster fails — this is the regime where VQE is defensibly interesting, because the classical-method accuracy degrades while UCCSD remains well-defined.</p>
+</section>
+<section id="scaling-honestly" class="level2">
+<h2 class="anchored" data-anchor-id="scaling-honestly">Scaling, honestly</h2>
+<p>The VQE literature contains many “we ran VQE on molecule X” papers. To evaluate them, ask:</p>
+<ul>
+<li><strong>What is the active space?</strong> Many papers reduce the problem to 2–6 active orbitals by hand. The result is a VQE on a small Hamiltonian, not a VQE on the full molecule. The classical-method comparison must be to the same active space.</li>
+<li><strong>What is the classical reference?</strong> “FCI” in a small active space is tractable classically — the quantum computer is reproducing a computation a laptop can do in seconds. The claim of interest is beating FCI in an active space large enough that FCI is intractable, which no VQE result has yet achieved.</li>
+<li><strong>What is the error-mitigation overhead?</strong> Published results often use zero-noise extrapolation, probabilistic error cancellation, or symmetry-based post-selection, each of which multiplies the shot count by 10–100×. The energy <em>after</em> mitigation is what you want to see.</li>
+<li><strong>What is the total shot count?</strong> Chemical accuracy on LiH with full UCCSD requires <span class="math inline">\sim 10^8</span>–<span class="math inline">10^9</span> shots on current optimisers. On real hardware at <span class="math inline">\sim</span> kHz shot rates, that is days to weeks per bond length.</li>
+</ul>
+<p>The frontier as of 2025–2026 is roughly: 20–40 qubits, up to <span class="math inline">\sim</span> 10 heavy atoms, in restricted active spaces, with substantial error mitigation, matching but not clearly exceeding CCSD(T) or DMRG. Not yet a commercial threat to classical quantum chemistry; a real research programme with real intellectual content.</p>
+</section>
+<section id="honest-caveats" class="level2">
+<h2 class="anchored" data-anchor-id="honest-caveats">Honest caveats</h2>
+<ul>
+<li>VQE on small molecules is a solved demonstration, not a competitive production tool. CCSD(T) and DMRG beat it at the molecule sizes current hardware can handle.</li>
+<li>The interesting frontier — strongly correlated electrons in transition-metal complexes, catalyst design, electronic structure of excited states — is beyond current qubit counts and gate fidelities. Advantage claims in this regime are extrapolations.</li>
+<li>The barren-plateau problem bites UCCSD less than HEA, but it bites ADAPT-VQE when the ansatz grows large. For deeper circuits, the shot cost of a single gradient component grows rapidly.</li>
+<li>Error mitigation is essential at current noise levels and consumes orders of magnitude of shots. The honest comparison to classical methods must include that overhead.</li>
+</ul>
+</section>
+<section id="references" class="level2">
+<h2 class="anchored" data-anchor-id="references">References</h2>
+<ul>
+<li><strong>Peruzzo, A., McClean, J., Shadbolt, P., Yung, M.-H., Zhou, X.-Q., Love, P. J., Aspuru-Guzik, A., &amp; O’Brien, J. L.</strong> (2014). “A variational eigenvalue solver on a photonic quantum processor.” <em>Nature Communications</em>, 5, 4213. arXiv:1304.3061. [canonical]</li>
+<li><strong>McClean, J. R., Romero, J., Babbush, R., &amp; Aspuru-Guzik, A.</strong> (2016). “The theory of variational hybrid quantum-classical algorithms.” <em>New Journal of Physics</em>, 18, 023023. arXiv:1509.04279. [canonical]</li>
+<li><strong>Kandala, A., Mezzacapo, A., Temme, K., Takita, M., Brink, M., Chow, J. M., &amp; Gambetta, J. M.</strong> (2017). “Hardware-efficient variational quantum eigensolver for small molecules and quantum magnets.” <em>Nature</em>, 549, 242–246. arXiv:1704.05018. [canonical]</li>
+<li><strong>Wecker, D., Hastings, M. B., &amp; Troyer, M.</strong> (2015). “Progress towards practical quantum variational algorithms.” <em>Physical Review A</em>, 92, 042303. arXiv:1507.08969. [canonical] Shot-allocation analysis.</li>
+<li><strong>Grimsley, H. R., Economou, S. E., Barnes, E., &amp; Mayhall, N. J.</strong> (2019). “An adaptive variational algorithm for exact molecular simulations on a quantum computer.” <em>Nature Communications</em>, 10, 3007. arXiv:1812.11173. [canonical] ADAPT-VQE.</li>
+<li><strong>Lee, J., Huggins, W. J., Head-Gordon, M., &amp; Whaley, K. B.</strong> (2019). “Generalized unitary coupled cluster wave functions for quantum computation.” <em>Journal of Chemical Theory and Computation</em>, 15, 311–324. arXiv:1810.02327. [canonical] k-UpCCGSD.</li>
+<li><strong>Verteletskyi, V., Yen, T.-C., &amp; Izmaylov, A. F.</strong> (2020). “Measurement optimization in the variational quantum eigensolver using a minimum clique cover.” <em>Journal of Chemical Physics</em>, 152, 124114. arXiv:1907.03358. [canonical]</li>
+<li><strong>Bravyi, S. B. &amp; Kitaev, A. Y.</strong> (2002). “Fermionic quantum computation.” <em>Annals of Physics</em>, 298, 210–226. arXiv:quant-ph/0003137. [canonical] Bravyi-Kitaev mapping.</li>
+<li><strong>Google Quantum AI</strong> (Arute, F. et al., 2020). “Hartree-Fock on a superconducting qubit quantum computer.” <em>Science</em>, 369, 1084–1089. arXiv:2004.04174. [canonical] 12-qubit H6, H8, H10, H12 experiments.</li>
+<li><strong>Cao, Y. et al.</strong> (2019). “Quantum chemistry in the age of quantum computing.” <em>Chemical Reviews</em>, 119, 10856–10915. arXiv:1812.09976. [canonical] Review article.</li>
+</ul>
+</section>
+<section id="next" class="level2">
+<h2 class="anchored" data-anchor-id="next">Next</h2>
+<p>→ <a href="../lectures/05-qaoa.html">Lecture 5 · Quantum Approximate Optimization Algorithm (QAOA)</a> — the sibling algorithm for combinatorial optimisation. Max-Cut as the canonical test problem, the original Farhi–Goldstone–Gutmann result, and the gap to Goemans–Williamson classical SDP.</p>
 
 
 <!-- -->
 
+</section>
 
 <a onclick="window.scrollTo(0, 0); return false;" role="button" id="quarto-back-to-top"><i class="bi bi-arrow-up"></i> Back to top</a></main> <!-- /main -->
 <script id="quarto-html-after-body" type="application/javascript">
@@ -1153,16 +1425,229 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
       </a>
   </div>
 </nav><div class="modal fade" id="quarto-embedded-source-code-modal" tabindex="-1" aria-labelledby="quarto-embedded-source-code-modal-label" aria-hidden="true"><div class="modal-dialog modal-dialog-scrollable"><div class="modal-content"><div class="modal-header"><h5 class="modal-title" id="quarto-embedded-source-code-modal-label">Source Code</h5><button class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class="">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1" data-shortcodes="false"><pre class="sourceCode markdown code-with-copy"><code class="sourceCode markdown"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="an">title:</span><span class="co"> "4 · Variational Quantum Eigensolver (VQE)"</span></span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="an">subtitle:</span><span class="co"> "Ground-state energy as a variational optimisation on a quantum computer"</span></span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="an">author:</span><span class="co"> "AIRINA Labs"</span></span>
-<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="an">date:</span><span class="co"> last-modified</span></span>
-<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
-<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>*To be written: the Rayleigh-Ritz variational principle · Hamiltonian decomposition into Pauli strings · hardware-efficient ansätze vs chemically-motivated ansätze · ADAPT-VQE · error mitigation · known classical-competitive results (STO-3G hydrogen, lithium hydride) and known hard instances (strongly-correlated electrons).*</span>
-<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>→ <span class="co">[</span><span class="ot">Lecture 5 · Quantum Approximate Optimization Algorithm (QAOA)</span><span class="co">](05-qaoa.qmd)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2" data-shortcodes="false"><pre class="sourceCode markdown code-with-copy"><code class="sourceCode markdown"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="an">title:</span><span class="co"> "4 · Variational Quantum Eigensolver (VQE)"</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="an">subtitle:</span><span class="co"> "Ground-state energy as a variational optimisation on a quantum computer"</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="an">description:</span><span class="co"> "VQE end-to-end: molecular Hamiltonians as sums of Pauli strings, qubit mappings (Jordan-Wigner, Bravyi-Kitaev), UCCSD and hardware-efficient ansätze, measurement grouping, classical optimisers, shot-count scaling to chemical accuracy, and a working PennyLane example on H2."</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="an">author:</span><span class="co"> "AIRINA Labs"</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="an">date:</span><span class="co"> last-modified</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="an">format:</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="co">  html:</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="co">    code-fold: true</span></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a><span class="fu">## What you'll get from this lecture</span></span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>By the end of this page you'll be able to:</span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>State the Rayleigh–Ritz variational principle and explain why minimising $\langle \psi(\boldsymbol{\theta}) \rvert H \lvert \psi(\boldsymbol{\theta}) \rangle$ over a parameterised family returns an upper bound on the ground-state energy.</span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Convert a second-quantised molecular Hamiltonian into a qubit Hamiltonian via Jordan–Wigner or Bravyi–Kitaev, read off its decomposition into Pauli strings, and estimate the shot cost of measuring $\langle H \rangle$ to chemical accuracy ($\sim 1.6$ mHa).</span>
+<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Choose between UCCSD, $k$-UpCCGSD, and hardware-efficient ansätze on the basis of problem knowledge, qubit count, and barren-plateau risk.</span>
+<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Group commuting Pauli strings to reduce measurement cost, pick a classical optimiser appropriate to shot-noisy gradients, and run a working H2 VQE example end-to-end in PennyLane.</span>
+<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a><span class="fu">## Why VQE is the most defensible QML application</span></span>
+<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a>VQE's input is a quantum Hamiltonian; its output is a scalar — the ground-state energy. The pipeline exploits the only property that distinguishes quantum computing from classical: a quantum register natively represents states in $\mathbb{C}^{2^n}$, which is where the eigenvectors of $H$ live.</span>
+<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a>For molecules this matters because the dimension of the configuration space grows combinatorially with the number of orbitals and electrons. Classical quantum-chemistry methods (CCSD, CCSD(T), DMRG, selected CI) approximate the ground state within a tractable subspace — and on *strongly correlated* systems where that subspace is not a good approximation, they degrade. The hope of VQE is that a quantum computer avoids the subspace restriction by working directly in the full Fock space.</span>
+<span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a>The honest status as of 2026: VQE has been demonstrated end-to-end on hardware for small molecules (H2, LiH, H2O, BeH2 at STO-3G; see Peruzzo et al. 2014; Kandala et al. 2017; Google Quantum AI 2020). It has *not* beaten strong classical baselines on any molecule of commercial relevance. The research question — whether scaling quantum hardware eventually opens a regime where classical degrades faster than quantum error accumulates — is open and will likely be open for some years.</span>
+<span id="cb2-28"><a href="#cb2-28" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-29"><a href="#cb2-29" aria-hidden="true" tabindex="-1"></a><span class="fu">## The Rayleigh–Ritz variational principle</span></span>
+<span id="cb2-30"><a href="#cb2-30" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-31"><a href="#cb2-31" aria-hidden="true" tabindex="-1"></a>Let $H$ be a Hermitian operator with ground-state energy $E_0 = \min \mathrm{spec}(H)$. For any normalised $\lvert \psi \rangle$,</span>
+<span id="cb2-32"><a href="#cb2-32" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-33"><a href="#cb2-33" aria-hidden="true" tabindex="-1"></a>\langle \psi \rvert H \lvert \psi \rangle = \sum_k \lvert c_k \rvert^2 E_k \ge E_0,</span>
+<span id="cb2-34"><a href="#cb2-34" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-35"><a href="#cb2-35" aria-hidden="true" tabindex="-1"></a>with equality iff $\lvert \psi \rangle$ is in the ground-state eigenspace of $H$. Pick a family $<span class="sc">\{</span>\lvert \psi(\boldsymbol{\theta}) \rangle : \boldsymbol{\theta} \in \mathbb{R}^p<span class="sc">\}</span>$ and minimise:</span>
+<span id="cb2-36"><a href="#cb2-36" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-37"><a href="#cb2-37" aria-hidden="true" tabindex="-1"></a>E_\star = \min_{\boldsymbol{\theta}} \langle \psi(\boldsymbol{\theta}) \rvert H \lvert \psi(\boldsymbol{\theta}) \rangle \ge E_0.</span>
+<span id="cb2-38"><a href="#cb2-38" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-39"><a href="#cb2-39" aria-hidden="true" tabindex="-1"></a>The quality of $E_\star$ as an approximation to $E_0$ depends on whether the parameterised family contains a state close to the true ground state. Everything else — encoding, measurement, optimisation — is machinery.</span>
+<span id="cb2-40"><a href="#cb2-40" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-41"><a href="#cb2-41" aria-hidden="true" tabindex="-1"></a><span class="fu">## From molecule to qubit Hamiltonian</span></span>
+<span id="cb2-42"><a href="#cb2-42" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-43"><a href="#cb2-43" aria-hidden="true" tabindex="-1"></a><span class="fu">### Second quantisation</span></span>
+<span id="cb2-44"><a href="#cb2-44" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-45"><a href="#cb2-45" aria-hidden="true" tabindex="-1"></a>For a molecule with $M$ spin-orbitals and electrons interacting via Coulomb repulsion, the Born–Oppenheimer Hamiltonian in second quantisation is</span>
+<span id="cb2-46"><a href="#cb2-46" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-47"><a href="#cb2-47" aria-hidden="true" tabindex="-1"></a>H = \sum_{pq} h_{pq}\, a_p^\dagger a_q + \tfrac{1}{2} \sum_{pqrs} h_{pqrs}\, a_p^\dagger a_q^\dagger a_r a_s,</span>
+<span id="cb2-48"><a href="#cb2-48" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-49"><a href="#cb2-49" aria-hidden="true" tabindex="-1"></a>where $a_p^\dagger, a_p$ are fermionic creation/annihilation operators on orbital $p$, and $h_{pq}, h_{pqrs}$ are one- and two-electron integrals computed classically from the orbital basis (STO-3G, 6-31G, cc-pVDZ, ...).</span>
+<span id="cb2-50"><a href="#cb2-50" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-51"><a href="#cb2-51" aria-hidden="true" tabindex="-1"></a><span class="fu">### Qubit mapping</span></span>
+<span id="cb2-52"><a href="#cb2-52" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-53"><a href="#cb2-53" aria-hidden="true" tabindex="-1"></a>To run on a quantum computer we need to represent fermionic operators by Pauli operators acting on qubits. Two common maps:</span>
+<span id="cb2-54"><a href="#cb2-54" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-55"><a href="#cb2-55" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Jordan–Wigner (JW):** $a_j = \tfrac{1}{2}(X_j + i Y_j) \prod_{k&lt;j} Z_k$. One qubit per spin-orbital. Preserves locality of one-body terms but introduces non-local $Z$ strings for two-body terms.</span>
+<span id="cb2-56"><a href="#cb2-56" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Bravyi–Kitaev (BK):** also one qubit per spin-orbital, but reorganises the parity information to give operator weight $O(\log M)$ rather than $O(M)$ for fermionic operators.</span>
+<span id="cb2-57"><a href="#cb2-57" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-58"><a href="#cb2-58" aria-hidden="true" tabindex="-1"></a>In both cases the result is a qubit Hamiltonian</span>
+<span id="cb2-59"><a href="#cb2-59" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-60"><a href="#cb2-60" aria-hidden="true" tabindex="-1"></a>H = \sum_j c_j P_j, \qquad P_j = \sigma_{j,1} \otimes \cdots \otimes \sigma_{j,n}, \quad \sigma_{j,k} \in <span class="sc">\{</span>I, X, Y, Z<span class="sc">\}</span>,</span>
+<span id="cb2-61"><a href="#cb2-61" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-62"><a href="#cb2-62" aria-hidden="true" tabindex="-1"></a>a sum of **Pauli strings** with real coefficients. H2 at STO-3G, Jordan–Wigner, 4 qubits: 15 Pauli strings. LiH at STO-3G, Jordan–Wigner, 12 qubits (after freezing core and virtual orbitals, often reduced to 4 active qubits): roughly 40 Pauli strings. The count grows polynomially in $M$, typically as $O(M^4)$.</span>
+<span id="cb2-63"><a href="#cb2-63" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-64"><a href="#cb2-64" aria-hidden="true" tabindex="-1"></a><span class="fu">### Measurement cost</span></span>
+<span id="cb2-65"><a href="#cb2-65" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-66"><a href="#cb2-66" aria-hidden="true" tabindex="-1"></a>For each Pauli string $P_j$, we measure $\langle P_j \rangle$ by preparing $\lvert \psi(\boldsymbol{\theta}) \rangle$, rotating each qubit to the eigenbasis of its single-qubit Pauli factor (Hadamard for $X$, S†H for $Y$, identity for $Z$ or $I$), measuring in the computational basis, and computing the parity of the relevant qubits. Each $\langle P_j \rangle$ is a $\pm 1$ random variable, so estimating it to additive precision $\epsilon_j$ costs $O(1/\epsilon_j^2)$ shots.</span>
+<span id="cb2-67"><a href="#cb2-67" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-68"><a href="#cb2-68" aria-hidden="true" tabindex="-1"></a>The total variance of $\langle H \rangle = \sum_j c_j \langle P_j \rangle$ is bounded by (triangle inequality):</span>
+<span id="cb2-69"><a href="#cb2-69" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-70"><a href="#cb2-70" aria-hidden="true" tabindex="-1"></a>\mathrm{Var}<span class="co">[</span><span class="ot">\widehat{\langle H \rangle}</span><span class="co">]</span> \le \Big(\sum_j \lvert c_j \rvert / \sqrt{N_j}\Big)^2,</span>
+<span id="cb2-71"><a href="#cb2-71" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-72"><a href="#cb2-72" aria-hidden="true" tabindex="-1"></a>with $N_j$ shots on string $j$. Achieving **chemical accuracy** ($\lvert \widehat{\langle H \rangle} - \langle H \rangle \rvert &lt; 1.6 \text{ mHa}$) requires, with optimal shot allocation (Wecker, Hastings, Troyer 2015),</span>
+<span id="cb2-73"><a href="#cb2-73" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-74"><a href="#cb2-74" aria-hidden="true" tabindex="-1"></a>N_{\text{total}} \sim \Big(\sum_j \lvert c_j \rvert\Big)^2 / \epsilon^2.</span>
+<span id="cb2-75"><a href="#cb2-75" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-76"><a href="#cb2-76" aria-hidden="true" tabindex="-1"></a>For H2 the Pauli coefficients $\sum_j \lvert c_j \rvert \approx 1$ Ha, so chemical-accuracy evaluation of $\langle H \rangle$ once costs $\sim 10^5$ shots. Then gradient descent multiplies by the number of parameters and optimiser steps. For the full UCCSD ansatz on LiH that is $\sim 10^8$ shots per VQE run — tractable on simulators, borderline on current hardware.</span>
+<span id="cb2-77"><a href="#cb2-77" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-78"><a href="#cb2-78" aria-hidden="true" tabindex="-1"></a><span class="fu">### Measurement grouping</span></span>
+<span id="cb2-79"><a href="#cb2-79" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-80"><a href="#cb2-80" aria-hidden="true" tabindex="-1"></a>Pauli strings $P_i, P_j$ that **commute qubit-wise** (every single-qubit factor commutes at every position — i.e., the single-qubit factors at each site all come from a commuting set like $<span class="sc">\{</span>I, Z<span class="sc">\}</span>$ or $<span class="sc">\{</span>I, X<span class="sc">\}</span>$) can be measured simultaneously from the same post-rotation measurement set. Partitioning the full Pauli-string list into minimum-size qubit-wise-commuting groups is a graph colouring problem (greedy heuristics work well; this is what PennyLane and Qiskit do under the hood).</span>
+<span id="cb2-81"><a href="#cb2-81" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-82"><a href="#cb2-82" aria-hidden="true" tabindex="-1"></a>Grouping typically reduces measurement cost by a factor of 2–5x for small molecules. More aggressive grouping, using *full commutativity* (not just qubit-wise), can give additional gains at the cost of more complex basis-change circuits (Verteletskyi, Yen, Izmaylov 2020).</span>
+<span id="cb2-83"><a href="#cb2-83" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-84"><a href="#cb2-84" aria-hidden="true" tabindex="-1"></a><span class="fu">## Ansatz choices</span></span>
+<span id="cb2-85"><a href="#cb2-85" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-86"><a href="#cb2-86" aria-hidden="true" tabindex="-1"></a><span class="fu">### UCCSD — Unitary Coupled Cluster Singles and Doubles</span></span>
+<span id="cb2-87"><a href="#cb2-87" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-88"><a href="#cb2-88" aria-hidden="true" tabindex="-1"></a>The gold-standard chemistry-motivated ansatz:</span>
+<span id="cb2-89"><a href="#cb2-89" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-90"><a href="#cb2-90" aria-hidden="true" tabindex="-1"></a>\lvert \psi_{\text{UCCSD}}(\boldsymbol{\theta}) \rangle = e^{T(\boldsymbol{\theta}) - T(\boldsymbol{\theta})^\dagger} \lvert \text{HF} \rangle,</span>
+<span id="cb2-91"><a href="#cb2-91" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-92"><a href="#cb2-92" aria-hidden="true" tabindex="-1"></a>where $\lvert \text{HF} \rangle$ is the Hartree–Fock reference state and $T = T_1 + T_2$ is the cluster operator with singles $T_1 = \sum_{ia} \theta_i^a a_a^\dagger a_i$ and doubles $T_2 = \sum_{ijab} \theta_{ij}^{ab} a_a^\dagger a_b^\dagger a_i a_j$.</span>
+<span id="cb2-93"><a href="#cb2-93" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-94"><a href="#cb2-94" aria-hidden="true" tabindex="-1"></a>In practice the exponential is Trotterised:</span>
+<span id="cb2-95"><a href="#cb2-95" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-96"><a href="#cb2-96" aria-hidden="true" tabindex="-1"></a>U_{\text{UCCSD}}(\boldsymbol{\theta}) \approx \prod_k e^{\theta_k (\tau_k - \tau_k^\dagger)},</span>
+<span id="cb2-97"><a href="#cb2-97" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-98"><a href="#cb2-98" aria-hidden="true" tabindex="-1"></a>with each factor a Jordan-Wigner or Bravyi-Kitaev-encoded Pauli rotation.</span>
+<span id="cb2-99"><a href="#cb2-99" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-100"><a href="#cb2-100" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Parameter count:** $O(M^2 N_e^2)$ for $M$ spin-orbitals and $N_e$ electrons. H2 at STO-3G: 3 parameters. LiH: around 24 parameters before any symmetry reduction.</span>
+<span id="cb2-101"><a href="#cb2-101" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Barren-plateau risk:** low. The ansatz is heavily problem-informed and the parameters sit near the HF amplitudes, which are non-random.</span>
+<span id="cb2-102"><a href="#cb2-102" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Circuit depth:** the Trotterised exponential of all fermionic excitations produces deep circuits. For LiH, raw UCCSD depth exceeds what noisy hardware can run.</span>
+<span id="cb2-103"><a href="#cb2-103" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-104"><a href="#cb2-104" aria-hidden="true" tabindex="-1"></a><span class="fu">### $k$-UpCCGSD and ADAPT-VQE</span></span>
+<span id="cb2-105"><a href="#cb2-105" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-106"><a href="#cb2-106" aria-hidden="true" tabindex="-1"></a>$k$-UpCCGSD (unitary pair coupled-cluster generalised singles and doubles) is a truncation of UCCSD using only paired excitations, repeated $k$ times. Shallower than UCCSD; often matches its accuracy on small molecules. Reference: Lee et al. (2019, *JCTC*).</span>
+<span id="cb2-107"><a href="#cb2-107" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-108"><a href="#cb2-108" aria-hidden="true" tabindex="-1"></a>**ADAPT-VQE** (Grimsley, Economou, Barnes, Mayhall 2019) builds the ansatz adaptively. Start with Hartree–Fock. At each step, compute the gradients of all candidate excitations and add the one with largest gradient. Stop when the gradient norm falls below a threshold. The result is a problem-specific ansatz that is typically much more compact than UCCSD.</span>
+<span id="cb2-109"><a href="#cb2-109" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-110"><a href="#cb2-110" aria-hidden="true" tabindex="-1"></a><span class="fu">### Hardware-efficient</span></span>
+<span id="cb2-111"><a href="#cb2-111" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-112"><a href="#cb2-112" aria-hidden="true" tabindex="-1"></a>Standard HEA (RZ/RY/RZ rotations + CNOT ring, $L$ layers). Does not know about fermions, electrons, or orbitals. Appeals because it is short and runnable on current devices. Downsides: particle number is not conserved, so the ansatz searches over unphysical states; barren-plateau risk is high; convergence is often to spurious local minima.</span>
+<span id="cb2-113"><a href="#cb2-113" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-114"><a href="#cb2-114" aria-hidden="true" tabindex="-1"></a><span class="fu">## Classical optimiser</span></span>
+<span id="cb2-115"><a href="#cb2-115" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-116"><a href="#cb2-116" aria-hidden="true" tabindex="-1"></a>The classical loop sees a shot-noisy loss $\widehat{\langle H \rangle}(\boldsymbol{\theta})$ and shot-noisy parameter-shift gradients. Three practical choices:</span>
+<span id="cb2-117"><a href="#cb2-117" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-118"><a href="#cb2-118" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**COBYLA:** gradient-free, trust-region-like. Robust to noise; slow near the optimum. Works well in low dimensions ($p \lesssim 20$).</span>
+<span id="cb2-119"><a href="#cb2-119" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**SPSA (Spall 1992):** two function evaluations per step regardless of parameter count. Well-suited to noisy, high-dimensional problems. Widely used in VQE.</span>
+<span id="cb2-120"><a href="#cb2-120" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Adam with parameter-shift:** full gradient at every step, uses momentum. Expensive but can converge faster per iteration in low-noise settings.</span>
+<span id="cb2-121"><a href="#cb2-121" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-122"><a href="#cb2-122" aria-hidden="true" tabindex="-1"></a>For near-term devices, SPSA and COBYLA dominate the production VQE literature. On simulators, Adam is standard.</span>
+<span id="cb2-123"><a href="#cb2-123" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-124"><a href="#cb2-124" aria-hidden="true" tabindex="-1"></a><span class="fu">## H2 at STO-3G: the working example</span></span>
+<span id="cb2-125"><a href="#cb2-125" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-126"><a href="#cb2-126" aria-hidden="true" tabindex="-1"></a>H2 in the STO-3G basis has 4 spin-orbitals. Freezing is not needed; the full Hamiltonian maps to 4 qubits under Jordan–Wigner (reducible to 2 qubits via Z2 symmetries, but we won't do that here).</span>
+<span id="cb2-127"><a href="#cb2-127" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-130"><a href="#cb2-130" aria-hidden="true" tabindex="-1"></a><span class="in">```{python}</span></span>
+<span id="cb2-131"><a href="#cb2-131" aria-hidden="true" tabindex="-1"></a><span class="co"># requires: pennylane&gt;=0.36, pennylane-qchem&gt;=0.36, numpy, matplotlib</span></span>
+<span id="cb2-132"><a href="#cb2-132" aria-hidden="true" tabindex="-1"></a><span class="co"># install: pip install pennylane pennylane-qchem numpy matplotlib</span></span>
+<span id="cb2-133"><a href="#cb2-133" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-134"><a href="#cb2-134" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pennylane <span class="im">as</span> qml</span>
+<span id="cb2-135"><a href="#cb2-135" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> pennylane <span class="im">import</span> numpy <span class="im">as</span> pnp</span>
+<span id="cb2-136"><a href="#cb2-136" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb2-137"><a href="#cb2-137" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-138"><a href="#cb2-138" aria-hidden="true" tabindex="-1"></a><span class="co"># 1. Build the H2 molecule and Hamiltonian at R = 0.742 Å (equilibrium).</span></span>
+<span id="cb2-139"><a href="#cb2-139" aria-hidden="true" tabindex="-1"></a>symbols <span class="op">=</span> [<span class="st">"H"</span>, <span class="st">"H"</span>]</span>
+<span id="cb2-140"><a href="#cb2-140" aria-hidden="true" tabindex="-1"></a>geometry <span class="op">=</span> pnp.array([[<span class="fl">0.0</span>, <span class="fl">0.0</span>, <span class="fl">0.0</span>],</span>
+<span id="cb2-141"><a href="#cb2-141" aria-hidden="true" tabindex="-1"></a>                      [<span class="fl">0.0</span>, <span class="fl">0.0</span>, <span class="fl">1.4</span>]], requires_grad<span class="op">=</span><span class="va">False</span>)  <span class="co"># atomic units</span></span>
+<span id="cb2-142"><a href="#cb2-142" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-143"><a href="#cb2-143" aria-hidden="true" tabindex="-1"></a>H, n_qubits <span class="op">=</span> qml.qchem.molecular_hamiltonian(</span>
+<span id="cb2-144"><a href="#cb2-144" aria-hidden="true" tabindex="-1"></a>    symbols,</span>
+<span id="cb2-145"><a href="#cb2-145" aria-hidden="true" tabindex="-1"></a>    geometry,</span>
+<span id="cb2-146"><a href="#cb2-146" aria-hidden="true" tabindex="-1"></a>    basis<span class="op">=</span><span class="st">"sto-3g"</span>,</span>
+<span id="cb2-147"><a href="#cb2-147" aria-hidden="true" tabindex="-1"></a>    mapping<span class="op">=</span><span class="st">"jordan_wigner"</span>,</span>
+<span id="cb2-148"><a href="#cb2-148" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb2-149"><a href="#cb2-149" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Qubits: </span><span class="sc">{</span>n_qubits<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb2-150"><a href="#cb2-150" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Number of Pauli strings: </span><span class="sc">{</span><span class="bu">len</span>(H.terms()[<span class="dv">0</span>])<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb2-151"><a href="#cb2-151" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-152"><a href="#cb2-152" aria-hidden="true" tabindex="-1"></a><span class="co"># 2. Reference energies.</span></span>
+<span id="cb2-153"><a href="#cb2-153" aria-hidden="true" tabindex="-1"></a>hf_state <span class="op">=</span> qml.qchem.hf_state(electrons<span class="op">=</span><span class="dv">2</span>, orbitals<span class="op">=</span>n_qubits)</span>
+<span id="cb2-154"><a href="#cb2-154" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"HF reference: </span><span class="sc">{</span>hf_state<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb2-155"><a href="#cb2-155" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-156"><a href="#cb2-156" aria-hidden="true" tabindex="-1"></a><span class="co"># 3. UCCSD ansatz.</span></span>
+<span id="cb2-157"><a href="#cb2-157" aria-hidden="true" tabindex="-1"></a>singles, doubles <span class="op">=</span> qml.qchem.excitations(electrons<span class="op">=</span><span class="dv">2</span>, orbitals<span class="op">=</span>n_qubits)</span>
+<span id="cb2-158"><a href="#cb2-158" aria-hidden="true" tabindex="-1"></a>s_wires, d_wires <span class="op">=</span> qml.qchem.excitations_to_wires(singles, doubles)</span>
+<span id="cb2-159"><a href="#cb2-159" aria-hidden="true" tabindex="-1"></a>n_params <span class="op">=</span> <span class="bu">len</span>(singles) <span class="op">+</span> <span class="bu">len</span>(doubles)</span>
+<span id="cb2-160"><a href="#cb2-160" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"UCCSD parameters: </span><span class="sc">{</span>n_params<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb2-161"><a href="#cb2-161" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-162"><a href="#cb2-162" aria-hidden="true" tabindex="-1"></a>dev <span class="op">=</span> qml.device(<span class="st">"default.qubit"</span>, wires<span class="op">=</span>n_qubits)</span>
+<span id="cb2-163"><a href="#cb2-163" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-164"><a href="#cb2-164" aria-hidden="true" tabindex="-1"></a><span class="at">@qml.qnode</span>(dev, diff_method<span class="op">=</span><span class="st">"parameter-shift"</span>)</span>
+<span id="cb2-165"><a href="#cb2-165" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> circuit(params):</span>
+<span id="cb2-166"><a href="#cb2-166" aria-hidden="true" tabindex="-1"></a>    qml.UCCSD(params, wires<span class="op">=</span><span class="bu">range</span>(n_qubits),</span>
+<span id="cb2-167"><a href="#cb2-167" aria-hidden="true" tabindex="-1"></a>              s_wires<span class="op">=</span>s_wires, d_wires<span class="op">=</span>d_wires,</span>
+<span id="cb2-168"><a href="#cb2-168" aria-hidden="true" tabindex="-1"></a>              init_state<span class="op">=</span>hf_state)</span>
+<span id="cb2-169"><a href="#cb2-169" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> qml.expval(H)</span>
+<span id="cb2-170"><a href="#cb2-170" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-171"><a href="#cb2-171" aria-hidden="true" tabindex="-1"></a><span class="co"># 4. Optimise.</span></span>
+<span id="cb2-172"><a href="#cb2-172" aria-hidden="true" tabindex="-1"></a>params <span class="op">=</span> pnp.zeros(n_params, requires_grad<span class="op">=</span><span class="va">True</span>)   <span class="co"># initialise at HF</span></span>
+<span id="cb2-173"><a href="#cb2-173" aria-hidden="true" tabindex="-1"></a>opt <span class="op">=</span> qml.GradientDescentOptimizer(stepsize<span class="op">=</span><span class="fl">0.4</span>)</span>
+<span id="cb2-174"><a href="#cb2-174" aria-hidden="true" tabindex="-1"></a>energies <span class="op">=</span> []</span>
+<span id="cb2-175"><a href="#cb2-175" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> step <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">30</span>):</span>
+<span id="cb2-176"><a href="#cb2-176" aria-hidden="true" tabindex="-1"></a>    params, energy <span class="op">=</span> opt.step_and_cost(circuit, params)</span>
+<span id="cb2-177"><a href="#cb2-177" aria-hidden="true" tabindex="-1"></a>    energies.append(energy)</span>
+<span id="cb2-178"><a href="#cb2-178" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> step <span class="op">%</span> <span class="dv">5</span> <span class="op">==</span> <span class="dv">0</span>:</span>
+<span id="cb2-179"><a href="#cb2-179" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="ss">f"step </span><span class="sc">{</span>step<span class="sc">:3d}</span><span class="ss">  E = </span><span class="sc">{</span>energy<span class="sc">:.6f}</span><span class="ss"> Ha"</span>)</span>
+<span id="cb2-180"><a href="#cb2-180" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-181"><a href="#cb2-181" aria-hidden="true" tabindex="-1"></a>exact_energy <span class="op">=</span> <span class="op">-</span><span class="fl">1.137270</span>  <span class="co"># FCI reference for H2/STO-3G at R=0.742Å</span></span>
+<span id="cb2-182"><a href="#cb2-182" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"</span><span class="ch">\n</span><span class="ss">Final VQE energy: </span><span class="sc">{</span>energies[<span class="op">-</span><span class="dv">1</span>]<span class="sc">:.6f}</span><span class="ss"> Ha"</span>)</span>
+<span id="cb2-183"><a href="#cb2-183" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"FCI reference:    </span><span class="sc">{</span>exact_energy<span class="sc">:.6f}</span><span class="ss"> Ha"</span>)</span>
+<span id="cb2-184"><a href="#cb2-184" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Error:            </span><span class="sc">{</span>(energies[<span class="op">-</span><span class="dv">1</span>] <span class="op">-</span> exact_energy) <span class="op">*</span> <span class="dv">1000</span><span class="sc">:.3f}</span><span class="ss"> mHa"</span>)</span>
+<span id="cb2-185"><a href="#cb2-185" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb2-186"><a href="#cb2-186" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-187"><a href="#cb2-187" aria-hidden="true" tabindex="-1"></a>On the analytic (shot-free) simulator this converges to the FCI (full configuration interaction) energy within tenths of a millihartree in 20–30 iterations. Chemical accuracy ($1.6$ mHa) is reached easily. On a shot-based device with $N = 1000$ shots per Pauli-string evaluation, you would need measurement grouping and 5–10× more iterations before the shot noise is tight enough to resolve chemical accuracy.</span>
+<span id="cb2-188"><a href="#cb2-188" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-189"><a href="#cb2-189" aria-hidden="true" tabindex="-1"></a>To reproduce the full **dissociation curve**, loop over bond distances and re-run the optimisation at each. The "unitary coupled cluster" ansatz handles the dissociation limit where RHF coupled cluster fails — this is the regime where VQE is defensibly interesting, because the classical-method accuracy degrades while UCCSD remains well-defined.</span>
+<span id="cb2-190"><a href="#cb2-190" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-191"><a href="#cb2-191" aria-hidden="true" tabindex="-1"></a><span class="fu">## Scaling, honestly</span></span>
+<span id="cb2-192"><a href="#cb2-192" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-193"><a href="#cb2-193" aria-hidden="true" tabindex="-1"></a>The VQE literature contains many "we ran VQE on molecule X" papers. To evaluate them, ask:</span>
+<span id="cb2-194"><a href="#cb2-194" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-195"><a href="#cb2-195" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**What is the active space?** Many papers reduce the problem to 2–6 active orbitals by hand. The result is a VQE on a small Hamiltonian, not a VQE on the full molecule. The classical-method comparison must be to the same active space.</span>
+<span id="cb2-196"><a href="#cb2-196" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**What is the classical reference?** "FCI" in a small active space is tractable classically — the quantum computer is reproducing a computation a laptop can do in seconds. The claim of interest is beating FCI in an active space large enough that FCI is intractable, which no VQE result has yet achieved.</span>
+<span id="cb2-197"><a href="#cb2-197" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**What is the error-mitigation overhead?** Published results often use zero-noise extrapolation, probabilistic error cancellation, or symmetry-based post-selection, each of which multiplies the shot count by 10–100×. The energy *after* mitigation is what you want to see.</span>
+<span id="cb2-198"><a href="#cb2-198" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**What is the total shot count?** Chemical accuracy on LiH with full UCCSD requires $\sim 10^8$–$10^9$ shots on current optimisers. On real hardware at $\sim$ kHz shot rates, that is days to weeks per bond length.</span>
+<span id="cb2-199"><a href="#cb2-199" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-200"><a href="#cb2-200" aria-hidden="true" tabindex="-1"></a>The frontier as of 2025–2026 is roughly: 20–40 qubits, up to $\sim$ 10 heavy atoms, in restricted active spaces, with substantial error mitigation, matching but not clearly exceeding CCSD(T) or DMRG. Not yet a commercial threat to classical quantum chemistry; a real research programme with real intellectual content.</span>
+<span id="cb2-201"><a href="#cb2-201" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-202"><a href="#cb2-202" aria-hidden="true" tabindex="-1"></a><span class="fu">## Honest caveats</span></span>
+<span id="cb2-203"><a href="#cb2-203" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-204"><a href="#cb2-204" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>VQE on small molecules is a solved demonstration, not a competitive production tool. CCSD(T) and DMRG beat it at the molecule sizes current hardware can handle.</span>
+<span id="cb2-205"><a href="#cb2-205" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>The interesting frontier — strongly correlated electrons in transition-metal complexes, catalyst design, electronic structure of excited states — is beyond current qubit counts and gate fidelities. Advantage claims in this regime are extrapolations.</span>
+<span id="cb2-206"><a href="#cb2-206" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>The barren-plateau problem bites UCCSD less than HEA, but it bites ADAPT-VQE when the ansatz grows large. For deeper circuits, the shot cost of a single gradient component grows rapidly.</span>
+<span id="cb2-207"><a href="#cb2-207" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Error mitigation is essential at current noise levels and consumes orders of magnitude of shots. The honest comparison to classical methods must include that overhead.</span>
+<span id="cb2-208"><a href="#cb2-208" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-209"><a href="#cb2-209" aria-hidden="true" tabindex="-1"></a><span class="fu">## References</span></span>
+<span id="cb2-210"><a href="#cb2-210" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-211"><a href="#cb2-211" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Peruzzo, A., McClean, J., Shadbolt, P., Yung, M.-H., Zhou, X.-Q., Love, P. J., Aspuru-Guzik, A., &amp; O'Brien, J. L.** (2014). "A variational eigenvalue solver on a photonic quantum processor." *Nature Communications*, 5, 4213. arXiv:1304.3061. <span class="co">[</span><span class="ot">canonical</span><span class="co">]</span></span>
+<span id="cb2-212"><a href="#cb2-212" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**McClean, J. R., Romero, J., Babbush, R., &amp; Aspuru-Guzik, A.** (2016). "The theory of variational hybrid quantum-classical algorithms." *New Journal of Physics*, 18, 023023. arXiv:1509.04279. <span class="co">[</span><span class="ot">canonical</span><span class="co">]</span></span>
+<span id="cb2-213"><a href="#cb2-213" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Kandala, A., Mezzacapo, A., Temme, K., Takita, M., Brink, M., Chow, J. M., &amp; Gambetta, J. M.** (2017). "Hardware-efficient variational quantum eigensolver for small molecules and quantum magnets." *Nature*, 549, 242–246. arXiv:1704.05018. <span class="co">[</span><span class="ot">canonical</span><span class="co">]</span></span>
+<span id="cb2-214"><a href="#cb2-214" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Wecker, D., Hastings, M. B., &amp; Troyer, M.** (2015). "Progress towards practical quantum variational algorithms." *Physical Review A*, 92, 042303. arXiv:1507.08969. <span class="co">[</span><span class="ot">canonical</span><span class="co">]</span> Shot-allocation analysis.</span>
+<span id="cb2-215"><a href="#cb2-215" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Grimsley, H. R., Economou, S. E., Barnes, E., &amp; Mayhall, N. J.** (2019). "An adaptive variational algorithm for exact molecular simulations on a quantum computer." *Nature Communications*, 10, 3007. arXiv:1812.11173. <span class="co">[</span><span class="ot">canonical</span><span class="co">]</span> ADAPT-VQE.</span>
+<span id="cb2-216"><a href="#cb2-216" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Lee, J., Huggins, W. J., Head-Gordon, M., &amp; Whaley, K. B.** (2019). "Generalized unitary coupled cluster wave functions for quantum computation." *Journal of Chemical Theory and Computation*, 15, 311–324. arXiv:1810.02327. <span class="co">[</span><span class="ot">canonical</span><span class="co">]</span> k-UpCCGSD.</span>
+<span id="cb2-217"><a href="#cb2-217" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Verteletskyi, V., Yen, T.-C., &amp; Izmaylov, A. F.** (2020). "Measurement optimization in the variational quantum eigensolver using a minimum clique cover." *Journal of Chemical Physics*, 152, 124114. arXiv:1907.03358. <span class="co">[</span><span class="ot">canonical</span><span class="co">]</span></span>
+<span id="cb2-218"><a href="#cb2-218" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Bravyi, S. B. &amp; Kitaev, A. Y.** (2002). "Fermionic quantum computation." *Annals of Physics*, 298, 210–226. arXiv:quant-ph/0003137. <span class="co">[</span><span class="ot">canonical</span><span class="co">]</span> Bravyi-Kitaev mapping.</span>
+<span id="cb2-219"><a href="#cb2-219" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Google Quantum AI** (Arute, F. et al., 2020). "Hartree-Fock on a superconducting qubit quantum computer." *Science*, 369, 1084–1089. arXiv:2004.04174. <span class="co">[</span><span class="ot">canonical</span><span class="co">]</span> 12-qubit H6, H8, H10, H12 experiments.</span>
+<span id="cb2-220"><a href="#cb2-220" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Cao, Y. et al.** (2019). "Quantum chemistry in the age of quantum computing." *Chemical Reviews*, 119, 10856–10915. arXiv:1812.09976. <span class="co">[</span><span class="ot">canonical</span><span class="co">]</span> Review article.</span>
+<span id="cb2-221"><a href="#cb2-221" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-222"><a href="#cb2-222" aria-hidden="true" tabindex="-1"></a><span class="fu">## Next</span></span>
+<span id="cb2-223"><a href="#cb2-223" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-224"><a href="#cb2-224" aria-hidden="true" tabindex="-1"></a>→ <span class="co">[</span><span class="ot">Lecture 5 · Quantum Approximate Optimization Algorithm (QAOA)</span><span class="co">](05-qaoa.qmd)</span> — the sibling algorithm for combinatorial optimisation. Max-Cut as the canonical test problem, the original Farhi–Goldstone–Gutmann result, and the gap to Goemans–Williamson classical SDP.</span>
+</code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->
 <footer class="footer">
@@ -1172,7 +1657,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>   
     <div class="nav-footer-center">
       &nbsp;
-    <div class="toc-actions"><ul><li><a href="https://github.com/AIRINA-Labs/quantum-ml/edit/main/lectures/04-vqe.qmd" class="toc-action"><i class="bi bi-github"></i>Edit this page</a></li><li><a href="https://github.com/AIRINA-Labs/quantum-ml/issues/new" class="toc-action"><i class="bi empty"></i>Report an issue</a></li></ul></div></div>
+    <div class="toc-actions d-sm-block d-md-none"><ul><li><a href="https://github.com/AIRINA-Labs/quantum-ml/edit/main/lectures/04-vqe.qmd" class="toc-action"><i class="bi bi-github"></i>Edit this page</a></li><li><a href="https://github.com/AIRINA-Labs/quantum-ml/issues/new" class="toc-action"><i class="bi empty"></i>Report an issue</a></li></ul></div></div>
     <div class="nav-footer-right">
       <ul class="footer-items list-unstyled">
     <li class="nav-item">

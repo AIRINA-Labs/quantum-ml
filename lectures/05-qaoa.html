@@ -7,7 +7,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 <meta name="author" content="AIRINA Labs">
-<meta name="dcterms.date" content="2026-12-10">
+<meta name="dcterms.date" content="2026-12-11">
+<meta name="description" content="QAOA on Max-Cut: cost Hamiltonian, mixer Hamiltonian, depth-p ansatz, the Farhi-Goldstone-Gutmann 2014 approximation ratio for 3-regular graphs, the gap to Goemans-Williamson’s classical SDP, and the honest state of the QAOA-vs-classical comparison.">
 
 <title>5 · Quantum Approximate Optimization Algorithm (QAOA) – Quantum Machine Learning — AIRINA Labs</title>
 <style>
@@ -87,9 +88,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
 <script src="../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-78089faa40d358c8e51550ff2f24e814.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="../site_libs/bootstrap/bootstrap-dark-a8b0219742e85bcefcb71ef9e5640123.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
-<link href="../site_libs/bootstrap/bootstrap-78089faa40d358c8e51550ff2f24e814.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-c36e5510a9883e0173856dce3fa20177.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-dark-8257bcfefb53ce571a305e9cff3adb0f.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../site_libs/bootstrap/bootstrap-c36e5510a9883e0173856dce3fa20177.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -562,8 +563,29 @@ window.Quarto = {
 </nav>
 <div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
 <!-- margin-sidebar -->
-    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar zindex-bottom">
-        
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul>
+  <li><a href="#what-youll-get-from-this-lecture" id="toc-what-youll-get-from-this-lecture" class="nav-link active" data-scroll-target="#what-youll-get-from-this-lecture">What you’ll get from this lecture</a></li>
+  <li><a href="#the-problem-max-cut-as-a-benchmark" id="toc-the-problem-max-cut-as-a-benchmark" class="nav-link" data-scroll-target="#the-problem-max-cut-as-a-benchmark">The problem: Max-Cut as a benchmark</a></li>
+  <li><a href="#the-qaoa-ansatz" id="toc-the-qaoa-ansatz" class="nav-link" data-scroll-target="#the-qaoa-ansatz">The QAOA ansatz</a>
+  <ul class="collapse">
+  <li><a href="#encoding-the-cost-function" id="toc-encoding-the-cost-function" class="nav-link" data-scroll-target="#encoding-the-cost-function">Encoding the cost function</a></li>
+  <li><a href="#the-mixer" id="toc-the-mixer" class="nav-link" data-scroll-target="#the-mixer">The mixer</a></li>
+  <li><a href="#depth-p-ansatz" id="toc-depth-p-ansatz" class="nav-link" data-scroll-target="#depth-p-ansatz">Depth-<span class="math inline">p</span> ansatz</a></li>
+  </ul></li>
+  <li><a href="#the-farhigoldstonegutmann-2014-result" id="toc-the-farhigoldstonegutmann-2014-result" class="nav-link" data-scroll-target="#the-farhigoldstonegutmann-2014-result">The Farhi–Goldstone–Gutmann (2014) result</a></li>
+  <li><a href="#the-gap-to-classical" id="toc-the-gap-to-classical" class="nav-link" data-scroll-target="#the-gap-to-classical">The gap to classical</a></li>
+  <li><a href="#a-working-qaoa-example" id="toc-a-working-qaoa-example" class="nav-link" data-scroll-target="#a-working-qaoa-example">A working QAOA example</a></li>
+  <li><a href="#parameter-concentration" id="toc-parameter-concentration" class="nav-link" data-scroll-target="#parameter-concentration">Parameter concentration</a></li>
+  <li><a href="#beyond-max-cut" id="toc-beyond-max-cut" class="nav-link" data-scroll-target="#beyond-max-cut">Beyond Max-Cut</a></li>
+  <li><a href="#honest-caveats" id="toc-honest-caveats" class="nav-link" data-scroll-target="#honest-caveats">Honest caveats</a></li>
+  <li><a href="#references" id="toc-references" class="nav-link" data-scroll-target="#references">References</a></li>
+  <li><a href="#next" id="toc-next" class="nav-link" data-scroll-target="#next">Next</a></li>
+  </ul>
+<div class="toc-actions"><ul><li><a href="https://github.com/AIRINA-Labs/quantum-ml/edit/main/lectures/05-qaoa.qmd" class="toc-action"><i class="bi bi-github"></i>Edit this page</a></li><li><a href="https://github.com/AIRINA-Labs/quantum-ml/issues/new" class="toc-action"><i class="bi empty"></i>Report an issue</a></li></ul></div></nav>
     </div>
 <!-- main -->
 <main class="content" id="quarto-document-content" tabindex="-1">
@@ -571,10 +593,15 @@ window.Quarto = {
 
 <header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="Breadcrumbs"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../lectures/01-why-qml.html">Lectures</a></li><li class="breadcrumb-item"><a href="../lectures/05-qaoa.html">5 · Quantum Approximate Optimization Algorithm (QAOA)</a></li></ol></nav>
 <div class="quarto-title">
-<div class="quarto-title-block"><div><h1 class="title">5 · Quantum Approximate Optimization Algorithm (QAOA)</h1><button type="button" class="btn code-tools-button" id="quarto-code-tools-source"><i class="bi"></i> Code</button></div></div>
+<div class="quarto-title-block"><div><h1 class="title">5 · Quantum Approximate Optimization Algorithm (QAOA)</h1><button type="button" class="btn code-tools-button dropdown-toggle" id="quarto-code-tools-menu" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi"></i> Code</button><ul class="dropdown-menu dropdown-menu-end" aria-labelelledby="quarto-code-tools-menu"><li><a id="quarto-show-all-code" class="dropdown-item" href="javascript:void(0)" role="button">Show All Code</a></li><li><a id="quarto-hide-all-code" class="dropdown-item" href="javascript:void(0)" role="button">Hide All Code</a></li><li><hr class="dropdown-divider"></li><li><a id="quarto-view-source" class="dropdown-item" href="javascript:void(0)" role="button">View Source</a></li></ul></div></div>
 <p class="subtitle lead">A quantum heuristic for combinatorial optimisation, with real benchmarks</p>
 </div>
 
+<div>
+  <div class="description">
+    QAOA on Max-Cut: cost Hamiltonian, mixer Hamiltonian, depth-p ansatz, the Farhi-Goldstone-Gutmann 2014 approximation ratio for 3-regular graphs, the gap to Goemans-Williamson’s classical SDP, and the honest state of the QAOA-vs-classical comparison.
+  </div>
+</div>
 
 
 <div class="quarto-title-meta">
@@ -589,7 +616,7 @@ window.Quarto = {
     <div>
     <div class="quarto-title-meta-heading">Published</div>
     <div class="quarto-title-meta-contents">
-      <p class="date">December 10, 2026</p>
+      <p class="date">December 11, 2026</p>
     </div>
   </div>
   
@@ -601,12 +628,255 @@ window.Quarto = {
 </header>
 
 
-<p><em>To be written: Farhi–Goldstone–Gutmann 2014 formulation · cost Hamiltonian and mixer Hamiltonian · depth <span class="math inline">p</span> and approximation ratio · performance on MaxCut and TSP · honest benchmarks vs CPLEX / Gurobi / simulated annealing · when and how QAOA fails to beat classical heuristics.</em></p>
-<p>→ <a href="../lectures/06-barren-plateaus.html">Lecture 6 · Barren plateaus</a></p>
+<section id="what-youll-get-from-this-lecture" class="level2">
+<h2 class="anchored" data-anchor-id="what-youll-get-from-this-lecture">What you’ll get from this lecture</h2>
+<p>By the end of this page you’ll be able to:</p>
+<ul>
+<li>Encode a Max-Cut instance as a cost Hamiltonian <span class="math inline">H_C</span> on <span class="math inline">n</span> qubits, write down the <span class="math inline">p</span>-layer QAOA ansatz, and derive its two kinds of parameters (<span class="math inline">\boldsymbol{\gamma}</span> for the cost evolution, <span class="math inline">\boldsymbol{\beta}</span> for the mixer).</li>
+<li>State the Farhi–Goldstone–Gutmann (2014) result: QAOA at <span class="math inline">p = 1</span> achieves an approximation ratio of <span class="math inline">\approx 0.6924</span> on bounded-degree-3 Max-Cut, and understand why the proof is a local-neighbourhood argument.</li>
+<li>Compare that to Goemans–Williamson’s classical SDP bound of 0.878 and explain why the gap is the open question of whether QAOA at growing <span class="math inline">p</span> eventually competes.</li>
+<li>Implement QAOA on a small Max-Cut instance in PennyLane, read the parameter concentration empirically, and interpret a histogram of sampled bitstrings as approximate solutions.</li>
+</ul>
+</section>
+<section id="the-problem-max-cut-as-a-benchmark" class="level2">
+<h2 class="anchored" data-anchor-id="the-problem-max-cut-as-a-benchmark">The problem: Max-Cut as a benchmark</h2>
+<p>Max-Cut is the simplest nontrivial combinatorial optimisation problem that captures what QAOA is for. Given an undirected graph <span class="math inline">G = (V, E)</span>, partition the vertices into two sets <span class="math inline">S, \bar S</span> maximising the number of edges crossing the cut: <span class="math display">
+\mathrm{MaxCut}(G) = \max_{S \subseteq V} \big\lvert \{ (u, v) \in E : u \in S, v \notin S\} \big\rvert.
+</span></p>
+<p>Max-Cut is NP-hard, APX-hard, and famously hard to approximate: the best known classical approximation ratio is <span class="math inline">\alpha_{\text{GW}} \approx 0.878</span> (Goemans &amp; Williamson 1995), and no polynomial-time algorithm can do better under the Unique Games Conjecture (Khot, Kindler, Mossel, O’Donnell 2007). For bounded-degree instances, specialised classical algorithms achieve higher ratios — Halperin, Livnat, Zwick (2004) give <span class="math inline">\approx 0.9326</span> on 3-regular graphs — but these are highly engineered.</p>
+<p>QAOA was introduced on Max-Cut (Farhi, Goldstone, Gutmann 2014, arXiv:1411.4028) as the clearest-stated quantum attempt to compete.</p>
+</section>
+<section id="the-qaoa-ansatz" class="level2">
+<h2 class="anchored" data-anchor-id="the-qaoa-ansatz">The QAOA ansatz</h2>
+<section id="encoding-the-cost-function" class="level3">
+<h3 class="anchored" data-anchor-id="encoding-the-cost-function">Encoding the cost function</h3>
+<p>Represent each vertex <span class="math inline">v</span> by a qubit. A cut <span class="math inline">S</span> corresponds to the computational-basis state <span class="math inline">\lvert z \rangle</span> with <span class="math inline">z_v = 0</span> if <span class="math inline">v \in S</span> and <span class="math inline">z_v = 1</span> otherwise. The number of edges across the cut is <span class="math display">
+C(z) = \sum_{(u, v) \in E} \tfrac{1}{2} (1 - (-1)^{z_u + z_v}) = \sum_{(u, v) \in E} \tfrac{1}{2} (1 - z_u \oplus z_v).
+</span> In qubit form, using <span class="math inline">Z_v \lvert z_v \rangle = (-1)^{z_v} \lvert z_v \rangle</span>, <span class="math display">
+H_C = \sum_{(u, v) \in E} \tfrac{1}{2}(I - Z_u Z_v).
+</span> By construction, <span class="math inline">H_C \lvert z \rangle = C(z) \lvert z \rangle</span>. So the ground state of <span class="math inline">-H_C</span> (equivalently the maximum-eigenvalue state of <span class="math inline">H_C</span>) is a bitstring encoding an optimal cut. Minimising <span class="math inline">-\langle H_C \rangle</span> over some parameterised state family is a variational proxy for solving Max-Cut.</p>
+</section>
+<section id="the-mixer" class="level3">
+<h3 class="anchored" data-anchor-id="the-mixer">The mixer</h3>
+<p>QAOA layers alternate two unitaries. The <strong>cost-driving</strong> unitary <span class="math display">
+U_C(\gamma) = e^{-i \gamma H_C} = \prod_{(u,v) \in E} e^{-i \gamma \cdot \tfrac{1}{2}(I - Z_u Z_v)}
+</span> applies a phase to each computational-basis state proportional to its cut value. The <strong>mixing</strong> unitary <span class="math display">
+U_M(\beta) = e^{-i \beta H_M}, \qquad H_M = \sum_{v \in V} X_v
+</span> moves probability amplitude between bitstrings. Without <span class="math inline">U_M</span>, the state would remain diagonal in the computational basis and no amplification toward good cuts could happen.</p>
+</section>
+<section id="depth-p-ansatz" class="level3">
+<h3 class="anchored" data-anchor-id="depth-p-ansatz">Depth-<span class="math inline">p</span> ansatz</h3>
+<p>Starting from the uniform superposition <span class="math inline">\lvert + \rangle^{\otimes n} = H^{\otimes n} \lvert 0 \rangle^{\otimes n}</span>, <span class="math display">
+\lvert \psi_p(\boldsymbol{\gamma}, \boldsymbol{\beta}) \rangle = U_M(\beta_p) U_C(\gamma_p) \cdots U_M(\beta_1) U_C(\gamma_1) \lvert + \rangle^{\otimes n}.
+</span> This has <span class="math inline">2p</span> parameters. The variational objective is <span class="math display">
+F_p(\boldsymbol{\gamma}, \boldsymbol{\beta}) = \langle \psi_p(\boldsymbol{\gamma}, \boldsymbol{\beta}) \rvert H_C \lvert \psi_p(\boldsymbol{\gamma}, \boldsymbol{\beta}) \rangle.
+</span> Maximise <span class="math inline">F_p</span> over <span class="math inline">(\boldsymbol{\gamma}, \boldsymbol{\beta})</span>, then sample the final state to read out candidate cuts. The ratio <span class="math inline">F_p^\star / \mathrm{MaxCut}(G)</span> is the <strong>approximation ratio</strong> achieved by QAOA at depth <span class="math inline">p</span>.</p>
+</section>
+</section>
+<section id="the-farhigoldstonegutmann-2014-result" class="level2">
+<h2 class="anchored" data-anchor-id="the-farhigoldstonegutmann-2014-result">The Farhi–Goldstone–Gutmann (2014) result</h2>
+<p><strong>Claim.</strong> For any 3-regular graph <span class="math inline">G</span>, QAOA at <span class="math inline">p = 1</span> achieves <span class="math inline">F_1^\star \ge 0.6924 \cdot \lvert E(G) \rvert</span>.</p>
+<p><strong>Why this is an interesting result.</strong> Two features:</p>
+<ul>
+<li>It is <strong>provable</strong>, not empirical. The authors compute <span class="math inline">F_1(\boldsymbol{\gamma}, \boldsymbol{\beta})</span> in closed form on any 3-regular graph and optimise analytically.</li>
+<li>It is <strong>worst-case over graphs</strong>. The bound does not depend on <span class="math inline">G</span> beyond “3-regular”; it holds for the worst 3-regular graph.</li>
+</ul>
+<p><strong>Proof sketch.</strong> The key observation: at <span class="math inline">p = 1</span>, <span class="math inline">\langle H_C \rangle</span> decomposes as a sum of edge contributions, and each edge’s contribution depends only on its <em>local neighbourhood</em> out to radius 1. In a 3-regular graph each edge has a limited set of local neighbourhoods; the authors enumerate the cases, write the expectation value in closed form, and maximise over <span class="math inline">(\gamma, \beta)</span> analytically. The result, <span class="math inline">\approx 0.6924</span>, is the minimum over neighbourhood types of the per-edge contribution.</p>
+<p>The locality argument generalises: at depth <span class="math inline">p</span>, QAOA sees the <span class="math inline">p</span>-neighbourhood of each edge. For a graph where local structure is uniform (regular graphs with large girth, random regular graphs), the per-edge contribution is determined by the local tree. For graphs with heterogeneous local structure the analysis gets harder.</p>
+</section>
+<section id="the-gap-to-classical" class="level2">
+<h2 class="anchored" data-anchor-id="the-gap-to-classical">The gap to classical</h2>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Method</th>
+<th>Approximation ratio on Max-Cut</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Random cut (trivial baseline)</td>
+<td><span class="math inline">0.5</span></td>
+</tr>
+<tr class="even">
+<td>Goemans–Williamson SDP (classical)</td>
+<td><span class="math inline">\approx 0.878</span></td>
+</tr>
+<tr class="odd">
+<td>Halperin–Livnat–Zwick (3-regular, classical)</td>
+<td><span class="math inline">\approx 0.9326</span></td>
+</tr>
+<tr class="even">
+<td>QAOA, <span class="math inline">p = 1</span> (worst 3-regular)</td>
+<td><span class="math inline">\approx 0.6924</span></td>
+</tr>
+<tr class="odd">
+<td>QAOA, <span class="math inline">p = 2</span> (worst 3-regular, Wurtz &amp; Love 2021)</td>
+<td><span class="math inline">\approx 0.7559</span></td>
+</tr>
+<tr class="even">
+<td>QAOA, <span class="math inline">p = 11</span> (worst 3-regular, Wurtz &amp; Love 2021)</td>
+<td><span class="math inline">\approx 0.8678</span></td>
+</tr>
+</tbody>
+</table>
+<p>QAOA’s approximation ratio increases with <span class="math inline">p</span>, but slowly. Wurtz and Love (2021, <em>PRA</em>) computed worst-case ratios up to <span class="math inline">p = 11</span> on 3-regular Max-Cut analytically. Reaching the Goemans–Williamson bound of 0.878 requires <span class="math inline">p \approx 11</span> already on the best-case (they don’t give an exact crossing on worst-case 3-regular). To <strong>exceed</strong> Goemans–Williamson, worst-case over bounded-degree graphs, no analytic result is known and no numerical experiment has unambiguously demonstrated it.</p>
+<p>The key open question: <strong>does there exist a constant <span class="math inline">p</span> at which QAOA worst-case beats classical worst-case?</strong> The answer as of 2026 is unknown. Two further hard facts:</p>
+<ul>
+<li>Bravyi, Kliesch, Koenig, Tang (2020, <em>PRL</em>) showed that QAOA at any constant <span class="math inline">p</span> is “classically simulable in the obstruction sense” — their locality argument identifies graph families on which constant-depth QAOA cannot exceed a specific threshold. For some bounded-degree problems the threshold is below the Goemans–Williamson classical bound. This is a <strong>no-go</strong> for constant-depth QAOA beating classical SDP on certain graph families.</li>
+<li>Farhi, Gamarnik, Gutmann (2020, arXiv:2004.09002) extended the Bravyi-Kliesch-Koenig-Tang obstruction: on random sparse graphs, QAOA at depth sub-logarithmic in <span class="math inline">n</span> cannot beat the overlap-gap-property threshold achievable by classical message-passing algorithms.</li>
+</ul>
+<p>So the honest current picture: QAOA at small constant <span class="math inline">p</span> is provably inferior to classical SDP on worst-case bounded-degree Max-Cut. QAOA at large <span class="math inline">p</span> might eventually beat classical — but that is extrapolation, not fact, and the required depth grows with the problem size in a way that erodes any practical quantum speedup.</p>
+</section>
+<section id="a-working-qaoa-example" class="level2">
+<h2 class="anchored" data-anchor-id="a-working-qaoa-example">A working QAOA example</h2>
+<div id="a364c2f0" class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co"># requires: pennylane&gt;=0.36, numpy, networkx, matplotlib</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="co"># install: pip install pennylane numpy networkx matplotlib</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pennylane <span class="im">as</span> qml</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> pennylane <span class="im">import</span> numpy <span class="im">as</span> pnp</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> networkx <span class="im">as</span> nx</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="co"># 1. A small Max-Cut instance: 3-regular graph on 6 vertices.</span></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>G <span class="op">=</span> nx.random_regular_graph(d<span class="op">=</span><span class="dv">3</span>, n<span class="op">=</span><span class="dv">6</span>, seed<span class="op">=</span><span class="dv">0</span>)</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>edges <span class="op">=</span> <span class="bu">list</span>(G.edges())</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>n <span class="op">=</span> G.number_of_nodes()</span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Graph: </span><span class="sc">{</span>n<span class="sc">}</span><span class="ss"> vertices, </span><span class="sc">{</span><span class="bu">len</span>(edges)<span class="sc">}</span><span class="ss"> edges"</span>)</span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a><span class="co"># 2. Cost and mixer Hamiltonians.</span></span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>H_C <span class="op">=</span> qml.Hamiltonian(</span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>    coeffs<span class="op">=</span>[<span class="fl">0.5</span>] <span class="op">*</span> <span class="bu">len</span>(edges),</span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>    observables<span class="op">=</span>[qml.Identity(<span class="dv">0</span>) <span class="op">-</span> qml.PauliZ(u) <span class="op">@</span> qml.PauliZ(v) <span class="cf">for</span> u, v <span class="kw">in</span> edges],</span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a><span class="co"># Note: pennylane has qml.qaoa.maxcut as a one-liner; we unroll it for clarity.</span></span>
+<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> cost_layer(gamma):</span>
+<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> (u, v) <span class="kw">in</span> edges:</span>
+<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a>        qml.CNOT(wires<span class="op">=</span>[u, v])</span>
+<span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a>        qml.RZ(<span class="dv">2</span> <span class="op">*</span> gamma <span class="op">*</span> <span class="fl">0.5</span>, wires<span class="op">=</span>v)</span>
+<span id="cb1-26"><a href="#cb1-26" aria-hidden="true" tabindex="-1"></a>        qml.CNOT(wires<span class="op">=</span>[u, v])</span>
+<span id="cb1-27"><a href="#cb1-27" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-28"><a href="#cb1-28" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> mixer_layer(beta):</span>
+<span id="cb1-29"><a href="#cb1-29" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> v <span class="kw">in</span> <span class="bu">range</span>(n):</span>
+<span id="cb1-30"><a href="#cb1-30" aria-hidden="true" tabindex="-1"></a>        qml.RX(<span class="dv">2</span> <span class="op">*</span> beta, wires<span class="op">=</span>v)</span>
+<span id="cb1-31"><a href="#cb1-31" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-32"><a href="#cb1-32" aria-hidden="true" tabindex="-1"></a><span class="co"># 3. The QAOA circuit at depth p.</span></span>
+<span id="cb1-33"><a href="#cb1-33" aria-hidden="true" tabindex="-1"></a>p <span class="op">=</span> <span class="dv">3</span></span>
+<span id="cb1-34"><a href="#cb1-34" aria-hidden="true" tabindex="-1"></a>dev <span class="op">=</span> qml.device(<span class="st">"default.qubit"</span>, wires<span class="op">=</span>n)</span>
+<span id="cb1-35"><a href="#cb1-35" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-36"><a href="#cb1-36" aria-hidden="true" tabindex="-1"></a><span class="at">@qml.qnode</span>(dev)</span>
+<span id="cb1-37"><a href="#cb1-37" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> qaoa_circuit(params):</span>
+<span id="cb1-38"><a href="#cb1-38" aria-hidden="true" tabindex="-1"></a>    gammas <span class="op">=</span> params[:p]</span>
+<span id="cb1-39"><a href="#cb1-39" aria-hidden="true" tabindex="-1"></a>    betas <span class="op">=</span> params[p:]</span>
+<span id="cb1-40"><a href="#cb1-40" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> v <span class="kw">in</span> <span class="bu">range</span>(n):</span>
+<span id="cb1-41"><a href="#cb1-41" aria-hidden="true" tabindex="-1"></a>        qml.Hadamard(wires<span class="op">=</span>v)                <span class="co"># |+&gt;^n</span></span>
+<span id="cb1-42"><a href="#cb1-42" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> layer <span class="kw">in</span> <span class="bu">range</span>(p):</span>
+<span id="cb1-43"><a href="#cb1-43" aria-hidden="true" tabindex="-1"></a>        cost_layer(gammas[layer])</span>
+<span id="cb1-44"><a href="#cb1-44" aria-hidden="true" tabindex="-1"></a>        mixer_layer(betas[layer])</span>
+<span id="cb1-45"><a href="#cb1-45" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> qml.expval(H_C)</span>
+<span id="cb1-46"><a href="#cb1-46" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-47"><a href="#cb1-47" aria-hidden="true" tabindex="-1"></a><span class="co"># 4. Compute true Max-Cut by brute force for comparison.</span></span>
+<span id="cb1-48"><a href="#cb1-48" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> cut_value(bitstring, edges):</span>
+<span id="cb1-49"><a href="#cb1-49" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="bu">sum</span>(<span class="dv">1</span> <span class="cf">for</span> (u, v) <span class="kw">in</span> edges <span class="cf">if</span> bitstring[u] <span class="op">!=</span> bitstring[v])</span>
+<span id="cb1-50"><a href="#cb1-50" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-51"><a href="#cb1-51" aria-hidden="true" tabindex="-1"></a>best_cut <span class="op">=</span> <span class="bu">max</span>(cut_value([(x <span class="op">&gt;&gt;</span> i) <span class="op">&amp;</span> <span class="dv">1</span> <span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(n)], edges)</span>
+<span id="cb1-52"><a href="#cb1-52" aria-hidden="true" tabindex="-1"></a>               <span class="cf">for</span> x <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">2</span> <span class="op">**</span> n))</span>
+<span id="cb1-53"><a href="#cb1-53" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"True Max-Cut value: </span><span class="sc">{</span>best_cut<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb1-54"><a href="#cb1-54" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-55"><a href="#cb1-55" aria-hidden="true" tabindex="-1"></a><span class="co"># 5. Optimise.</span></span>
+<span id="cb1-56"><a href="#cb1-56" aria-hidden="true" tabindex="-1"></a>rng <span class="op">=</span> np.random.default_rng(<span class="dv">1</span>)</span>
+<span id="cb1-57"><a href="#cb1-57" aria-hidden="true" tabindex="-1"></a>params <span class="op">=</span> pnp.array(rng.uniform(<span class="dv">0</span>, np.pi, <span class="dv">2</span> <span class="op">*</span> p), requires_grad<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb1-58"><a href="#cb1-58" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-59"><a href="#cb1-59" aria-hidden="true" tabindex="-1"></a>opt <span class="op">=</span> qml.AdamOptimizer(stepsize<span class="op">=</span><span class="fl">0.1</span>)</span>
+<span id="cb1-60"><a href="#cb1-60" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> step <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">100</span>):</span>
+<span id="cb1-61"><a href="#cb1-61" aria-hidden="true" tabindex="-1"></a>    params, F <span class="op">=</span> opt.step_and_cost(qaoa_circuit, params)</span>
+<span id="cb1-62"><a href="#cb1-62" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> step <span class="op">%</span> <span class="dv">20</span> <span class="op">==</span> <span class="dv">0</span>:</span>
+<span id="cb1-63"><a href="#cb1-63" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="ss">f"step </span><span class="sc">{</span>step<span class="sc">:3d}</span><span class="ss">  &lt;H_C&gt; = </span><span class="sc">{</span>F<span class="sc">:.4f}</span><span class="ss">  "</span></span>
+<span id="cb1-64"><a href="#cb1-64" aria-hidden="true" tabindex="-1"></a>              <span class="ss">f"ratio = </span><span class="sc">{</span>F <span class="op">/</span> best_cut<span class="sc">:.3f}</span><span class="ss">"</span>)</span>
+<span id="cb1-65"><a href="#cb1-65" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-66"><a href="#cb1-66" aria-hidden="true" tabindex="-1"></a>final_ratio <span class="op">=</span> qaoa_circuit(params) <span class="op">/</span> best_cut</span>
+<span id="cb1-67"><a href="#cb1-67" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"</span><span class="ch">\n</span><span class="ss">Final approximation ratio: </span><span class="sc">{</span>final_ratio<span class="sc">:.3f}</span><span class="ss">"</span>)</span>
+<span id="cb1-68"><a href="#cb1-68" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-69"><a href="#cb1-69" aria-hidden="true" tabindex="-1"></a><span class="co"># 6. Sample the final distribution.</span></span>
+<span id="cb1-70"><a href="#cb1-70" aria-hidden="true" tabindex="-1"></a><span class="at">@qml.qnode</span>(qml.device(<span class="st">"default.qubit"</span>, wires<span class="op">=</span>n, shots<span class="op">=</span><span class="dv">2000</span>))</span>
+<span id="cb1-71"><a href="#cb1-71" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> sample_qaoa(params):</span>
+<span id="cb1-72"><a href="#cb1-72" aria-hidden="true" tabindex="-1"></a>    gammas <span class="op">=</span> params[:p]</span>
+<span id="cb1-73"><a href="#cb1-73" aria-hidden="true" tabindex="-1"></a>    betas <span class="op">=</span> params[p:]</span>
+<span id="cb1-74"><a href="#cb1-74" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> v <span class="kw">in</span> <span class="bu">range</span>(n):</span>
+<span id="cb1-75"><a href="#cb1-75" aria-hidden="true" tabindex="-1"></a>        qml.Hadamard(wires<span class="op">=</span>v)</span>
+<span id="cb1-76"><a href="#cb1-76" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> layer <span class="kw">in</span> <span class="bu">range</span>(p):</span>
+<span id="cb1-77"><a href="#cb1-77" aria-hidden="true" tabindex="-1"></a>        cost_layer(gammas[layer])</span>
+<span id="cb1-78"><a href="#cb1-78" aria-hidden="true" tabindex="-1"></a>        mixer_layer(betas[layer])</span>
+<span id="cb1-79"><a href="#cb1-79" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> qml.sample(wires<span class="op">=</span><span class="bu">range</span>(n))</span>
+<span id="cb1-80"><a href="#cb1-80" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-81"><a href="#cb1-81" aria-hidden="true" tabindex="-1"></a>samples <span class="op">=</span> sample_qaoa(params)</span>
+<span id="cb1-82"><a href="#cb1-82" aria-hidden="true" tabindex="-1"></a>sampled_cuts <span class="op">=</span> [cut_value(<span class="bu">list</span>(s), edges) <span class="cf">for</span> s <span class="kw">in</span> samples]</span>
+<span id="cb1-83"><a href="#cb1-83" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Best cut found in 2000 samples: </span><span class="sc">{</span><span class="bu">max</span>(sampled_cuts)<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb1-84"><a href="#cb1-84" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Fraction of samples hitting Max-Cut: "</span></span>
+<span id="cb1-85"><a href="#cb1-85" aria-hidden="true" tabindex="-1"></a>      <span class="ss">f"</span><span class="sc">{</span><span class="bu">sum</span>(<span class="dv">1</span> <span class="cf">for</span> c <span class="kw">in</span> sampled_cuts <span class="cf">if</span> c <span class="op">==</span> best_cut) <span class="op">/</span> <span class="bu">len</span>(sampled_cuts)<span class="sc">:.2f}</span><span class="ss">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+</div>
+<p>On a 6-vertex 3-regular graph, QAOA at <span class="math inline">p = 3</span> typically reaches approximation ratio 0.9+ and samples the true Max-Cut in a substantial fraction of shots. This is a <em>tiny</em> problem; brute force beats QAOA trivially on anything up to <span class="math inline">n \sim 25</span>. The pedagogical value is the mechanics.</p>
+</section>
+<section id="parameter-concentration" class="level2">
+<h2 class="anchored" data-anchor-id="parameter-concentration">Parameter concentration</h2>
+<p>An empirical observation (Brandão, Broughton, Farhi, Gutmann, Neven 2018): the optimal <span class="math inline">(\boldsymbol{\gamma}^\star, \boldsymbol{\beta}^\star)</span> tend to be similar across <em>different</em> graphs of the same local structure. This means:</p>
+<ul>
+<li>Train the QAOA parameters on one 3-regular graph.</li>
+<li>Transfer them to another 3-regular graph without retraining.</li>
+<li>Get an approximation ratio close to the trained one.</li>
+</ul>
+<p>This “parameter concentration” is a genuine positive for near-term QAOA: it suggests that the exponential cost of training (classical optimisation over a noisy loss landscape) might be avoidable by training on a classical simulator for small instances and transferring to larger hardware instances. Akshay, Philathong, Morales, Biamonte (2020) and Zhou et al.&nbsp;(2020) explore this systematically.</p>
+<p>The caveat: parameter concentration is a property of specific graph families (regular graphs with nice local structure). On irregular or weighted graphs it fails.</p>
+</section>
+<section id="beyond-max-cut" class="level2">
+<h2 class="anchored" data-anchor-id="beyond-max-cut">Beyond Max-Cut</h2>
+<p>QAOA is defined for any cost function encoded as a Pauli-<span class="math inline">Z</span>-only diagonal Hamiltonian: <span class="math display">
+H_C = \sum_{S \subseteq [n]} c_S \prod_{i \in S} Z_i.
+</span> This covers QUBO (Quadratic Unconstrained Binary Optimisation) with integer or real coefficients. Constrained problems (Max-Independent-Set, Travelling Salesman) can be encoded by penalty terms or by using XY-mixers that preserve constraint feasibility (Hadfield et al.&nbsp;2019).</p>
+<p>Results on non-Max-Cut problems are mixed. On random TSP and Max-Independent-Set, QAOA at modest <span class="math inline">p</span> does not beat simulated annealing or specialised heuristics. On structured problems (portfolio optimisation, specific graph colouring instances), small-scale QAOA demonstrations exist. None of these have beaten the state-of-the-art classical heuristic on a problem of commercial interest.</p>
+</section>
+<section id="honest-caveats" class="level2">
+<h2 class="anchored" data-anchor-id="honest-caveats">Honest caveats</h2>
+<ul>
+<li>QAOA at constant <span class="math inline">p</span> is provably unable to beat classical SDP on worst-case bounded-degree Max-Cut (Bravyi et al.&nbsp;2020; Farhi, Gamarnik, Gutmann 2020). To exceed classical, depth must grow with problem size — and the rate at which it must grow is an open question.</li>
+<li>Parameter concentration is a real phenomenon on structured instances but does not extend to arbitrary problems.</li>
+<li>All published QAOA experiments on real hardware are on small (<span class="math inline">n \lesssim 50</span>) instances where brute-force classical and specialised heuristics beat QAOA trivially. “QAOA worked on hardware” is not “QAOA beat classical.”</li>
+<li>Error-mitigation overhead on current devices is substantial. A fair benchmark against classical must include that overhead. Most published QAOA-vs-classical comparisons are on simulators, where the comparison is dominated by what classical method you choose to compare against.</li>
+</ul>
+</section>
+<section id="references" class="level2">
+<h2 class="anchored" data-anchor-id="references">References</h2>
+<ul>
+<li><strong>Farhi, E., Goldstone, J., &amp; Gutmann, S.</strong> (2014). “A quantum approximate optimization algorithm.” arXiv:1411.4028. [canonical] The original paper. Note: never formally journal-published, but universally cited.</li>
+<li><strong>Farhi, E., Goldstone, J., &amp; Gutmann, S.</strong> (2014). “A quantum approximate optimization algorithm applied to a bounded occurrence constraint problem.” arXiv:1412.6062. [canonical]</li>
+<li><strong>Goemans, M. X. &amp; Williamson, D. P.</strong> (1995). “Improved approximation algorithms for maximum cut and satisfiability problems using semidefinite programming.” <em>Journal of the ACM</em>, 42, 1115–1145. [canonical] The classical bound.</li>
+<li><strong>Khot, S., Kindler, G., Mossel, E., &amp; O’Donnell, R.</strong> (2007). “Optimal inapproximability results for MAX-CUT and other 2-variable CSPs?” <em>SIAM Journal on Computing</em>, 37, 319–357. [canonical]</li>
+<li><strong>Wurtz, J. &amp; Love, P.</strong> (2021). “MaxCut quantum approximate optimization algorithm performance guarantees for <span class="math inline">p &gt; 1</span>.” <em>Physical Review A</em>, 103, 042612. arXiv:2010.11209. [canonical]</li>
+<li><strong>Bravyi, S., Kliesch, A., Koenig, R., &amp; Tang, E.</strong> (2020). “Obstacles to variational quantum optimization from symmetry protection.” <em>Physical Review Letters</em>, 125, 260505. arXiv:1910.08980. [canonical]</li>
+<li><strong>Farhi, E., Gamarnik, D., &amp; Gutmann, S.</strong> (2020). “The quantum approximate optimization algorithm needs to see the whole graph: A typical case.” arXiv:2004.09002. [preprint, unverified]</li>
+<li><strong>Hadfield, S., Wang, Z., O’Gorman, B., Rieffel, E. G., Venturelli, D., &amp; Biswas, R.</strong> (2019). “From the quantum approximate optimization algorithm to a quantum alternating operator ansatz.” <em>Algorithms</em>, 12, 34. arXiv:1709.03489. [canonical]</li>
+<li><strong>Zhou, L., Wang, S.-T., Choi, S., Pichler, H., &amp; Lukin, M. D.</strong> (2020). “Quantum approximate optimization algorithm: Performance, mechanism, and implementation on near-term devices.” <em>Physical Review X</em>, 10, 021067. arXiv:1812.01041. [canonical]</li>
+<li><strong>Brandão, F. G. S. L., Broughton, M., Farhi, E., Gutmann, S., &amp; Neven, H.</strong> (2018). “For fixed control parameters the quantum approximate optimization algorithm’s objective function value concentrates for typical instances.” arXiv:1812.04170. [preprint, unverified] Parameter concentration.</li>
+<li><strong>Halperin, E., Livnat, D., &amp; Zwick, U.</strong> (2004). “MAX CUT in cubic graphs.” <em>Journal of Algorithms</em>, 53, 169–185. [canonical]</li>
+</ul>
+</section>
+<section id="next" class="level2">
+<h2 class="anchored" data-anchor-id="next">Next</h2>
+<p>→ <a href="../lectures/06-barren-plateaus.html">Lecture 6 · Barren plateaus</a> — the structural obstruction that explains why most QML training is hard. The McClean et al.&nbsp;2018 theorem, Weingarten calculus, and the mitigation strategies that work (and the ones that silently reintroduce classical simulability).</p>
 
 
 <!-- -->
 
+</section>
 
 <a onclick="window.scrollTo(0, 0); return false;" role="button" id="quarto-back-to-top"><i class="bi bi-arrow-up"></i> Back to top</a></main> <!-- /main -->
 <script id="quarto-html-after-body" type="application/javascript">
@@ -1196,16 +1466,247 @@ window.Quarto = {
       </a>
   </div>
 </nav><div class="modal fade" id="quarto-embedded-source-code-modal" tabindex="-1" aria-labelledby="quarto-embedded-source-code-modal-label" aria-hidden="true"><div class="modal-dialog modal-dialog-scrollable"><div class="modal-content"><div class="modal-header"><h5 class="modal-title" id="quarto-embedded-source-code-modal-label">Source Code</h5><button class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class="">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1" data-shortcodes="false"><pre class="sourceCode markdown code-with-copy"><code class="sourceCode markdown"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="an">title:</span><span class="co"> "5 · Quantum Approximate Optimization Algorithm (QAOA)"</span></span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="an">subtitle:</span><span class="co"> "A quantum heuristic for combinatorial optimisation, with real benchmarks"</span></span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="an">author:</span><span class="co"> "AIRINA Labs"</span></span>
-<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="an">date:</span><span class="co"> last-modified</span></span>
-<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
-<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>*To be written: Farhi–Goldstone–Gutmann 2014 formulation · cost Hamiltonian and mixer Hamiltonian · depth $p$ and approximation ratio · performance on MaxCut and TSP · honest benchmarks vs CPLEX / Gurobi / simulated annealing · when and how QAOA fails to beat classical heuristics.*</span>
-<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>→ <span class="co">[</span><span class="ot">Lecture 6 · Barren plateaus</span><span class="co">](06-barren-plateaus.qmd)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2" data-shortcodes="false"><pre class="sourceCode markdown code-with-copy"><code class="sourceCode markdown"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="an">title:</span><span class="co"> "5 · Quantum Approximate Optimization Algorithm (QAOA)"</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="an">subtitle:</span><span class="co"> "A quantum heuristic for combinatorial optimisation, with real benchmarks"</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="an">description:</span><span class="co"> "QAOA on Max-Cut: cost Hamiltonian, mixer Hamiltonian, depth-p ansatz, the Farhi-Goldstone-Gutmann 2014 approximation ratio for 3-regular graphs, the gap to Goemans-Williamson's classical SDP, and the honest state of the QAOA-vs-classical comparison."</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="an">author:</span><span class="co"> "AIRINA Labs"</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="an">date:</span><span class="co"> last-modified</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="an">format:</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="co">  html:</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="co">    code-fold: true</span></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a><span class="fu">## What you'll get from this lecture</span></span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>By the end of this page you'll be able to:</span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Encode a Max-Cut instance as a cost Hamiltonian $H_C$ on $n$ qubits, write down the $p$-layer QAOA ansatz, and derive its two kinds of parameters ($\boldsymbol{\gamma}$ for the cost evolution, $\boldsymbol{\beta}$ for the mixer).</span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>State the Farhi–Goldstone–Gutmann (2014) result: QAOA at $p = 1$ achieves an approximation ratio of $\approx 0.6924$ on bounded-degree-3 Max-Cut, and understand why the proof is a local-neighbourhood argument.</span>
+<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Compare that to Goemans–Williamson's classical SDP bound of 0.878 and explain why the gap is the open question of whether QAOA at growing $p$ eventually competes.</span>
+<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Implement QAOA on a small Max-Cut instance in PennyLane, read the parameter concentration empirically, and interpret a histogram of sampled bitstrings as approximate solutions.</span>
+<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a><span class="fu">## The problem: Max-Cut as a benchmark</span></span>
+<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a>Max-Cut is the simplest nontrivial combinatorial optimisation problem that captures what QAOA is for. Given an undirected graph $G = (V, E)$, partition the vertices into two sets $S, \bar S$ maximising the number of edges crossing the cut:</span>
+<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a>\mathrm{MaxCut}(G) = \max_{S \subseteq V} \big\lvert <span class="sc">\{</span> (u, v) \in E : u \in S, v \notin S<span class="sc">\}</span> \big\rvert.</span>
+<span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-28"><a href="#cb2-28" aria-hidden="true" tabindex="-1"></a>Max-Cut is NP-hard, APX-hard, and famously hard to approximate: the best known classical approximation ratio is $\alpha_{\text{GW}} \approx 0.878$ (Goemans &amp; Williamson 1995), and no polynomial-time algorithm can do better under the Unique Games Conjecture (Khot, Kindler, Mossel, O'Donnell 2007). For bounded-degree instances, specialised classical algorithms achieve higher ratios — Halperin, Livnat, Zwick (2004) give $\approx 0.9326$ on 3-regular graphs — but these are highly engineered.</span>
+<span id="cb2-29"><a href="#cb2-29" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-30"><a href="#cb2-30" aria-hidden="true" tabindex="-1"></a>QAOA was introduced on Max-Cut (Farhi, Goldstone, Gutmann 2014, arXiv:1411.4028) as the clearest-stated quantum attempt to compete.</span>
+<span id="cb2-31"><a href="#cb2-31" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-32"><a href="#cb2-32" aria-hidden="true" tabindex="-1"></a><span class="fu">## The QAOA ansatz</span></span>
+<span id="cb2-33"><a href="#cb2-33" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-34"><a href="#cb2-34" aria-hidden="true" tabindex="-1"></a><span class="fu">### Encoding the cost function</span></span>
+<span id="cb2-35"><a href="#cb2-35" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-36"><a href="#cb2-36" aria-hidden="true" tabindex="-1"></a>Represent each vertex $v$ by a qubit. A cut $S$ corresponds to the computational-basis state $\lvert z \rangle$ with $z_v = 0$ if $v \in S$ and $z_v = 1$ otherwise. The number of edges across the cut is</span>
+<span id="cb2-37"><a href="#cb2-37" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-38"><a href="#cb2-38" aria-hidden="true" tabindex="-1"></a>C(z) = \sum_{(u, v) \in E} \tfrac{1}{2} (1 - (-1)^{z_u + z_v}) = \sum_{(u, v) \in E} \tfrac{1}{2} (1 - z_u \oplus z_v).</span>
+<span id="cb2-39"><a href="#cb2-39" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-40"><a href="#cb2-40" aria-hidden="true" tabindex="-1"></a>In qubit form, using $Z_v \lvert z_v \rangle = (-1)^{z_v} \lvert z_v \rangle$,</span>
+<span id="cb2-41"><a href="#cb2-41" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-42"><a href="#cb2-42" aria-hidden="true" tabindex="-1"></a>H_C = \sum_{(u, v) \in E} \tfrac{1}{2}(I - Z_u Z_v).</span>
+<span id="cb2-43"><a href="#cb2-43" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-44"><a href="#cb2-44" aria-hidden="true" tabindex="-1"></a>By construction, $H_C \lvert z \rangle = C(z) \lvert z \rangle$. So the ground state of $-H_C$ (equivalently the maximum-eigenvalue state of $H_C$) is a bitstring encoding an optimal cut. Minimising $-\langle H_C \rangle$ over some parameterised state family is a variational proxy for solving Max-Cut.</span>
+<span id="cb2-45"><a href="#cb2-45" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-46"><a href="#cb2-46" aria-hidden="true" tabindex="-1"></a><span class="fu">### The mixer</span></span>
+<span id="cb2-47"><a href="#cb2-47" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-48"><a href="#cb2-48" aria-hidden="true" tabindex="-1"></a>QAOA layers alternate two unitaries. The **cost-driving** unitary</span>
+<span id="cb2-49"><a href="#cb2-49" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-50"><a href="#cb2-50" aria-hidden="true" tabindex="-1"></a>U_C(\gamma) = e^{-i \gamma H_C} = \prod_{(u,v) \in E} e^{-i \gamma \cdot \tfrac{1}{2}(I - Z_u Z_v)}</span>
+<span id="cb2-51"><a href="#cb2-51" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-52"><a href="#cb2-52" aria-hidden="true" tabindex="-1"></a>applies a phase to each computational-basis state proportional to its cut value. The **mixing** unitary</span>
+<span id="cb2-53"><a href="#cb2-53" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-54"><a href="#cb2-54" aria-hidden="true" tabindex="-1"></a>U_M(\beta) = e^{-i \beta H_M}, \qquad H_M = \sum_{v \in V} X_v</span>
+<span id="cb2-55"><a href="#cb2-55" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-56"><a href="#cb2-56" aria-hidden="true" tabindex="-1"></a>moves probability amplitude between bitstrings. Without $U_M$, the state would remain diagonal in the computational basis and no amplification toward good cuts could happen.</span>
+<span id="cb2-57"><a href="#cb2-57" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-58"><a href="#cb2-58" aria-hidden="true" tabindex="-1"></a><span class="fu">### Depth-$p$ ansatz</span></span>
+<span id="cb2-59"><a href="#cb2-59" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-60"><a href="#cb2-60" aria-hidden="true" tabindex="-1"></a>Starting from the uniform superposition $\lvert + \rangle^{\otimes n} = H^{\otimes n} \lvert 0 \rangle^{\otimes n}$,</span>
+<span id="cb2-61"><a href="#cb2-61" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-62"><a href="#cb2-62" aria-hidden="true" tabindex="-1"></a>\lvert \psi_p(\boldsymbol{\gamma}, \boldsymbol{\beta}) \rangle = U_M(\beta_p) U_C(\gamma_p) \cdots U_M(\beta_1) U_C(\gamma_1) \lvert + \rangle^{\otimes n}.</span>
+<span id="cb2-63"><a href="#cb2-63" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-64"><a href="#cb2-64" aria-hidden="true" tabindex="-1"></a>This has $2p$ parameters. The variational objective is</span>
+<span id="cb2-65"><a href="#cb2-65" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-66"><a href="#cb2-66" aria-hidden="true" tabindex="-1"></a>F_p(\boldsymbol{\gamma}, \boldsymbol{\beta}) = \langle \psi_p(\boldsymbol{\gamma}, \boldsymbol{\beta}) \rvert H_C \lvert \psi_p(\boldsymbol{\gamma}, \boldsymbol{\beta}) \rangle.</span>
+<span id="cb2-67"><a href="#cb2-67" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-68"><a href="#cb2-68" aria-hidden="true" tabindex="-1"></a>Maximise $F_p$ over $(\boldsymbol{\gamma}, \boldsymbol{\beta})$, then sample the final state to read out candidate cuts. The ratio $F_p^\star / \mathrm{MaxCut}(G)$ is the **approximation ratio** achieved by QAOA at depth $p$.</span>
+<span id="cb2-69"><a href="#cb2-69" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-70"><a href="#cb2-70" aria-hidden="true" tabindex="-1"></a><span class="fu">## The Farhi–Goldstone–Gutmann (2014) result</span></span>
+<span id="cb2-71"><a href="#cb2-71" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-72"><a href="#cb2-72" aria-hidden="true" tabindex="-1"></a>**Claim.** For any 3-regular graph $G$, QAOA at $p = 1$ achieves $F_1^\star \ge 0.6924 \cdot \lvert E(G) \rvert$.</span>
+<span id="cb2-73"><a href="#cb2-73" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-74"><a href="#cb2-74" aria-hidden="true" tabindex="-1"></a>**Why this is an interesting result.** Two features:</span>
+<span id="cb2-75"><a href="#cb2-75" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-76"><a href="#cb2-76" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>It is **provable**, not empirical. The authors compute $F_1(\boldsymbol{\gamma}, \boldsymbol{\beta})$ in closed form on any 3-regular graph and optimise analytically.</span>
+<span id="cb2-77"><a href="#cb2-77" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>It is **worst-case over graphs**. The bound does not depend on $G$ beyond "3-regular"; it holds for the worst 3-regular graph.</span>
+<span id="cb2-78"><a href="#cb2-78" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-79"><a href="#cb2-79" aria-hidden="true" tabindex="-1"></a>**Proof sketch.** The key observation: at $p = 1$, $\langle H_C \rangle$ decomposes as a sum of edge contributions, and each edge's contribution depends only on its *local neighbourhood* out to radius 1. In a 3-regular graph each edge has a limited set of local neighbourhoods; the authors enumerate the cases, write the expectation value in closed form, and maximise over $(\gamma, \beta)$ analytically. The result, $\approx 0.6924$, is the minimum over neighbourhood types of the per-edge contribution.</span>
+<span id="cb2-80"><a href="#cb2-80" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-81"><a href="#cb2-81" aria-hidden="true" tabindex="-1"></a>The locality argument generalises: at depth $p$, QAOA sees the $p$-neighbourhood of each edge. For a graph where local structure is uniform (regular graphs with large girth, random regular graphs), the per-edge contribution is determined by the local tree. For graphs with heterogeneous local structure the analysis gets harder.</span>
+<span id="cb2-82"><a href="#cb2-82" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-83"><a href="#cb2-83" aria-hidden="true" tabindex="-1"></a><span class="fu">## The gap to classical</span></span>
+<span id="cb2-84"><a href="#cb2-84" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-85"><a href="#cb2-85" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Method <span class="pp">|</span> Approximation ratio on Max-Cut <span class="pp">|</span></span>
+<span id="cb2-86"><a href="#cb2-86" aria-hidden="true" tabindex="-1"></a><span class="pp">|---|---|</span></span>
+<span id="cb2-87"><a href="#cb2-87" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Random cut (trivial baseline) <span class="pp">|</span> $0.5$ <span class="pp">|</span></span>
+<span id="cb2-88"><a href="#cb2-88" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Goemans–Williamson SDP (classical) <span class="pp">|</span> $\approx 0.878$ <span class="pp">|</span></span>
+<span id="cb2-89"><a href="#cb2-89" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> Halperin–Livnat–Zwick (3-regular, classical) <span class="pp">|</span> $\approx 0.9326$ <span class="pp">|</span></span>
+<span id="cb2-90"><a href="#cb2-90" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> QAOA, $p = 1$ (worst 3-regular) <span class="pp">|</span> $\approx 0.6924$ <span class="pp">|</span></span>
+<span id="cb2-91"><a href="#cb2-91" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> QAOA, $p = 2$ (worst 3-regular, Wurtz &amp; Love 2021) <span class="pp">|</span> $\approx 0.7559$ <span class="pp">|</span></span>
+<span id="cb2-92"><a href="#cb2-92" aria-hidden="true" tabindex="-1"></a><span class="pp">|</span> QAOA, $p = 11$ (worst 3-regular, Wurtz &amp; Love 2021) <span class="pp">|</span> $\approx 0.8678$ <span class="pp">|</span></span>
+<span id="cb2-93"><a href="#cb2-93" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-94"><a href="#cb2-94" aria-hidden="true" tabindex="-1"></a>QAOA's approximation ratio increases with $p$, but slowly. Wurtz and Love (2021, *PRA*) computed worst-case ratios up to $p = 11$ on 3-regular Max-Cut analytically. Reaching the Goemans–Williamson bound of 0.878 requires $p \approx 11$ already on the best-case (they don't give an exact crossing on worst-case 3-regular). To **exceed** Goemans–Williamson, worst-case over bounded-degree graphs, no analytic result is known and no numerical experiment has unambiguously demonstrated it.</span>
+<span id="cb2-95"><a href="#cb2-95" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-96"><a href="#cb2-96" aria-hidden="true" tabindex="-1"></a>The key open question: **does there exist a constant $p$ at which QAOA worst-case beats classical worst-case?** The answer as of 2026 is unknown. Two further hard facts:</span>
+<span id="cb2-97"><a href="#cb2-97" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-98"><a href="#cb2-98" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Bravyi, Kliesch, Koenig, Tang (2020, *PRL*) showed that QAOA at any constant $p$ is "classically simulable in the obstruction sense" — their locality argument identifies graph families on which constant-depth QAOA cannot exceed a specific threshold. For some bounded-degree problems the threshold is below the Goemans–Williamson classical bound. This is a **no-go** for constant-depth QAOA beating classical SDP on certain graph families.</span>
+<span id="cb2-99"><a href="#cb2-99" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Farhi, Gamarnik, Gutmann (2020, arXiv:2004.09002) extended the Bravyi-Kliesch-Koenig-Tang obstruction: on random sparse graphs, QAOA at depth sub-logarithmic in $n$ cannot beat the overlap-gap-property threshold achievable by classical message-passing algorithms.</span>
+<span id="cb2-100"><a href="#cb2-100" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-101"><a href="#cb2-101" aria-hidden="true" tabindex="-1"></a>So the honest current picture: QAOA at small constant $p$ is provably inferior to classical SDP on worst-case bounded-degree Max-Cut. QAOA at large $p$ might eventually beat classical — but that is extrapolation, not fact, and the required depth grows with the problem size in a way that erodes any practical quantum speedup.</span>
+<span id="cb2-102"><a href="#cb2-102" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-103"><a href="#cb2-103" aria-hidden="true" tabindex="-1"></a><span class="fu">## A working QAOA example</span></span>
+<span id="cb2-104"><a href="#cb2-104" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-107"><a href="#cb2-107" aria-hidden="true" tabindex="-1"></a><span class="in">```{python}</span></span>
+<span id="cb2-108"><a href="#cb2-108" aria-hidden="true" tabindex="-1"></a><span class="co"># requires: pennylane&gt;=0.36, numpy, networkx, matplotlib</span></span>
+<span id="cb2-109"><a href="#cb2-109" aria-hidden="true" tabindex="-1"></a><span class="co"># install: pip install pennylane numpy networkx matplotlib</span></span>
+<span id="cb2-110"><a href="#cb2-110" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-111"><a href="#cb2-111" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pennylane <span class="im">as</span> qml</span>
+<span id="cb2-112"><a href="#cb2-112" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> pennylane <span class="im">import</span> numpy <span class="im">as</span> pnp</span>
+<span id="cb2-113"><a href="#cb2-113" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb2-114"><a href="#cb2-114" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> networkx <span class="im">as</span> nx</span>
+<span id="cb2-115"><a href="#cb2-115" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-116"><a href="#cb2-116" aria-hidden="true" tabindex="-1"></a><span class="co"># 1. A small Max-Cut instance: 3-regular graph on 6 vertices.</span></span>
+<span id="cb2-117"><a href="#cb2-117" aria-hidden="true" tabindex="-1"></a>G <span class="op">=</span> nx.random_regular_graph(d<span class="op">=</span><span class="dv">3</span>, n<span class="op">=</span><span class="dv">6</span>, seed<span class="op">=</span><span class="dv">0</span>)</span>
+<span id="cb2-118"><a href="#cb2-118" aria-hidden="true" tabindex="-1"></a>edges <span class="op">=</span> <span class="bu">list</span>(G.edges())</span>
+<span id="cb2-119"><a href="#cb2-119" aria-hidden="true" tabindex="-1"></a>n <span class="op">=</span> G.number_of_nodes()</span>
+<span id="cb2-120"><a href="#cb2-120" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Graph: </span><span class="sc">{</span>n<span class="sc">}</span><span class="ss"> vertices, </span><span class="sc">{</span><span class="bu">len</span>(edges)<span class="sc">}</span><span class="ss"> edges"</span>)</span>
+<span id="cb2-121"><a href="#cb2-121" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-122"><a href="#cb2-122" aria-hidden="true" tabindex="-1"></a><span class="co"># 2. Cost and mixer Hamiltonians.</span></span>
+<span id="cb2-123"><a href="#cb2-123" aria-hidden="true" tabindex="-1"></a>H_C <span class="op">=</span> qml.Hamiltonian(</span>
+<span id="cb2-124"><a href="#cb2-124" aria-hidden="true" tabindex="-1"></a>    coeffs<span class="op">=</span>[<span class="fl">0.5</span>] <span class="op">*</span> <span class="bu">len</span>(edges),</span>
+<span id="cb2-125"><a href="#cb2-125" aria-hidden="true" tabindex="-1"></a>    observables<span class="op">=</span>[qml.Identity(<span class="dv">0</span>) <span class="op">-</span> qml.PauliZ(u) <span class="op">@</span> qml.PauliZ(v) <span class="cf">for</span> u, v <span class="kw">in</span> edges],</span>
+<span id="cb2-126"><a href="#cb2-126" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb2-127"><a href="#cb2-127" aria-hidden="true" tabindex="-1"></a><span class="co"># Note: pennylane has qml.qaoa.maxcut as a one-liner; we unroll it for clarity.</span></span>
+<span id="cb2-128"><a href="#cb2-128" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-129"><a href="#cb2-129" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> cost_layer(gamma):</span>
+<span id="cb2-130"><a href="#cb2-130" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> (u, v) <span class="kw">in</span> edges:</span>
+<span id="cb2-131"><a href="#cb2-131" aria-hidden="true" tabindex="-1"></a>        qml.CNOT(wires<span class="op">=</span>[u, v])</span>
+<span id="cb2-132"><a href="#cb2-132" aria-hidden="true" tabindex="-1"></a>        qml.RZ(<span class="dv">2</span> <span class="op">*</span> gamma <span class="op">*</span> <span class="fl">0.5</span>, wires<span class="op">=</span>v)</span>
+<span id="cb2-133"><a href="#cb2-133" aria-hidden="true" tabindex="-1"></a>        qml.CNOT(wires<span class="op">=</span>[u, v])</span>
+<span id="cb2-134"><a href="#cb2-134" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-135"><a href="#cb2-135" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> mixer_layer(beta):</span>
+<span id="cb2-136"><a href="#cb2-136" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> v <span class="kw">in</span> <span class="bu">range</span>(n):</span>
+<span id="cb2-137"><a href="#cb2-137" aria-hidden="true" tabindex="-1"></a>        qml.RX(<span class="dv">2</span> <span class="op">*</span> beta, wires<span class="op">=</span>v)</span>
+<span id="cb2-138"><a href="#cb2-138" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-139"><a href="#cb2-139" aria-hidden="true" tabindex="-1"></a><span class="co"># 3. The QAOA circuit at depth p.</span></span>
+<span id="cb2-140"><a href="#cb2-140" aria-hidden="true" tabindex="-1"></a>p <span class="op">=</span> <span class="dv">3</span></span>
+<span id="cb2-141"><a href="#cb2-141" aria-hidden="true" tabindex="-1"></a>dev <span class="op">=</span> qml.device(<span class="st">"default.qubit"</span>, wires<span class="op">=</span>n)</span>
+<span id="cb2-142"><a href="#cb2-142" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-143"><a href="#cb2-143" aria-hidden="true" tabindex="-1"></a><span class="at">@qml.qnode</span>(dev)</span>
+<span id="cb2-144"><a href="#cb2-144" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> qaoa_circuit(params):</span>
+<span id="cb2-145"><a href="#cb2-145" aria-hidden="true" tabindex="-1"></a>    gammas <span class="op">=</span> params[:p]</span>
+<span id="cb2-146"><a href="#cb2-146" aria-hidden="true" tabindex="-1"></a>    betas <span class="op">=</span> params[p:]</span>
+<span id="cb2-147"><a href="#cb2-147" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> v <span class="kw">in</span> <span class="bu">range</span>(n):</span>
+<span id="cb2-148"><a href="#cb2-148" aria-hidden="true" tabindex="-1"></a>        qml.Hadamard(wires<span class="op">=</span>v)                <span class="co"># |+&gt;^n</span></span>
+<span id="cb2-149"><a href="#cb2-149" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> layer <span class="kw">in</span> <span class="bu">range</span>(p):</span>
+<span id="cb2-150"><a href="#cb2-150" aria-hidden="true" tabindex="-1"></a>        cost_layer(gammas[layer])</span>
+<span id="cb2-151"><a href="#cb2-151" aria-hidden="true" tabindex="-1"></a>        mixer_layer(betas[layer])</span>
+<span id="cb2-152"><a href="#cb2-152" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> qml.expval(H_C)</span>
+<span id="cb2-153"><a href="#cb2-153" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-154"><a href="#cb2-154" aria-hidden="true" tabindex="-1"></a><span class="co"># 4. Compute true Max-Cut by brute force for comparison.</span></span>
+<span id="cb2-155"><a href="#cb2-155" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> cut_value(bitstring, edges):</span>
+<span id="cb2-156"><a href="#cb2-156" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="bu">sum</span>(<span class="dv">1</span> <span class="cf">for</span> (u, v) <span class="kw">in</span> edges <span class="cf">if</span> bitstring[u] <span class="op">!=</span> bitstring[v])</span>
+<span id="cb2-157"><a href="#cb2-157" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-158"><a href="#cb2-158" aria-hidden="true" tabindex="-1"></a>best_cut <span class="op">=</span> <span class="bu">max</span>(cut_value([(x <span class="op">&gt;&gt;</span> i) <span class="op">&amp;</span> <span class="dv">1</span> <span class="cf">for</span> i <span class="kw">in</span> <span class="bu">range</span>(n)], edges)</span>
+<span id="cb2-159"><a href="#cb2-159" aria-hidden="true" tabindex="-1"></a>               <span class="cf">for</span> x <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">2</span> <span class="op">**</span> n))</span>
+<span id="cb2-160"><a href="#cb2-160" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"True Max-Cut value: </span><span class="sc">{</span>best_cut<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb2-161"><a href="#cb2-161" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-162"><a href="#cb2-162" aria-hidden="true" tabindex="-1"></a><span class="co"># 5. Optimise.</span></span>
+<span id="cb2-163"><a href="#cb2-163" aria-hidden="true" tabindex="-1"></a>rng <span class="op">=</span> np.random.default_rng(<span class="dv">1</span>)</span>
+<span id="cb2-164"><a href="#cb2-164" aria-hidden="true" tabindex="-1"></a>params <span class="op">=</span> pnp.array(rng.uniform(<span class="dv">0</span>, np.pi, <span class="dv">2</span> <span class="op">*</span> p), requires_grad<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb2-165"><a href="#cb2-165" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-166"><a href="#cb2-166" aria-hidden="true" tabindex="-1"></a>opt <span class="op">=</span> qml.AdamOptimizer(stepsize<span class="op">=</span><span class="fl">0.1</span>)</span>
+<span id="cb2-167"><a href="#cb2-167" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> step <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">100</span>):</span>
+<span id="cb2-168"><a href="#cb2-168" aria-hidden="true" tabindex="-1"></a>    params, F <span class="op">=</span> opt.step_and_cost(qaoa_circuit, params)</span>
+<span id="cb2-169"><a href="#cb2-169" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> step <span class="op">%</span> <span class="dv">20</span> <span class="op">==</span> <span class="dv">0</span>:</span>
+<span id="cb2-170"><a href="#cb2-170" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="ss">f"step </span><span class="sc">{</span>step<span class="sc">:3d}</span><span class="ss">  &lt;H_C&gt; = </span><span class="sc">{</span>F<span class="sc">:.4f}</span><span class="ss">  "</span></span>
+<span id="cb2-171"><a href="#cb2-171" aria-hidden="true" tabindex="-1"></a>              <span class="ss">f"ratio = </span><span class="sc">{</span>F <span class="op">/</span> best_cut<span class="sc">:.3f}</span><span class="ss">"</span>)</span>
+<span id="cb2-172"><a href="#cb2-172" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-173"><a href="#cb2-173" aria-hidden="true" tabindex="-1"></a>final_ratio <span class="op">=</span> qaoa_circuit(params) <span class="op">/</span> best_cut</span>
+<span id="cb2-174"><a href="#cb2-174" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"</span><span class="ch">\n</span><span class="ss">Final approximation ratio: </span><span class="sc">{</span>final_ratio<span class="sc">:.3f}</span><span class="ss">"</span>)</span>
+<span id="cb2-175"><a href="#cb2-175" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-176"><a href="#cb2-176" aria-hidden="true" tabindex="-1"></a><span class="co"># 6. Sample the final distribution.</span></span>
+<span id="cb2-177"><a href="#cb2-177" aria-hidden="true" tabindex="-1"></a><span class="at">@qml.qnode</span>(qml.device(<span class="st">"default.qubit"</span>, wires<span class="op">=</span>n, shots<span class="op">=</span><span class="dv">2000</span>))</span>
+<span id="cb2-178"><a href="#cb2-178" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> sample_qaoa(params):</span>
+<span id="cb2-179"><a href="#cb2-179" aria-hidden="true" tabindex="-1"></a>    gammas <span class="op">=</span> params[:p]</span>
+<span id="cb2-180"><a href="#cb2-180" aria-hidden="true" tabindex="-1"></a>    betas <span class="op">=</span> params[p:]</span>
+<span id="cb2-181"><a href="#cb2-181" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> v <span class="kw">in</span> <span class="bu">range</span>(n):</span>
+<span id="cb2-182"><a href="#cb2-182" aria-hidden="true" tabindex="-1"></a>        qml.Hadamard(wires<span class="op">=</span>v)</span>
+<span id="cb2-183"><a href="#cb2-183" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> layer <span class="kw">in</span> <span class="bu">range</span>(p):</span>
+<span id="cb2-184"><a href="#cb2-184" aria-hidden="true" tabindex="-1"></a>        cost_layer(gammas[layer])</span>
+<span id="cb2-185"><a href="#cb2-185" aria-hidden="true" tabindex="-1"></a>        mixer_layer(betas[layer])</span>
+<span id="cb2-186"><a href="#cb2-186" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> qml.sample(wires<span class="op">=</span><span class="bu">range</span>(n))</span>
+<span id="cb2-187"><a href="#cb2-187" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-188"><a href="#cb2-188" aria-hidden="true" tabindex="-1"></a>samples <span class="op">=</span> sample_qaoa(params)</span>
+<span id="cb2-189"><a href="#cb2-189" aria-hidden="true" tabindex="-1"></a>sampled_cuts <span class="op">=</span> [cut_value(<span class="bu">list</span>(s), edges) <span class="cf">for</span> s <span class="kw">in</span> samples]</span>
+<span id="cb2-190"><a href="#cb2-190" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Best cut found in 2000 samples: </span><span class="sc">{</span><span class="bu">max</span>(sampled_cuts)<span class="sc">}</span><span class="ss">"</span>)</span>
+<span id="cb2-191"><a href="#cb2-191" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Fraction of samples hitting Max-Cut: "</span></span>
+<span id="cb2-192"><a href="#cb2-192" aria-hidden="true" tabindex="-1"></a>      <span class="ss">f"</span><span class="sc">{</span><span class="bu">sum</span>(<span class="dv">1</span> <span class="cf">for</span> c <span class="kw">in</span> sampled_cuts <span class="cf">if</span> c <span class="op">==</span> best_cut) <span class="op">/</span> <span class="bu">len</span>(sampled_cuts)<span class="sc">:.2f}</span><span class="ss">"</span>)</span>
+<span id="cb2-193"><a href="#cb2-193" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb2-194"><a href="#cb2-194" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-195"><a href="#cb2-195" aria-hidden="true" tabindex="-1"></a>On a 6-vertex 3-regular graph, QAOA at $p = 3$ typically reaches approximation ratio 0.9+ and samples the true Max-Cut in a substantial fraction of shots. This is a *tiny* problem; brute force beats QAOA trivially on anything up to $n \sim 25$. The pedagogical value is the mechanics.</span>
+<span id="cb2-196"><a href="#cb2-196" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-197"><a href="#cb2-197" aria-hidden="true" tabindex="-1"></a><span class="fu">## Parameter concentration</span></span>
+<span id="cb2-198"><a href="#cb2-198" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-199"><a href="#cb2-199" aria-hidden="true" tabindex="-1"></a>An empirical observation (Brandão, Broughton, Farhi, Gutmann, Neven 2018): the optimal $(\boldsymbol{\gamma}^\star, \boldsymbol{\beta}^\star)$ tend to be similar across *different* graphs of the same local structure. This means:</span>
+<span id="cb2-200"><a href="#cb2-200" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-201"><a href="#cb2-201" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Train the QAOA parameters on one 3-regular graph.</span>
+<span id="cb2-202"><a href="#cb2-202" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Transfer them to another 3-regular graph without retraining.</span>
+<span id="cb2-203"><a href="#cb2-203" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Get an approximation ratio close to the trained one.</span>
+<span id="cb2-204"><a href="#cb2-204" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-205"><a href="#cb2-205" aria-hidden="true" tabindex="-1"></a>This "parameter concentration" is a genuine positive for near-term QAOA: it suggests that the exponential cost of training (classical optimisation over a noisy loss landscape) might be avoidable by training on a classical simulator for small instances and transferring to larger hardware instances. Akshay, Philathong, Morales, Biamonte (2020) and Zhou et al. (2020) explore this systematically.</span>
+<span id="cb2-206"><a href="#cb2-206" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-207"><a href="#cb2-207" aria-hidden="true" tabindex="-1"></a>The caveat: parameter concentration is a property of specific graph families (regular graphs with nice local structure). On irregular or weighted graphs it fails.</span>
+<span id="cb2-208"><a href="#cb2-208" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-209"><a href="#cb2-209" aria-hidden="true" tabindex="-1"></a><span class="fu">## Beyond Max-Cut</span></span>
+<span id="cb2-210"><a href="#cb2-210" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-211"><a href="#cb2-211" aria-hidden="true" tabindex="-1"></a>QAOA is defined for any cost function encoded as a Pauli-$Z$-only diagonal Hamiltonian:</span>
+<span id="cb2-212"><a href="#cb2-212" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-213"><a href="#cb2-213" aria-hidden="true" tabindex="-1"></a>H_C = \sum_{S \subseteq <span class="co">[</span><span class="ot">n</span><span class="co">]</span>} c_S \prod_{i \in S} Z_i.</span>
+<span id="cb2-214"><a href="#cb2-214" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-215"><a href="#cb2-215" aria-hidden="true" tabindex="-1"></a>This covers QUBO (Quadratic Unconstrained Binary Optimisation) with integer or real coefficients. Constrained problems (Max-Independent-Set, Travelling Salesman) can be encoded by penalty terms or by using XY-mixers that preserve constraint feasibility (Hadfield et al. 2019).</span>
+<span id="cb2-216"><a href="#cb2-216" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-217"><a href="#cb2-217" aria-hidden="true" tabindex="-1"></a>Results on non-Max-Cut problems are mixed. On random TSP and Max-Independent-Set, QAOA at modest $p$ does not beat simulated annealing or specialised heuristics. On structured problems (portfolio optimisation, specific graph colouring instances), small-scale QAOA demonstrations exist. None of these have beaten the state-of-the-art classical heuristic on a problem of commercial interest.</span>
+<span id="cb2-218"><a href="#cb2-218" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-219"><a href="#cb2-219" aria-hidden="true" tabindex="-1"></a><span class="fu">## Honest caveats</span></span>
+<span id="cb2-220"><a href="#cb2-220" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-221"><a href="#cb2-221" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>QAOA at constant $p$ is provably unable to beat classical SDP on worst-case bounded-degree Max-Cut (Bravyi et al. 2020; Farhi, Gamarnik, Gutmann 2020). To exceed classical, depth must grow with problem size — and the rate at which it must grow is an open question.</span>
+<span id="cb2-222"><a href="#cb2-222" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Parameter concentration is a real phenomenon on structured instances but does not extend to arbitrary problems.</span>
+<span id="cb2-223"><a href="#cb2-223" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>All published QAOA experiments on real hardware are on small ($n \lesssim 50$) instances where brute-force classical and specialised heuristics beat QAOA trivially. "QAOA worked on hardware" is not "QAOA beat classical."</span>
+<span id="cb2-224"><a href="#cb2-224" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Error-mitigation overhead on current devices is substantial. A fair benchmark against classical must include that overhead. Most published QAOA-vs-classical comparisons are on simulators, where the comparison is dominated by what classical method you choose to compare against.</span>
+<span id="cb2-225"><a href="#cb2-225" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-226"><a href="#cb2-226" aria-hidden="true" tabindex="-1"></a><span class="fu">## References</span></span>
+<span id="cb2-227"><a href="#cb2-227" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-228"><a href="#cb2-228" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Farhi, E., Goldstone, J., &amp; Gutmann, S.** (2014). "A quantum approximate optimization algorithm." arXiv:1411.4028. <span class="co">[</span><span class="ot">canonical</span><span class="co">]</span> The original paper. Note: never formally journal-published, but universally cited.</span>
+<span id="cb2-229"><a href="#cb2-229" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Farhi, E., Goldstone, J., &amp; Gutmann, S.** (2014). "A quantum approximate optimization algorithm applied to a bounded occurrence constraint problem." arXiv:1412.6062. <span class="co">[</span><span class="ot">canonical</span><span class="co">]</span></span>
+<span id="cb2-230"><a href="#cb2-230" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Goemans, M. X. &amp; Williamson, D. P.** (1995). "Improved approximation algorithms for maximum cut and satisfiability problems using semidefinite programming." *Journal of the ACM*, 42, 1115–1145. <span class="co">[</span><span class="ot">canonical</span><span class="co">]</span> The classical bound.</span>
+<span id="cb2-231"><a href="#cb2-231" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Khot, S., Kindler, G., Mossel, E., &amp; O'Donnell, R.** (2007). "Optimal inapproximability results for MAX-CUT and other 2-variable CSPs?" *SIAM Journal on Computing*, 37, 319–357. <span class="co">[</span><span class="ot">canonical</span><span class="co">]</span></span>
+<span id="cb2-232"><a href="#cb2-232" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Wurtz, J. &amp; Love, P.** (2021). "MaxCut quantum approximate optimization algorithm performance guarantees for $p &gt; 1$." *Physical Review A*, 103, 042612. arXiv:2010.11209. <span class="co">[</span><span class="ot">canonical</span><span class="co">]</span></span>
+<span id="cb2-233"><a href="#cb2-233" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Bravyi, S., Kliesch, A., Koenig, R., &amp; Tang, E.** (2020). "Obstacles to variational quantum optimization from symmetry protection." *Physical Review Letters*, 125, 260505. arXiv:1910.08980. <span class="co">[</span><span class="ot">canonical</span><span class="co">]</span></span>
+<span id="cb2-234"><a href="#cb2-234" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Farhi, E., Gamarnik, D., &amp; Gutmann, S.** (2020). "The quantum approximate optimization algorithm needs to see the whole graph: A typical case." arXiv:2004.09002. <span class="co">[</span><span class="ot">preprint, unverified</span><span class="co">]</span></span>
+<span id="cb2-235"><a href="#cb2-235" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Hadfield, S., Wang, Z., O'Gorman, B., Rieffel, E. G., Venturelli, D., &amp; Biswas, R.** (2019). "From the quantum approximate optimization algorithm to a quantum alternating operator ansatz." *Algorithms*, 12, 34. arXiv:1709.03489. <span class="co">[</span><span class="ot">canonical</span><span class="co">]</span></span>
+<span id="cb2-236"><a href="#cb2-236" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Zhou, L., Wang, S.-T., Choi, S., Pichler, H., &amp; Lukin, M. D.** (2020). "Quantum approximate optimization algorithm: Performance, mechanism, and implementation on near-term devices." *Physical Review X*, 10, 021067. arXiv:1812.01041. <span class="co">[</span><span class="ot">canonical</span><span class="co">]</span></span>
+<span id="cb2-237"><a href="#cb2-237" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Brandão, F. G. S. L., Broughton, M., Farhi, E., Gutmann, S., &amp; Neven, H.** (2018). "For fixed control parameters the quantum approximate optimization algorithm's objective function value concentrates for typical instances." arXiv:1812.04170. <span class="co">[</span><span class="ot">preprint, unverified</span><span class="co">]</span> Parameter concentration.</span>
+<span id="cb2-238"><a href="#cb2-238" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Halperin, E., Livnat, D., &amp; Zwick, U.** (2004). "MAX CUT in cubic graphs." *Journal of Algorithms*, 53, 169–185. <span class="co">[</span><span class="ot">canonical</span><span class="co">]</span></span>
+<span id="cb2-239"><a href="#cb2-239" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-240"><a href="#cb2-240" aria-hidden="true" tabindex="-1"></a><span class="fu">## Next</span></span>
+<span id="cb2-241"><a href="#cb2-241" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-242"><a href="#cb2-242" aria-hidden="true" tabindex="-1"></a>→ <span class="co">[</span><span class="ot">Lecture 6 · Barren plateaus</span><span class="co">](06-barren-plateaus.qmd)</span> — the structural obstruction that explains why most QML training is hard. The McClean et al. 2018 theorem, Weingarten calculus, and the mitigation strategies that work (and the ones that silently reintroduce classical simulability).</span>
+</code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->
 <footer class="footer">
@@ -1215,7 +1716,7 @@ window.Quarto = {
 </div>   
     <div class="nav-footer-center">
       &nbsp;
-    <div class="toc-actions"><ul><li><a href="https://github.com/AIRINA-Labs/quantum-ml/edit/main/lectures/05-qaoa.qmd" class="toc-action"><i class="bi bi-github"></i>Edit this page</a></li><li><a href="https://github.com/AIRINA-Labs/quantum-ml/issues/new" class="toc-action"><i class="bi empty"></i>Report an issue</a></li></ul></div></div>
+    <div class="toc-actions d-sm-block d-md-none"><ul><li><a href="https://github.com/AIRINA-Labs/quantum-ml/edit/main/lectures/05-qaoa.qmd" class="toc-action"><i class="bi bi-github"></i>Edit this page</a></li><li><a href="https://github.com/AIRINA-Labs/quantum-ml/issues/new" class="toc-action"><i class="bi empty"></i>Report an issue</a></li></ul></div></div>
     <div class="nav-footer-right">
       <ul class="footer-items list-unstyled">
     <li class="nav-item">

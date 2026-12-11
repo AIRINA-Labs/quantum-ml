@@ -81,7 +81,7 @@
     "href": "lectures/06-barren-plateaus.html",
     "title": "6 · Barren plateaus — why QML training often fails",
     "section": "",
-    "text": "ImportantTheorem (McClean et al. 2018, informal)\n\n\n\nFor sufficiently expressive random parameterised quantum circuits on n qubits, the variance of the gradient of any cost function with respect to any parameter decays as \\mathrm{Var}(\\partial_\\theta \\mathcal{L}) \\in O(2^{-n}) with probability close to one.\nConsequence. Vanishing gradients, exponentially slow training. The naive “scale up the circuit” strategy that works for neural networks is structurally obstructed in QML.",
+    "text": "By the end of this page you’ll be able to:\n\nState the McClean, Boixo, Smelyanskiy, Babbush, Neven (2018) theorem: for sufficiently random parameterised quantum circuits on n qubits, the variance of the gradient of any cost function decays as O(2^{-n}).\nSketch the proof via second-moment integration over the Haar measure (Weingarten calculus) and understand why “sufficiently expressive” is the critical hypothesis.\nDistinguish three families of mitigations — local observables on shallow circuits (Cerezo et al. 2021), problem-informed ansätze, and structured initialisation — and say what each costs you.\nState the 2023–2024 “classical simulability conjecture”: the conditions that guarantee trainability also guarantee classical simulability, which, if correct, would cap the usefulness of generic VQAs.\nDiagnose a barren plateau empirically on your own circuits before wasting shots training through one.",
     "crumbs": [
       "Overview",
       "Lectures",
@@ -89,11 +89,11 @@
     ]
   },
   {
-    "objectID": "lectures/06-barren-plateaus.html#the-statement",
-    "href": "lectures/06-barren-plateaus.html#the-statement",
+    "objectID": "lectures/06-barren-plateaus.html#what-youll-get-from-this-lecture",
+    "href": "lectures/06-barren-plateaus.html#what-youll-get-from-this-lecture",
     "title": "6 · Barren plateaus — why QML training often fails",
     "section": "",
-    "text": "ImportantTheorem (McClean et al. 2018, informal)\n\n\n\nFor sufficiently expressive random parameterised quantum circuits on n qubits, the variance of the gradient of any cost function with respect to any parameter decays as \\mathrm{Var}(\\partial_\\theta \\mathcal{L}) \\in O(2^{-n}) with probability close to one.\nConsequence. Vanishing gradients, exponentially slow training. The naive “scale up the circuit” strategy that works for neural networks is structurally obstructed in QML.",
+    "text": "By the end of this page you’ll be able to:\n\nState the McClean, Boixo, Smelyanskiy, Babbush, Neven (2018) theorem: for sufficiently random parameterised quantum circuits on n qubits, the variance of the gradient of any cost function decays as O(2^{-n}).\nSketch the proof via second-moment integration over the Haar measure (Weingarten calculus) and understand why “sufficiently expressive” is the critical hypothesis.\nDistinguish three families of mitigations — local observables on shallow circuits (Cerezo et al. 2021), problem-informed ansätze, and structured initialisation — and say what each costs you.\nState the 2023–2024 “classical simulability conjecture”: the conditions that guarantee trainability also guarantee classical simulability, which, if correct, would cap the usefulness of generic VQAs.\nDiagnose a barren plateau empirically on your own circuits before wasting shots training through one.",
     "crumbs": [
       "Overview",
       "Lectures",
@@ -101,11 +101,107 @@
     ]
   },
   {
-    "objectID": "lectures/06-barren-plateaus.html#what-this-course-will-cover",
-    "href": "lectures/06-barren-plateaus.html#what-this-course-will-cover",
+    "objectID": "lectures/06-barren-plateaus.html#the-statement-carefully",
+    "href": "lectures/06-barren-plateaus.html#the-statement-carefully",
     "title": "6 · Barren plateaus — why QML training often fails",
-    "section": "What this course will cover",
-    "text": "What this course will cover\nTo be written: the proof sketch via Weingarten calculus · empirical plots on 4–16 qubit circuits · known mitigation strategies (shallow circuits, local cost functions, warm-start initialisation, equivariant / symmetry-respecting ansätze) · how to tell during training whether you are in a barren plateau regime.\n→ Lecture 7 · The honest-scope claim",
+    "section": "The statement, carefully",
+    "text": "The statement, carefully\nLet U(\\boldsymbol{\\theta}) be a PQC with p parameters, \\lvert \\psi(\\boldsymbol{\\theta}) \\rangle = U(\\boldsymbol{\\theta}) \\lvert 0 \\rangle^{\\otimes n}, and f(\\boldsymbol{\\theta}) = \\langle \\psi(\\boldsymbol{\\theta}) \\rvert O \\lvert \\psi(\\boldsymbol{\\theta}) \\rangle for some observable O.\nMcClean–Boixo–Smelyanskiy–Babbush–Neven (2018), informally. Suppose the PQC is deep enough that U(\\boldsymbol{\\theta}) forms a 2-design on \\mathrm{SU}(2^n) when \\boldsymbol{\\theta} is sampled uniformly. Then for any parameter \\theta_k: \n\\mathbb{E}_{\\boldsymbol{\\theta}} \\left[ \\frac{\\partial f}{\\partial \\theta_k} \\right] = 0, \\qquad \\mathrm{Var}_{\\boldsymbol{\\theta}} \\left[ \\frac{\\partial f}{\\partial \\theta_k} \\right] \\in O(2^{-n}).\n\nOperational consequence. To detect the direction of descent, a shot-based parameter-shift estimator of the gradient needs N shots such that the sample standard deviation \\propto 1/\\sqrt{N} is below the true gradient. With true gradient O(2^{-n/2}) (square root of variance), the shot count must be N = \\Omega(2^n). Training time is exponential in the qubit count. “Scale up the circuit” is structurally obstructed.\n“Sufficiently random” means what? The hypothesis is that the ansatz forms an approximate 2-design: that is, the first two moments of U(\\boldsymbol{\\theta}) averaged over \\boldsymbol{\\theta} match the moments of a uniformly random unitary. Standard hardware-efficient ansätze (RZ/RY/RZ + CNOT ring) satisfy this at depth O(\\mathrm{poly}(n)) (Harrow & Low 2009). Shallower circuits do not, which is why mitigation via shallow circuits works.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "6 · Barren plateaus — why QML training often fails"
+    ]
+  },
+  {
+    "objectID": "lectures/06-barren-plateaus.html#a-proof-sketch-via-weingarten-calculus",
+    "href": "lectures/06-barren-plateaus.html#a-proof-sketch-via-weingarten-calculus",
+    "title": "6 · Barren plateaus — why QML training often fails",
+    "section": "A proof sketch via Weingarten calculus",
+    "text": "A proof sketch via Weingarten calculus\nThe key computational tool is averaging polynomial functions of a Haar-random unitary over the unitary group \\mathcal{U}(d). For a 2-design, the first two moments are the same as for Haar.\nLemma (second-moment Haar formula). For A, B \\in \\mathrm{Mat}(d), \n\\int_{\\mathcal{U}(d)} U^\\dagger A U B U^\\dagger A' U B'\\, dU = \\frac{1}{d^2 - 1}\\big[\\mathrm{Tr}(A A') \\mathrm{Tr}(B) \\mathrm{Tr}(B') + \\mathrm{Tr}(A)\\mathrm{Tr}(A')\\mathrm{Tr}(BB')\\big] - (\\text{lower order}),\n with the Weingarten function \\mathrm{Wg} giving the exact coefficients. For large d = 2^n the leading terms dominate.\nSetup. Decompose U(\\boldsymbol{\\theta}) = U_B \\cdot V(\\theta_k) \\cdot U_A, where V(\\theta_k) = e^{-i \\theta_k G/2} is the gate whose parameter we differentiate (generator G with eigenvalues \\pm 1), and U_A, U_B are the fixed parts before and after. The gradient is \n\\frac{\\partial f}{\\partial \\theta_k} = -i \\langle 0 \\rvert U_A^\\dagger V^\\dagger [G, U_B^\\dagger O U_B] V U_A \\lvert 0 \\rangle / 2.\n\nTaking the expectation over \\boldsymbol{\\theta}. The parameter assumption is that U_A and U_B each separately form a 2-design (this is the “sufficiently expressive on both sides” hypothesis). Apply the Haar formula to each in turn. The first moment vanishes because \\mathbb{E}[U \\rho U^\\dagger] = I/d (the maximally mixed state) and \\mathrm{Tr}[G \\cdot I/d] = 0 for traceless G.\nFor the variance, the second-moment computation gives, after algebra, \n\\mathrm{Var}\\left[\\frac{\\partial f}{\\partial \\theta_k}\\right] = \\frac{1}{2(d^2 - 1)}\\big(\\mathrm{Tr}[O^2] - \\mathrm{Tr}[O]^2 / d\\big) \\cdot (\\text{similar factor with } G).\n With d = 2^n, the prefactor is O(2^{-2n}). For O a bounded-norm observable with \\mathrm{Tr}[O^2] = O(d) (typical), the variance is O(2^{-n}), matching McClean et al. \\blacksquare\nThe intuition: if a circuit is sufficiently random that its output distribution looks maximally mixed, then local perturbations of a parameter produce a signal that is exponentially small in the dimension. There is no “direction” for an optimiser to see.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "6 · Barren plateaus — why QML training often fails"
+    ]
+  },
+  {
+    "objectID": "lectures/06-barren-plateaus.html#barren-plateaus-beyond-the-2-design-regime",
+    "href": "lectures/06-barren-plateaus.html#barren-plateaus-beyond-the-2-design-regime",
+    "title": "6 · Barren plateaus — why QML training often fails",
+    "section": "Barren plateaus beyond the 2-design regime",
+    "text": "Barren plateaus beyond the 2-design regime\nThe original 2018 result requires the ansatz to form a 2-design. A series of follow-ups generalised:\n\nCerezo et al. (2021, Nature Communications). Even for shallow circuits (O(\\log n) depth), a global observable like O = \\lvert 0 \\rangle \\langle 0 \\rvert^{\\otimes n} produces exponentially vanishing gradients. Local observables (O = \\lvert 0 \\rangle \\langle 0 \\rvert \\otimes I^{\\otimes n-1}) have O(\\mathrm{poly}(n)) gradient variance on shallow circuits. The combination of shallow circuit + local observable is a viable mitigation.\nNoise-induced barren plateaus (Wang et al. 2021, Nature Communications). Noisy hardware produces an additional source of plateau: as circuit depth grows, the noisy state converges to the maximally mixed state regardless of parameters, and gradients vanish from the noise model itself. This is not avoided by changing the ansatz — it is a hardware-fidelity problem.\nEntanglement-induced barren plateaus (Marrero, Kieferová, Wiebe 2021, PRX Quantum). Even for non-2-design ansätze, high entanglement entropy between the target qubits and an environment produces plateaus.\nBarren plateaus from problem symmetry (Fontana et al. 2024, Nature Communications, and arXiv:2309.07902). A unified Lie-algebraic framework: the gradient variance is governed by the dynamical Lie algebra of the ansatz generators. Exponentially large DLA → plateau. Polynomially small DLA → no plateau.\n\nThe Fontana et al. result is important because it ties the diverse barren-plateau phenomena to a single algebraic invariant. The practical consequence: when you design a problem-informed ansatz, you are implicitly restricting the DLA, and that is what lets you escape the plateau.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "6 · Barren plateaus — why QML training often fails"
+    ]
+  },
+  {
+    "objectID": "lectures/06-barren-plateaus.html#three-families-of-mitigation",
+    "href": "lectures/06-barren-plateaus.html#three-families-of-mitigation",
+    "title": "6 · Barren plateaus — why QML training often fails",
+    "section": "Three families of mitigation",
+    "text": "Three families of mitigation\n\n1. Local observables on shallow circuits (Cerezo et al. 2021)\nUse a local cost function — one that depends only on a constant number of qubits — and a circuit of depth O(\\log n). The gradient variance is then O(1/\\mathrm{poly}(n)) instead of O(2^{-n}).\nCost. The local observable may not be the thing you want to optimise. For VQE, the energy is not local in general; for classification, the single-qubit Z expectation is local but might not capture the data. You trade trainability for alignment to your true objective.\n\n\n2. Problem-informed ansätze\nUCCSD for chemistry; QAOA for combinatorial optimisation; equivariant circuits for problems with known symmetries. These ansätze explore a submanifold of \\mathrm{SU}(2^n) whose DLA is polynomial in n, and consequently gradients do not vanish exponentially.\nCost. You need to know enough about the problem to design the ansatz. For VQE this means understanding the fermionic excitation structure; for QAOA this means a good cost Hamiltonian; for equivariant circuits this means knowing the symmetry group.\n\n\n3. Structured initialisation\nInstead of initialising \\boldsymbol{\\theta} uniformly over [0, 2\\pi)^p, start from a point where the circuit is close to the identity. Specifically:\n\nIdentity initialisation (Grant, Wossnig, Ostaszewski, Benedetti 2019): initialise so that U(\\boldsymbol{\\theta}_0) = I and the circuit does nothing, then train away from identity. In early training the circuit is near identity, far from the 2-design regime, and gradients are non-trivial. Not a cure — once training proceeds to a 2-design-like point, the plateau reasserts itself.\nLayer-wise training (Skolik et al. 2021): train one layer at a time, holding deeper layers at identity. Each layer sees a less-random effective circuit and trains locally.\nGaussian / small-angle initialisation: scale initial parameters by 1/\\sqrt{p} or similar. Helps empirically; theoretical analysis in Zhang, Gao, Yuan (2022, Nature Communications).\nClassical pretraining: solve a classical surrogate of the problem, map the solution back to QC parameters as a warm start. Standard in QAOA (Egger, Marecek, Woerner 2021).\n\nCost. Structured initialisation delays the plateau; it does not eliminate it. If optimisation needs many steps to find a solution, the parameters drift into the 2-design regime and gradients vanish anyway.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "6 · Barren plateaus — why QML training often fails"
+    ]
+  },
+  {
+    "objectID": "lectures/06-barren-plateaus.html#diagnosing-a-barren-plateau-in-practice",
+    "href": "lectures/06-barren-plateaus.html#diagnosing-a-barren-plateau-in-practice",
+    "title": "6 · Barren plateaus — why QML training often fails",
+    "section": "Diagnosing a barren plateau in practice",
+    "text": "Diagnosing a barren plateau in practice\nBefore launching a long VQA training, check whether you are in a plateau regime. Three practical diagnostics:\n\n\nCode\n# requires: pennylane&gt;=0.36, numpy, matplotlib\n# install: pip install pennylane numpy matplotlib\n\nimport pennylane as qml\nfrom pennylane import numpy as pnp\nimport numpy as np\nimport matplotlib.pyplot as plt\n\ndef hardware_efficient_ansatz(params, n_qubits, n_layers):\n    for layer in range(n_layers):\n        for q in range(n_qubits):\n            qml.RZ(params[layer, q, 0], wires=q)\n            qml.RY(params[layer, q, 1], wires=q)\n            qml.RZ(params[layer, q, 2], wires=q)\n        for q in range(n_qubits):\n            qml.CNOT(wires=[q, (q + 1) % n_qubits])\n\ndef gradient_variance(n_qubits, n_layers, n_samples=100, seed=0):\n    dev = qml.device(\"default.qubit\", wires=n_qubits)\n    rng = np.random.default_rng(seed)\n\n    @qml.qnode(dev, diff_method=\"parameter-shift\")\n    def circuit(params):\n        hardware_efficient_ansatz(params, n_qubits, n_layers)\n        return qml.expval(qml.PauliZ(0))\n\n    grads = []\n    for _ in range(n_samples):\n        params = pnp.array(\n            rng.uniform(0, 2 * np.pi, (n_layers, n_qubits, 3)),\n            requires_grad=True,\n        )\n        g = qml.grad(circuit)(params)\n        grads.append(g[0, 0, 0])              # a single parameter\n    return np.var(grads)\n\n# Sweep over qubit counts for a fixed-depth ansatz.\n# Deep enough to approximate a 2-design.\nn_qubits_list = [2, 4, 6, 8]\nvariances = [gradient_variance(n, n_layers=5) for n in n_qubits_list]\n\nfor n, v in zip(n_qubits_list, variances):\n    print(f\"n = {n:2d}:  Var(grad) = {v:.5f}   (2^-n = {2.0**-n:.5f})\")\n\n\nThe expected pattern: Var(grad) falls by a factor of roughly 2 for each additional qubit. On a log plot, variance versus n looks like a straight line with slope -\\log_{10} 2 \\approx -0.301.\nThree signs you’re in a barren plateau regime in production training:\n\nGradient magnitudes are consistent with shot noise alone — if the parameter-shift estimator returns gradients of magnitude \\lesssim 1/\\sqrt{N_{\\text{shots}}}, you are not seeing real signal.\nThe loss plateaus near the initialisation value and shows no systematic trend.\nThe variance of the gradient across different random initialisations is at the level of the shot noise. If so, the gradient has no coherent direction.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "6 · Barren plateaus — why QML training often fails"
+    ]
+  },
+  {
+    "objectID": "lectures/06-barren-plateaus.html#the-trainability-vs-simulability-tension-2023",
+    "href": "lectures/06-barren-plateaus.html#the-trainability-vs-simulability-tension-2023",
+    "title": "6 · Barren plateaus — why QML training often fails",
+    "section": "The trainability-vs-simulability tension (2023+)",
+    "text": "The trainability-vs-simulability tension (2023+)\nA line of work started by Cerezo and co-authors (arXiv:2312.09121 and successors through 2024) makes a provocative claim. Roughly: every mitigation that provably avoids barren plateaus also makes the circuit classically simulable.\nThe argument: barren plateaus arise when the ansatz has an exponentially large dynamical Lie algebra. Mitigations (shallow depth, problem-informed structure, symmetry respect) all correspond to polynomially bounded DLAs. A polynomially bounded DLA means the Heisenberg-picture evolution of operators stays within a polynomial-size subspace, and that subspace can be classically simulated by tracking the subspace basis.\nStatus. This is a conjecture backed by several specific instances (QAOA at constant depth is classically simulable by polynomial-time algorithms on sparse graphs; shallow-circuit + local-observable VQAs often have efficient classical surrogates; matchgate / IQP / near-Clifford circuits are all simulable). No fully general proof exists as of 2026. The conjecture, if correct, would imply that generic VQAs with trainability guarantees have no quantum advantage — the quantum advantage would live in the untrainable regime.\nThe research community is actively debating whether this cap is fundamental or whether a clever construction escapes it. The honest reading as of 2026: the burden of proof is on a VQA paper to show that its result does not fall into the known classically-simulable regimes. Many published “quantum machine learning” results do not pass this bar.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "6 · Barren plateaus — why QML training often fails"
+    ]
+  },
+  {
+    "objectID": "lectures/06-barren-plateaus.html#honest-caveats",
+    "href": "lectures/06-barren-plateaus.html#honest-caveats",
+    "title": "6 · Barren plateaus — why QML training often fails",
+    "section": "Honest caveats",
+    "text": "Honest caveats\n\nThe barren plateau result is a statement about random initialisation on generic ansätze. It does not say that no specific (\\boldsymbol{\\theta}, \\text{ansatz}) combination works; it says that if you draw at random, you have exponentially bad odds.\nMitigations exist and empirically work on small (n \\le 20) problems. Whether they scale to the qubit counts that could offer quantum advantage is unknown.\nThe trainability-vs-simulability conjecture is contested. Do not cite it as settled fact.\n“No barren plateau was observed in our experiment” is not evidence of absence — small-n experiments are below the regime where the exponential decay dominates. Always check gradient variance as a function of n.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "6 · Barren plateaus — why QML training often fails"
+    ]
+  },
+  {
+    "objectID": "lectures/06-barren-plateaus.html#references",
+    "href": "lectures/06-barren-plateaus.html#references",
+    "title": "6 · Barren plateaus — why QML training often fails",
+    "section": "References",
+    "text": "References\n\nMcClean, J. R., Boixo, S., Smelyanskiy, V. N., Babbush, R., & Neven, H. (2018). “Barren plateaus in quantum neural network training landscapes.” Nature Communications, 9, 4812. arXiv:1803.11173. [canonical]\nCerezo, M., Sone, A., Volkoff, T., Cincio, L., & Coles, P. J. (2021). “Cost function dependent barren plateaus in shallow parameterized quantum circuits.” Nature Communications, 12, 1791. arXiv:2001.00550. [canonical] Local-observable mitigation.\nWang, S., Fontana, E., Cerezo, M., Sharma, K., Sone, A., Cincio, L., & Coles, P. J. (2021). “Noise-induced barren plateaus in variational quantum algorithms.” Nature Communications, 12, 6961. arXiv:2007.14384. [canonical]\nMarrero, C. O., Kieferová, M., & Wiebe, N. (2021). “Entanglement-induced barren plateaus.” PRX Quantum, 2, 040316. arXiv:2010.15968. [canonical]\nFontana, E., Herman, D., Chakrabarti, S., Kumar, N., Yalovetzky, R., Heredge, J., Sureshbabu, S. H., & Pistoia, M. (2024). “Characterizing barren plateaus in quantum ansätze with the adjoint representation.” Nature Communications, 15, 7171. arXiv:2309.07902. [canonical]\nGrant, E., Wossnig, L., Ostaszewski, M., & Benedetti, M. (2019). “An initialization strategy for addressing barren plateaus in parametrized quantum circuits.” Quantum, 3, 214. arXiv:1903.05076. [canonical]\nSkolik, A., McClean, J. R., Mohseni, M., van der Smagt, P., & Leib, M. (2021). “Layerwise learning for quantum neural networks.” Quantum Machine Intelligence, 3, 5. arXiv:2006.14904. [canonical]\nZhang, K., Gao, L., & Yuan, X. (2022). “Escaping from the barren plateau via Gaussian initializations in deep variational quantum circuits.” Nature Communications, 13, 7925. arXiv:2203.09376. [canonical]\nHarrow, A. W. & Low, R. A. (2009). “Random quantum circuits are approximate 2-designs.” Communications in Mathematical Physics, 291, 257–302. arXiv:0802.1919. [canonical]\nCerezo, M., Larocca, M., García-Martín, D., Diaz, N. L., Braccia, P., Fontana, E., Rudolph, M. S., Bermejo, P., Ijaz, A., Thanasilp, S., Anschuetz, E. R., & Holmes, Z. (2024). “Does provable absence of barren plateaus imply classical simulability? Or, why we need to rethink variational quantum computing.” arXiv:2312.09121. [preprint, unverified]\nEgger, D. J., Marecek, J., & Woerner, S. (2021). “Warm-starting quantum optimization.” Quantum, 5, 479. arXiv:2009.10095. [canonical]",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "6 · Barren plateaus — why QML training often fails"
+    ]
+  },
+  {
+    "objectID": "lectures/06-barren-plateaus.html#next",
+    "href": "lectures/06-barren-plateaus.html#next",
+    "title": "6 · Barren plateaus — why QML training often fails",
+    "section": "Next",
+    "text": "Next\n→ Lecture 7 · When does quantum ML actually beat classical ML? — the course’s honest conclusion. A survey of what the current evidence supports, where the defensible applications live, and how to read a QML paper critically.",
     "crumbs": [
       "Overview",
       "Lectures",
@@ -117,7 +213,139 @@
     "href": "lectures/04-vqe.html",
     "title": "4 · Variational Quantum Eigensolver (VQE)",
     "section": "",
-    "text": "To be written: the Rayleigh-Ritz variational principle · Hamiltonian decomposition into Pauli strings · hardware-efficient ansätze vs chemically-motivated ansätze · ADAPT-VQE · error mitigation · known classical-competitive results (STO-3G hydrogen, lithium hydride) and known hard instances (strongly-correlated electrons).\n→ Lecture 5 · Quantum Approximate Optimization Algorithm (QAOA)\n\n\n\n\n\n Back to top",
+    "text": "By the end of this page you’ll be able to:\n\nState the Rayleigh–Ritz variational principle and explain why minimising \\langle \\psi(\\boldsymbol{\\theta}) \\rvert H \\lvert \\psi(\\boldsymbol{\\theta}) \\rangle over a parameterised family returns an upper bound on the ground-state energy.\nConvert a second-quantised molecular Hamiltonian into a qubit Hamiltonian via Jordan–Wigner or Bravyi–Kitaev, read off its decomposition into Pauli strings, and estimate the shot cost of measuring \\langle H \\rangle to chemical accuracy (\\sim 1.6 mHa).\nChoose between UCCSD, k-UpCCGSD, and hardware-efficient ansätze on the basis of problem knowledge, qubit count, and barren-plateau risk.\nGroup commuting Pauli strings to reduce measurement cost, pick a classical optimiser appropriate to shot-noisy gradients, and run a working H2 VQE example end-to-end in PennyLane.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "4 · Variational Quantum Eigensolver (VQE)"
+    ]
+  },
+  {
+    "objectID": "lectures/04-vqe.html#what-youll-get-from-this-lecture",
+    "href": "lectures/04-vqe.html#what-youll-get-from-this-lecture",
+    "title": "4 · Variational Quantum Eigensolver (VQE)",
+    "section": "",
+    "text": "By the end of this page you’ll be able to:\n\nState the Rayleigh–Ritz variational principle and explain why minimising \\langle \\psi(\\boldsymbol{\\theta}) \\rvert H \\lvert \\psi(\\boldsymbol{\\theta}) \\rangle over a parameterised family returns an upper bound on the ground-state energy.\nConvert a second-quantised molecular Hamiltonian into a qubit Hamiltonian via Jordan–Wigner or Bravyi–Kitaev, read off its decomposition into Pauli strings, and estimate the shot cost of measuring \\langle H \\rangle to chemical accuracy (\\sim 1.6 mHa).\nChoose between UCCSD, k-UpCCGSD, and hardware-efficient ansätze on the basis of problem knowledge, qubit count, and barren-plateau risk.\nGroup commuting Pauli strings to reduce measurement cost, pick a classical optimiser appropriate to shot-noisy gradients, and run a working H2 VQE example end-to-end in PennyLane.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "4 · Variational Quantum Eigensolver (VQE)"
+    ]
+  },
+  {
+    "objectID": "lectures/04-vqe.html#why-vqe-is-the-most-defensible-qml-application",
+    "href": "lectures/04-vqe.html#why-vqe-is-the-most-defensible-qml-application",
+    "title": "4 · Variational Quantum Eigensolver (VQE)",
+    "section": "Why VQE is the most defensible QML application",
+    "text": "Why VQE is the most defensible QML application\nVQE’s input is a quantum Hamiltonian; its output is a scalar — the ground-state energy. The pipeline exploits the only property that distinguishes quantum computing from classical: a quantum register natively represents states in \\mathbb{C}^{2^n}, which is where the eigenvectors of H live.\nFor molecules this matters because the dimension of the configuration space grows combinatorially with the number of orbitals and electrons. Classical quantum-chemistry methods (CCSD, CCSD(T), DMRG, selected CI) approximate the ground state within a tractable subspace — and on strongly correlated systems where that subspace is not a good approximation, they degrade. The hope of VQE is that a quantum computer avoids the subspace restriction by working directly in the full Fock space.\nThe honest status as of 2026: VQE has been demonstrated end-to-end on hardware for small molecules (H2, LiH, H2O, BeH2 at STO-3G; see Peruzzo et al. 2014; Kandala et al. 2017; Google Quantum AI 2020). It has not beaten strong classical baselines on any molecule of commercial relevance. The research question — whether scaling quantum hardware eventually opens a regime where classical degrades faster than quantum error accumulates — is open and will likely be open for some years.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "4 · Variational Quantum Eigensolver (VQE)"
+    ]
+  },
+  {
+    "objectID": "lectures/04-vqe.html#the-rayleighritz-variational-principle",
+    "href": "lectures/04-vqe.html#the-rayleighritz-variational-principle",
+    "title": "4 · Variational Quantum Eigensolver (VQE)",
+    "section": "The Rayleigh–Ritz variational principle",
+    "text": "The Rayleigh–Ritz variational principle\nLet H be a Hermitian operator with ground-state energy E_0 = \\min \\mathrm{spec}(H). For any normalised \\lvert \\psi \\rangle, \n\\langle \\psi \\rvert H \\lvert \\psi \\rangle = \\sum_k \\lvert c_k \\rvert^2 E_k \\ge E_0,\n with equality iff \\lvert \\psi \\rangle is in the ground-state eigenspace of H. Pick a family \\{\\lvert \\psi(\\boldsymbol{\\theta}) \\rangle : \\boldsymbol{\\theta} \\in \\mathbb{R}^p\\} and minimise: \nE_\\star = \\min_{\\boldsymbol{\\theta}} \\langle \\psi(\\boldsymbol{\\theta}) \\rvert H \\lvert \\psi(\\boldsymbol{\\theta}) \\rangle \\ge E_0.\n The quality of E_\\star as an approximation to E_0 depends on whether the parameterised family contains a state close to the true ground state. Everything else — encoding, measurement, optimisation — is machinery.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "4 · Variational Quantum Eigensolver (VQE)"
+    ]
+  },
+  {
+    "objectID": "lectures/04-vqe.html#from-molecule-to-qubit-hamiltonian",
+    "href": "lectures/04-vqe.html#from-molecule-to-qubit-hamiltonian",
+    "title": "4 · Variational Quantum Eigensolver (VQE)",
+    "section": "From molecule to qubit Hamiltonian",
+    "text": "From molecule to qubit Hamiltonian\n\nSecond quantisation\nFor a molecule with M spin-orbitals and electrons interacting via Coulomb repulsion, the Born–Oppenheimer Hamiltonian in second quantisation is \nH = \\sum_{pq} h_{pq}\\, a_p^\\dagger a_q + \\tfrac{1}{2} \\sum_{pqrs} h_{pqrs}\\, a_p^\\dagger a_q^\\dagger a_r a_s,\n where a_p^\\dagger, a_p are fermionic creation/annihilation operators on orbital p, and h_{pq}, h_{pqrs} are one- and two-electron integrals computed classically from the orbital basis (STO-3G, 6-31G, cc-pVDZ, …).\n\n\nQubit mapping\nTo run on a quantum computer we need to represent fermionic operators by Pauli operators acting on qubits. Two common maps:\n\nJordan–Wigner (JW): a_j = \\tfrac{1}{2}(X_j + i Y_j) \\prod_{k&lt;j} Z_k. One qubit per spin-orbital. Preserves locality of one-body terms but introduces non-local Z strings for two-body terms.\nBravyi–Kitaev (BK): also one qubit per spin-orbital, but reorganises the parity information to give operator weight O(\\log M) rather than O(M) for fermionic operators.\n\nIn both cases the result is a qubit Hamiltonian \nH = \\sum_j c_j P_j, \\qquad P_j = \\sigma_{j,1} \\otimes \\cdots \\otimes \\sigma_{j,n}, \\quad \\sigma_{j,k} \\in \\{I, X, Y, Z\\},\n a sum of Pauli strings with real coefficients. H2 at STO-3G, Jordan–Wigner, 4 qubits: 15 Pauli strings. LiH at STO-3G, Jordan–Wigner, 12 qubits (after freezing core and virtual orbitals, often reduced to 4 active qubits): roughly 40 Pauli strings. The count grows polynomially in M, typically as O(M^4).\n\n\nMeasurement cost\nFor each Pauli string P_j, we measure \\langle P_j \\rangle by preparing \\lvert \\psi(\\boldsymbol{\\theta}) \\rangle, rotating each qubit to the eigenbasis of its single-qubit Pauli factor (Hadamard for X, S†H for Y, identity for Z or I), measuring in the computational basis, and computing the parity of the relevant qubits. Each \\langle P_j \\rangle is a \\pm 1 random variable, so estimating it to additive precision \\epsilon_j costs O(1/\\epsilon_j^2) shots.\nThe total variance of \\langle H \\rangle = \\sum_j c_j \\langle P_j \\rangle is bounded by (triangle inequality): \n\\mathrm{Var}[\\widehat{\\langle H \\rangle}] \\le \\Big(\\sum_j \\lvert c_j \\rvert / \\sqrt{N_j}\\Big)^2,\n with N_j shots on string j. Achieving chemical accuracy (\\lvert \\widehat{\\langle H \\rangle} - \\langle H \\rangle \\rvert &lt; 1.6 \\text{ mHa}) requires, with optimal shot allocation (Wecker, Hastings, Troyer 2015), \nN_{\\text{total}} \\sim \\Big(\\sum_j \\lvert c_j \\rvert\\Big)^2 / \\epsilon^2.\n For H2 the Pauli coefficients \\sum_j \\lvert c_j \\rvert \\approx 1 Ha, so chemical-accuracy evaluation of \\langle H \\rangle once costs \\sim 10^5 shots. Then gradient descent multiplies by the number of parameters and optimiser steps. For the full UCCSD ansatz on LiH that is \\sim 10^8 shots per VQE run — tractable on simulators, borderline on current hardware.\n\n\nMeasurement grouping\nPauli strings P_i, P_j that commute qubit-wise (every single-qubit factor commutes at every position — i.e., the single-qubit factors at each site all come from a commuting set like \\{I, Z\\} or \\{I, X\\}) can be measured simultaneously from the same post-rotation measurement set. Partitioning the full Pauli-string list into minimum-size qubit-wise-commuting groups is a graph colouring problem (greedy heuristics work well; this is what PennyLane and Qiskit do under the hood).\nGrouping typically reduces measurement cost by a factor of 2–5x for small molecules. More aggressive grouping, using full commutativity (not just qubit-wise), can give additional gains at the cost of more complex basis-change circuits (Verteletskyi, Yen, Izmaylov 2020).",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "4 · Variational Quantum Eigensolver (VQE)"
+    ]
+  },
+  {
+    "objectID": "lectures/04-vqe.html#ansatz-choices",
+    "href": "lectures/04-vqe.html#ansatz-choices",
+    "title": "4 · Variational Quantum Eigensolver (VQE)",
+    "section": "Ansatz choices",
+    "text": "Ansatz choices\n\nUCCSD — Unitary Coupled Cluster Singles and Doubles\nThe gold-standard chemistry-motivated ansatz: \n\\lvert \\psi_{\\text{UCCSD}}(\\boldsymbol{\\theta}) \\rangle = e^{T(\\boldsymbol{\\theta}) - T(\\boldsymbol{\\theta})^\\dagger} \\lvert \\text{HF} \\rangle,\n where \\lvert \\text{HF} \\rangle is the Hartree–Fock reference state and T = T_1 + T_2 is the cluster operator with singles T_1 = \\sum_{ia} \\theta_i^a a_a^\\dagger a_i and doubles T_2 = \\sum_{ijab} \\theta_{ij}^{ab} a_a^\\dagger a_b^\\dagger a_i a_j.\nIn practice the exponential is Trotterised: \nU_{\\text{UCCSD}}(\\boldsymbol{\\theta}) \\approx \\prod_k e^{\\theta_k (\\tau_k - \\tau_k^\\dagger)},\n with each factor a Jordan-Wigner or Bravyi-Kitaev-encoded Pauli rotation.\n\nParameter count: O(M^2 N_e^2) for M spin-orbitals and N_e electrons. H2 at STO-3G: 3 parameters. LiH: around 24 parameters before any symmetry reduction.\nBarren-plateau risk: low. The ansatz is heavily problem-informed and the parameters sit near the HF amplitudes, which are non-random.\nCircuit depth: the Trotterised exponential of all fermionic excitations produces deep circuits. For LiH, raw UCCSD depth exceeds what noisy hardware can run.\n\n\n\nk-UpCCGSD and ADAPT-VQE\nk-UpCCGSD (unitary pair coupled-cluster generalised singles and doubles) is a truncation of UCCSD using only paired excitations, repeated k times. Shallower than UCCSD; often matches its accuracy on small molecules. Reference: Lee et al. (2019, JCTC).\nADAPT-VQE (Grimsley, Economou, Barnes, Mayhall 2019) builds the ansatz adaptively. Start with Hartree–Fock. At each step, compute the gradients of all candidate excitations and add the one with largest gradient. Stop when the gradient norm falls below a threshold. The result is a problem-specific ansatz that is typically much more compact than UCCSD.\n\n\nHardware-efficient\nStandard HEA (RZ/RY/RZ rotations + CNOT ring, L layers). Does not know about fermions, electrons, or orbitals. Appeals because it is short and runnable on current devices. Downsides: particle number is not conserved, so the ansatz searches over unphysical states; barren-plateau risk is high; convergence is often to spurious local minima.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "4 · Variational Quantum Eigensolver (VQE)"
+    ]
+  },
+  {
+    "objectID": "lectures/04-vqe.html#classical-optimiser",
+    "href": "lectures/04-vqe.html#classical-optimiser",
+    "title": "4 · Variational Quantum Eigensolver (VQE)",
+    "section": "Classical optimiser",
+    "text": "Classical optimiser\nThe classical loop sees a shot-noisy loss \\widehat{\\langle H \\rangle}(\\boldsymbol{\\theta}) and shot-noisy parameter-shift gradients. Three practical choices:\n\nCOBYLA: gradient-free, trust-region-like. Robust to noise; slow near the optimum. Works well in low dimensions (p \\lesssim 20).\nSPSA (Spall 1992): two function evaluations per step regardless of parameter count. Well-suited to noisy, high-dimensional problems. Widely used in VQE.\nAdam with parameter-shift: full gradient at every step, uses momentum. Expensive but can converge faster per iteration in low-noise settings.\n\nFor near-term devices, SPSA and COBYLA dominate the production VQE literature. On simulators, Adam is standard.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "4 · Variational Quantum Eigensolver (VQE)"
+    ]
+  },
+  {
+    "objectID": "lectures/04-vqe.html#h2-at-sto-3g-the-working-example",
+    "href": "lectures/04-vqe.html#h2-at-sto-3g-the-working-example",
+    "title": "4 · Variational Quantum Eigensolver (VQE)",
+    "section": "H2 at STO-3G: the working example",
+    "text": "H2 at STO-3G: the working example\nH2 in the STO-3G basis has 4 spin-orbitals. Freezing is not needed; the full Hamiltonian maps to 4 qubits under Jordan–Wigner (reducible to 2 qubits via Z2 symmetries, but we won’t do that here).\n\n\nCode\n# requires: pennylane&gt;=0.36, pennylane-qchem&gt;=0.36, numpy, matplotlib\n# install: pip install pennylane pennylane-qchem numpy matplotlib\n\nimport pennylane as qml\nfrom pennylane import numpy as pnp\nimport numpy as np\n\n# 1. Build the H2 molecule and Hamiltonian at R = 0.742 Å (equilibrium).\nsymbols = [\"H\", \"H\"]\ngeometry = pnp.array([[0.0, 0.0, 0.0],\n                      [0.0, 0.0, 1.4]], requires_grad=False)  # atomic units\n\nH, n_qubits = qml.qchem.molecular_hamiltonian(\n    symbols,\n    geometry,\n    basis=\"sto-3g\",\n    mapping=\"jordan_wigner\",\n)\nprint(f\"Qubits: {n_qubits}\")\nprint(f\"Number of Pauli strings: {len(H.terms()[0])}\")\n\n# 2. Reference energies.\nhf_state = qml.qchem.hf_state(electrons=2, orbitals=n_qubits)\nprint(f\"HF reference: {hf_state}\")\n\n# 3. UCCSD ansatz.\nsingles, doubles = qml.qchem.excitations(electrons=2, orbitals=n_qubits)\ns_wires, d_wires = qml.qchem.excitations_to_wires(singles, doubles)\nn_params = len(singles) + len(doubles)\nprint(f\"UCCSD parameters: {n_params}\")\n\ndev = qml.device(\"default.qubit\", wires=n_qubits)\n\n@qml.qnode(dev, diff_method=\"parameter-shift\")\ndef circuit(params):\n    qml.UCCSD(params, wires=range(n_qubits),\n              s_wires=s_wires, d_wires=d_wires,\n              init_state=hf_state)\n    return qml.expval(H)\n\n# 4. Optimise.\nparams = pnp.zeros(n_params, requires_grad=True)   # initialise at HF\nopt = qml.GradientDescentOptimizer(stepsize=0.4)\nenergies = []\nfor step in range(30):\n    params, energy = opt.step_and_cost(circuit, params)\n    energies.append(energy)\n    if step % 5 == 0:\n        print(f\"step {step:3d}  E = {energy:.6f} Ha\")\n\nexact_energy = -1.137270  # FCI reference for H2/STO-3G at R=0.742Å\nprint(f\"\\nFinal VQE energy: {energies[-1]:.6f} Ha\")\nprint(f\"FCI reference:    {exact_energy:.6f} Ha\")\nprint(f\"Error:            {(energies[-1] - exact_energy) * 1000:.3f} mHa\")\n\n\nOn the analytic (shot-free) simulator this converges to the FCI (full configuration interaction) energy within tenths of a millihartree in 20–30 iterations. Chemical accuracy (1.6 mHa) is reached easily. On a shot-based device with N = 1000 shots per Pauli-string evaluation, you would need measurement grouping and 5–10× more iterations before the shot noise is tight enough to resolve chemical accuracy.\nTo reproduce the full dissociation curve, loop over bond distances and re-run the optimisation at each. The “unitary coupled cluster” ansatz handles the dissociation limit where RHF coupled cluster fails — this is the regime where VQE is defensibly interesting, because the classical-method accuracy degrades while UCCSD remains well-defined.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "4 · Variational Quantum Eigensolver (VQE)"
+    ]
+  },
+  {
+    "objectID": "lectures/04-vqe.html#scaling-honestly",
+    "href": "lectures/04-vqe.html#scaling-honestly",
+    "title": "4 · Variational Quantum Eigensolver (VQE)",
+    "section": "Scaling, honestly",
+    "text": "Scaling, honestly\nThe VQE literature contains many “we ran VQE on molecule X” papers. To evaluate them, ask:\n\nWhat is the active space? Many papers reduce the problem to 2–6 active orbitals by hand. The result is a VQE on a small Hamiltonian, not a VQE on the full molecule. The classical-method comparison must be to the same active space.\nWhat is the classical reference? “FCI” in a small active space is tractable classically — the quantum computer is reproducing a computation a laptop can do in seconds. The claim of interest is beating FCI in an active space large enough that FCI is intractable, which no VQE result has yet achieved.\nWhat is the error-mitigation overhead? Published results often use zero-noise extrapolation, probabilistic error cancellation, or symmetry-based post-selection, each of which multiplies the shot count by 10–100×. The energy after mitigation is what you want to see.\nWhat is the total shot count? Chemical accuracy on LiH with full UCCSD requires \\sim 10^8–10^9 shots on current optimisers. On real hardware at \\sim kHz shot rates, that is days to weeks per bond length.\n\nThe frontier as of 2025–2026 is roughly: 20–40 qubits, up to \\sim 10 heavy atoms, in restricted active spaces, with substantial error mitigation, matching but not clearly exceeding CCSD(T) or DMRG. Not yet a commercial threat to classical quantum chemistry; a real research programme with real intellectual content.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "4 · Variational Quantum Eigensolver (VQE)"
+    ]
+  },
+  {
+    "objectID": "lectures/04-vqe.html#honest-caveats",
+    "href": "lectures/04-vqe.html#honest-caveats",
+    "title": "4 · Variational Quantum Eigensolver (VQE)",
+    "section": "Honest caveats",
+    "text": "Honest caveats\n\nVQE on small molecules is a solved demonstration, not a competitive production tool. CCSD(T) and DMRG beat it at the molecule sizes current hardware can handle.\nThe interesting frontier — strongly correlated electrons in transition-metal complexes, catalyst design, electronic structure of excited states — is beyond current qubit counts and gate fidelities. Advantage claims in this regime are extrapolations.\nThe barren-plateau problem bites UCCSD less than HEA, but it bites ADAPT-VQE when the ansatz grows large. For deeper circuits, the shot cost of a single gradient component grows rapidly.\nError mitigation is essential at current noise levels and consumes orders of magnitude of shots. The honest comparison to classical methods must include that overhead.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "4 · Variational Quantum Eigensolver (VQE)"
+    ]
+  },
+  {
+    "objectID": "lectures/04-vqe.html#references",
+    "href": "lectures/04-vqe.html#references",
+    "title": "4 · Variational Quantum Eigensolver (VQE)",
+    "section": "References",
+    "text": "References\n\nPeruzzo, A., McClean, J., Shadbolt, P., Yung, M.-H., Zhou, X.-Q., Love, P. J., Aspuru-Guzik, A., & O’Brien, J. L. (2014). “A variational eigenvalue solver on a photonic quantum processor.” Nature Communications, 5, 4213. arXiv:1304.3061. [canonical]\nMcClean, J. R., Romero, J., Babbush, R., & Aspuru-Guzik, A. (2016). “The theory of variational hybrid quantum-classical algorithms.” New Journal of Physics, 18, 023023. arXiv:1509.04279. [canonical]\nKandala, A., Mezzacapo, A., Temme, K., Takita, M., Brink, M., Chow, J. M., & Gambetta, J. M. (2017). “Hardware-efficient variational quantum eigensolver for small molecules and quantum magnets.” Nature, 549, 242–246. arXiv:1704.05018. [canonical]\nWecker, D., Hastings, M. B., & Troyer, M. (2015). “Progress towards practical quantum variational algorithms.” Physical Review A, 92, 042303. arXiv:1507.08969. [canonical] Shot-allocation analysis.\nGrimsley, H. R., Economou, S. E., Barnes, E., & Mayhall, N. J. (2019). “An adaptive variational algorithm for exact molecular simulations on a quantum computer.” Nature Communications, 10, 3007. arXiv:1812.11173. [canonical] ADAPT-VQE.\nLee, J., Huggins, W. J., Head-Gordon, M., & Whaley, K. B. (2019). “Generalized unitary coupled cluster wave functions for quantum computation.” Journal of Chemical Theory and Computation, 15, 311–324. arXiv:1810.02327. [canonical] k-UpCCGSD.\nVerteletskyi, V., Yen, T.-C., & Izmaylov, A. F. (2020). “Measurement optimization in the variational quantum eigensolver using a minimum clique cover.” Journal of Chemical Physics, 152, 124114. arXiv:1907.03358. [canonical]\nBravyi, S. B. & Kitaev, A. Y. (2002). “Fermionic quantum computation.” Annals of Physics, 298, 210–226. arXiv:quant-ph/0003137. [canonical] Bravyi-Kitaev mapping.\nGoogle Quantum AI (Arute, F. et al., 2020). “Hartree-Fock on a superconducting qubit quantum computer.” Science, 369, 1084–1089. arXiv:2004.04174. [canonical] 12-qubit H6, H8, H10, H12 experiments.\nCao, Y. et al. (2019). “Quantum chemistry in the age of quantum computing.” Chemical Reviews, 119, 10856–10915. arXiv:1812.09976. [canonical] Review article.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "4 · Variational Quantum Eigensolver (VQE)"
+    ]
+  },
+  {
+    "objectID": "lectures/04-vqe.html#next",
+    "href": "lectures/04-vqe.html#next",
+    "title": "4 · Variational Quantum Eigensolver (VQE)",
+    "section": "Next",
+    "text": "Next\n→ Lecture 5 · Quantum Approximate Optimization Algorithm (QAOA) — the sibling algorithm for combinatorial optimisation. Max-Cut as the canonical test problem, the original Farhi–Goldstone–Gutmann result, and the gap to Goemans–Williamson classical SDP.",
     "crumbs": [
       "Overview",
       "Lectures",
@@ -129,7 +357,127 @@
     "href": "lectures/02-variational-circuits.html",
     "title": "2 · Parameterised quantum circuits as ML models",
     "section": "",
-    "text": "To be written: the generic variational ansatz U(\\theta) · measurement observable \\langle O \\rangle_\\theta · parameter-shift rule (Schuld et al. 2019) · comparison to classical NNs · expressivity vs trainability trade-off.\n→ Lecture 3 · Quantum kernels\n\n\n\n\n\n Back to top",
+    "text": "By the end of this page you’ll be able to:\n\nWrite down a parameterised quantum circuit (PQC) as a composition of single-parameter rotations and fixed entanglers, and state the cost function a PQC optimises.\nDerive the parameter-shift rule for Pauli-rotation gates from the structure of the generator and apply it to compute an exact analytic gradient on hardware.\nDistinguish a hardware-efficient ansatz from a problem-informed ansatz, and say why the choice matters for trainability.\nImplement an end-to-end PQC training loop in PennyLane, with shot noise, that minimises a scalar observable.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "2 · Parameterised quantum circuits as ML models"
+    ]
+  },
+  {
+    "objectID": "lectures/02-variational-circuits.html#what-youll-get-from-this-lecture",
+    "href": "lectures/02-variational-circuits.html#what-youll-get-from-this-lecture",
+    "title": "2 · Parameterised quantum circuits as ML models",
+    "section": "",
+    "text": "By the end of this page you’ll be able to:\n\nWrite down a parameterised quantum circuit (PQC) as a composition of single-parameter rotations and fixed entanglers, and state the cost function a PQC optimises.\nDerive the parameter-shift rule for Pauli-rotation gates from the structure of the generator and apply it to compute an exact analytic gradient on hardware.\nDistinguish a hardware-efficient ansatz from a problem-informed ansatz, and say why the choice matters for trainability.\nImplement an end-to-end PQC training loop in PennyLane, with shot noise, that minimises a scalar observable.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "2 · Parameterised quantum circuits as ML models"
+    ]
+  },
+  {
+    "objectID": "lectures/02-variational-circuits.html#the-variational-template",
+    "href": "lectures/02-variational-circuits.html#the-variational-template",
+    "title": "2 · Parameterised quantum circuits as ML models",
+    "section": "The variational template",
+    "text": "The variational template\nA PQC is a unitary U(\\boldsymbol{\\theta}) \\in \\mathrm{SU}(2^n) with a parameter vector \\boldsymbol{\\theta} \\in \\mathbb{R}^p, applied to an initial state \\lvert \\psi_0 \\rangle (typically \\lvert 0 \\rangle^{\\otimes n} or a data-encoded state \\lvert \\phi(x) \\rangle). The “output” is the expectation value of some observable O — usually a sum of Pauli strings: \nf(\\boldsymbol{\\theta}; x) = \\langle \\psi_0 \\rvert U_\\phi(x)^\\dagger U(\\boldsymbol{\\theta})^\\dagger O\\, U(\\boldsymbol{\\theta}) U_\\phi(x) \\lvert \\psi_0 \\rangle.\n Training means: pick a loss \\mathcal{L}(\\boldsymbol{\\theta}) built from f on a dataset (or from f itself, when O is the Hamiltonian whose ground-state energy we are approximating), and run gradient descent on \\boldsymbol{\\theta}.\nThe quantum computer evaluates f. Everything else — the loss, the optimiser, the data pipeline — is classical. The design choices are:\n\nThe encoding U_\\phi(x): how classical inputs become quantum states.\nThe ansatz U(\\boldsymbol{\\theta}): what family of unitaries the parameters sweep out.\nThe observable O: what we measure and use as the model output.\nThe optimiser: how we update \\boldsymbol{\\theta} given shot-noise-corrupted gradient estimates.\n\nThe lecture focuses on the ansatz and the gradient. Encodings return in Lecture 3; observables are the subject of Lecture 4.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "2 · Parameterised quantum circuits as ML models"
+    ]
+  },
+  {
+    "objectID": "lectures/02-variational-circuits.html#two-families-of-ansatz",
+    "href": "lectures/02-variational-circuits.html#two-families-of-ansatz",
+    "title": "2 · Parameterised quantum circuits as ML models",
+    "section": "Two families of ansatz",
+    "text": "Two families of ansatz\n\nHardware-efficient\nA hardware-efficient ansatz (HEA) interleaves single-qubit rotations with a fixed entangling block that respects the native connectivity of the target device. The canonical form is: \nU_{\\text{HEA}}(\\boldsymbol{\\theta}) = \\prod_{\\ell=1}^{L} \\big[ W_{\\text{ent}} \\cdot \\bigotimes_{q=1}^{n} R_z(\\theta^{(\\ell)}_{q,3}) R_y(\\theta^{(\\ell)}_{q,2}) R_z(\\theta^{(\\ell)}_{q,1}) \\big],\n with W_{\\text{ent}} a fixed pattern of CNOTs or CZs, and L the number of layers. The family of unitaries reachable grows quickly with L: at sufficient depth, U_{\\text{HEA}} forms an approximate 2-design on \\mathrm{SU}(2^n).\nPractical appeal: short circuits, native gates, no need to know anything about the problem. Pedagogical appeal: easy to write down. Theoretical drawback: this is exactly the regime where McClean et al.’s barren-plateau theorem bites (Lecture 6).\n\n\nProblem-informed\nA problem-informed ansatz builds in known structure. Three canonical examples:\n\nUCCSD (Unitary Coupled Cluster Singles and Doubles) for molecular VQE: generators are the fermionic single- and double-excitation operators. The ansatz exactly reproduces the gold-standard classical CCSD wavefunction at trotterised depth; its parameters are the cluster amplitudes. See Lecture 4.\nQAOA for combinatorial optimisation: alternates a cost-Hamiltonian evolution e^{-i \\gamma_k H_C} with a mixer evolution e^{-i \\beta_k H_M}. The parameters are the evolution times. See Lecture 5.\nEquivariant / symmetry-respecting ansätze: build in known symmetries of the problem (particle-number conservation, spin-S^z conservation, permutation symmetry). Meyer et al. (2023, PRX Quantum) is the current reference. These restrict U to a subgroup of \\mathrm{SU}(2^n) that contains the target.\n\nProblem-informed ansätze typically have fewer parameters, reach the target with shallower circuits, and are less susceptible to barren plateaus. They cost you flexibility — you need to know enough about the problem to design them.\nThe honest tension: HEA is where almost all the “quantum neural networks on image data” papers live, and it is the regime where theoretical arguments against useful trainability are strongest. Problem-informed ansätze are where the defensible results sit, and they are harder to design.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "2 · Parameterised quantum circuits as ML models"
+    ]
+  },
+  {
+    "objectID": "lectures/02-variational-circuits.html#the-parameter-shift-rule",
+    "href": "lectures/02-variational-circuits.html#the-parameter-shift-rule",
+    "title": "2 · Parameterised quantum circuits as ML models",
+    "section": "The parameter-shift rule",
+    "text": "The parameter-shift rule\nTo train by gradient descent we need \\partial f / \\partial \\theta_i. A finite difference would need two evaluations per parameter at some step size \\epsilon and would introduce bias O(\\epsilon^2) plus amplified shot noise O(1/\\epsilon). We can do better.\nAny single-qubit Pauli rotation R_P(\\theta) = \\exp(-i\\theta P / 2), for P \\in \\{X, Y, Z\\}, has generator P/2 with eigenvalues \\pm 1/2. This is the key structural fact.\nClaim. If \\theta_i parameterises a gate of the form R_P(\\theta_i) = \\exp(-i\\theta_i P / 2) in an otherwise fixed circuit, then \n\\frac{\\partial f}{\\partial \\theta_i} = \\tfrac{1}{2} \\left[ f\\big(\\theta_i + \\tfrac{\\pi}{2}\\big) - f\\big(\\theta_i - \\tfrac{\\pi}{2}\\big) \\right],\n where f(\\theta_i \\pm \\pi/2) denotes the expectation value with \\theta_i shifted while all other parameters remain fixed.\nDerivation. Absorb all circuitry before and after the gate into unitaries V and W so that \nf(\\theta_i) = \\langle 0 \\rvert V^\\dagger R_P(\\theta_i)^\\dagger W^\\dagger O W R_P(\\theta_i) V \\lvert 0 \\rangle.\n Let \\rho = V \\lvert 0 \\rangle \\langle 0 \\rvert V^\\dagger and \\tilde O = W^\\dagger O W. Then f(\\theta_i) = \\mathrm{Tr}[\\tilde O\\, R_P(\\theta_i) \\rho R_P(\\theta_i)^\\dagger]. Compute the derivative using \\partial_\\theta R_P(\\theta) = -\\tfrac{i}{2} P R_P(\\theta): \n\\frac{\\partial f}{\\partial \\theta_i} = -\\tfrac{i}{2} \\mathrm{Tr}\\big[\\tilde O \\, [P, R_P(\\theta_i) \\rho R_P(\\theta_i)^\\dagger]\\big].\n Now use the identity, valid because P has eigenvalues \\pm 1 (so P^2 = I): \n-\\tfrac{i}{2} [P, A] = \\tfrac{1}{2}\\big[R_P(\\tfrac{\\pi}{2}) A R_P(\\tfrac{\\pi}{2})^\\dagger - R_P(-\\tfrac{\\pi}{2}) A R_P(-\\tfrac{\\pi}{2})^\\dagger\\big],\n which one verifies by expanding both sides on the \\pm 1 eigenspaces of P. Substitute A = R_P(\\theta_i) \\rho R_P(\\theta_i)^\\dagger and use R_P(\\alpha) R_P(\\beta) = R_P(\\alpha + \\beta). The result is exactly the parameter-shift formula above. \\blacksquare\nProperties of the formula.\n\nIt is exact, not an approximation. The two evaluations at \\theta_i \\pm \\pi/2 give the derivative without discretisation error.\nIt is hardware-native: the shifted circuits are the same circuit with one parameter changed. No ancilla, no controlled operations, no Hadamard test.\nIt inherits shot noise. If each f is estimated with N shots and variance \\sigma^2, the gradient estimate has variance \\sigma^2 / (2N) per shift pair. For p parameters, a full gradient costs 2pN shots.\n\nFor gates whose generator has more than two distinct eigenvalues (CRZ with arbitrary rotation angle, multi-qubit entanglers), the two-term formula fails and a generalised parameter-shift rule is required (Wierichs et al. 2022, Quantum). PennyLane handles both automatically through its differentiation framework.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "2 · Parameterised quantum circuits as ML models"
+    ]
+  },
+  {
+    "objectID": "lectures/02-variational-circuits.html#an-end-to-end-training-loop",
+    "href": "lectures/02-variational-circuits.html#an-end-to-end-training-loop",
+    "title": "2 · Parameterised quantum circuits as ML models",
+    "section": "An end-to-end training loop",
+    "text": "An end-to-end training loop\nWe’ll fit a PQC to approximate a simple target function: the expectation value of Z_0 after an encoding R_y(x) on each qubit, for x sampled uniformly. The point is the mechanics, not the task.\n\n\nCode\n# requires: pennylane&gt;=0.36, numpy, matplotlib\n# install: pip install pennylane numpy matplotlib\n\nimport pennylane as qml\nfrom pennylane import numpy as pnp\nimport numpy as np\n\nn_qubits = 4\nn_layers = 3\nn_shots = 1000\n\n# A shot-based device — the training loop will see noisy gradients.\ndev = qml.device(\"default.qubit\", wires=n_qubits, shots=n_shots)\n\ndef encode(x):\n    # Angle encoding: each feature rotates one qubit.\n    for q in range(n_qubits):\n        qml.RY(x[q], wires=q)\n\ndef ansatz(params):\n    # Hardware-efficient ansatz: L layers of (RZ, RY, RZ) + a ring of CNOTs.\n    for layer in range(n_layers):\n        for q in range(n_qubits):\n            qml.RZ(params[layer, q, 0], wires=q)\n            qml.RY(params[layer, q, 1], wires=q)\n            qml.RZ(params[layer, q, 2], wires=q)\n        for q in range(n_qubits):\n            qml.CNOT(wires=[q, (q + 1) % n_qubits])\n\n@qml.qnode(dev, diff_method=\"parameter-shift\")\ndef circuit(params, x):\n    encode(x)\n    ansatz(params)\n    return qml.expval(qml.PauliZ(0))\n\n# Target: a deterministic function of x. We're not learning anything deep,\n# just exercising the loop.\ndef target(x):\n    return np.cos(x[0]) * np.cos(x[1])\n\ndef loss(params, xs, ys):\n    preds = pnp.array([circuit(params, x) for x in xs])\n    return pnp.mean((preds - ys) ** 2)\n\n# Initialise parameters small — a standard trick to avoid barren-plateau regions\n# at start. See Lecture 6.\nrng = np.random.default_rng(0)\nparams = pnp.array(\n    0.1 * rng.standard_normal((n_layers, n_qubits, 3)),\n    requires_grad=True,\n)\n\n# Training data: 50 random points in [0, 2π]^4.\nxs = 2 * np.pi * rng.random((50, n_qubits))\nys = pnp.array([target(x) for x in xs])\n\nopt = qml.AdamOptimizer(stepsize=0.1)\n\nfor step in range(30):\n    params, loss_val = opt.step_and_cost(lambda p: loss(p, xs, ys), params)\n    if step % 5 == 0:\n        print(f\"step {step:3d}  loss = {loss_val:.4f}\")\n\n\nWhat to notice:\n\ndiff_method=\"parameter-shift\" means PennyLane runs two extra circuit evaluations per parameter per gradient step. With p = 36 parameters and 50 training points, that is 2 \\times 36 \\times 50 = 3600 circuit runs per gradient step, each averaging 1000 shots. On a real device this is slow; on a simulator it is instant.\nThe training noise comes from finite shots. Reduce n_shots to 100 and watch the loss plateau higher. Set shots=None for analytic (infinite-shot) gradients and the loss will fall further.\nAdamOptimizer is a classical optimiser on classical parameters. It has no quantum content.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "2 · Parameterised quantum circuits as ML models"
+    ]
+  },
+  {
+    "objectID": "lectures/02-variational-circuits.html#shot-budgeting",
+    "href": "lectures/02-variational-circuits.html#shot-budgeting",
+    "title": "2 · Parameterised quantum circuits as ML models",
+    "section": "Shot budgeting",
+    "text": "Shot budgeting\nThe reason to think carefully about parameter-shift is cost. A full gradient step on a PQC with p parameters evaluated on a dataset of m points at N shots each costs 2 \\cdot p \\cdot m \\cdot N circuit executions. With p = 100, m = 1000, N = 10^4, that is 2 \\times 10^9 shots per step. At even optimistic 1 kHz shot rates on near-term hardware, one step takes weeks.\nMitigations that are used in practice:\n\nStochastic shot allocation: sample a mini-batch of parameters to differentiate on at each step (SPSA, or coordinate descent variants). Spall (1992) is the reference for SPSA.\nShot-frugal optimisers: Rosalin and iCANS (Kübler et al. 2020, Arrasmith et al. 2020) adapt the shot budget per parameter based on the signal-to-noise ratio of each partial derivative.\nMeasurement grouping: when the observable is a sum of commuting Pauli strings, all can be estimated from the same measurement set. This is the main technique in VQE; Lecture 4 covers it.\n\nThe point for this lecture: the parameter-shift rule gives you an exact gradient, but exact in the mean, noisy in any finite sample. The shot-noise-aware optimiser is where most of the real research in variational training lives.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "2 · Parameterised quantum circuits as ML models"
+    ]
+  },
+  {
+    "objectID": "lectures/02-variational-circuits.html#expressivity-vs-trainability-the-central-tension",
+    "href": "lectures/02-variational-circuits.html#expressivity-vs-trainability-the-central-tension",
+    "title": "2 · Parameterised quantum circuits as ML models",
+    "section": "Expressivity vs trainability — the central tension",
+    "text": "Expressivity vs trainability — the central tension\nThe expressivity of a PQC is how large a subset of \\mathrm{SU}(2^n) its parameters can reach. A deep HEA with random parameters approximates a Haar-random unitary — maximum expressivity.\nTrainability, roughly, is how well the gradient-based optimiser can navigate the resulting loss landscape. A Haar-random PQC has gradients whose variance decays as O(2^{-n}) (Lecture 6). More expressive means harder to train.\nProblem-informed ansätze trade expressivity for trainability: they cover a smaller slice of \\mathrm{SU}(2^n) (so they might miss the true optimum), but the gradients on that slice are non-vanishing and the optimisation is tractable.\nThe design choice is genuinely hard. Holmes et al. (2022, PRX Quantum) formalise the trade-off: expressivity, in a precise sense, is the dual of barren plateau susceptibility. You can have one or the other, not both in generic form. Problem structure is the only known escape.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "2 · Parameterised quantum circuits as ML models"
+    ]
+  },
+  {
+    "objectID": "lectures/02-variational-circuits.html#honest-caveats",
+    "href": "lectures/02-variational-circuits.html#honest-caveats",
+    "title": "2 · Parameterised quantum circuits as ML models",
+    "section": "Honest caveats",
+    "text": "Honest caveats\n\nThe elegance of the parameter-shift rule does not make PQC training easy. Gradient variance decays exponentially in n for generic ansätze; the shot cost of an accurate gradient scales accordingly.\nHardware-efficient ansätze are easy to describe and hard to train. Most published QML benchmarks on image or tabular data use HEAs on \\le 10 qubits, where the barren-plateau regime has not yet asserted itself. Those results do not extrapolate.\nEven on problem-informed ansätze, the classical optimiser often falls into local minima that are spurious — minima of the sample-noisy loss that are not minima of the exact loss. Anschuetz & Kiani (2022, Nature Communications) argue that this is a generic feature, not a bug.\nAs of 2026, there is no published demonstration of a PQC-based ML model beating a strong classical baseline on a non-contrived dataset. The algorithms below are worth learning as theory; they are not production tools.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "2 · Parameterised quantum circuits as ML models"
+    ]
+  },
+  {
+    "objectID": "lectures/02-variational-circuits.html#references",
+    "href": "lectures/02-variational-circuits.html#references",
+    "title": "2 · Parameterised quantum circuits as ML models",
+    "section": "References",
+    "text": "References\n\nMitarai, K., Negoro, M., Kitagawa, M., & Fujii, K. (2018). “Quantum circuit learning.” Physical Review A, 98, 032309. arXiv:1803.00745. [canonical]\nSchuld, M., Bergholm, V., Gogolin, C., Izaac, J., & Killoran, N. (2019). “Evaluating analytic gradients on quantum hardware.” Physical Review A, 99, 032331. arXiv:1811.11184. [canonical] The parameter-shift rule paper.\nWierichs, D., Izaac, J., Wang, C., & Lin, C. Y.-Y. (2022). “General parameter-shift rules for quantum gradients.” Quantum, 6, 677. arXiv:2107.12390. [canonical]\nMcClean, J. R., Boixo, S., Smelyanskiy, V. N., Babbush, R., & Neven, H. (2018). “Barren plateaus in quantum neural network training landscapes.” Nature Communications, 9, 4812. arXiv:1803.11173. [canonical]\nHolmes, Z., Sharma, K., Cerezo, M., & Coles, P. J. (2022). “Connecting ansatz expressibility to gradient magnitudes and barren plateaus.” PRX Quantum, 3, 010313. arXiv:2101.02138. [canonical]\nAnschuetz, E. R. & Kiani, B. T. (2022). “Quantum variational algorithms are swamped with traps.” Nature Communications, 13, 7760. arXiv:2205.05786. [canonical]\nMeyer, J. J., Mularski, M., Gil-Fuster, E., Mele, A. A., Arzani, F., Wilms, A., & Eisert, J. (2023). “Exploiting symmetry in variational quantum machine learning.” PRX Quantum, 4, 010328. arXiv:2205.06217. [canonical]\nKübler, J. M., Arrasmith, A., Cincio, L., & Coles, P. J. (2020). “An adaptive optimizer for measurement-frugal variational algorithms.” Quantum, 4, 263. arXiv:1909.09083. [canonical]\nArrasmith, A., Cincio, L., Somma, R. D., & Coles, P. J. (2020). “Operator sampling for shot-frugal optimization in variational algorithms.” arXiv:2004.06252. [preprint, unverified]\nBergholm, V. et al. (2018–2024). “PennyLane: Automatic differentiation of hybrid quantum-classical computations.” arXiv:1811.04968. [canonical] Software reference.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "2 · Parameterised quantum circuits as ML models"
+    ]
+  },
+  {
+    "objectID": "lectures/02-variational-circuits.html#next",
+    "href": "lectures/02-variational-circuits.html#next",
+    "title": "2 · Parameterised quantum circuits as ML models",
+    "section": "Next",
+    "text": "Next\n→ Lecture 3 · Quantum kernels and feature maps — turn the PQC into a feature map, build the kernel matrix, and meet the exponential-concentration obstruction.",
     "crumbs": [
       "Overview",
       "Lectures",
@@ -183,7 +531,7 @@
     "href": "index.html#lectures",
     "title": "Quantum Machine Learning",
     "section": "Lectures",
-    "text": "Lectures\n\n\n\n\n\n\nTitle\n\n\n\nSubtitle\n\n\n\n\n\n\n\n\n1 · Why quantum machine learning — and the honest scope\n\n\nWhat a qubit could buy an ML pipeline, and the places that promise is mostly undelivered\n\n\n\n\n\n\n2 · Parameterised quantum circuits as ML models\n\n\nTrainable unitaries, measurement expectations, and the parameter-shift rule\n\n\n\n\n\n\n3 · Quantum kernels and feature maps\n\n\nSVMs in Hilbert space the size of 2^n\n\n\n\n\n\n\n4 · Variational Quantum Eigensolver (VQE)\n\n\nGround-state energy as a variational optimisation on a quantum computer\n\n\n\n\n\n\n5 · Quantum Approximate Optimization Algorithm (QAOA)\n\n\nA quantum heuristic for combinatorial optimisation, with real benchmarks\n\n\n\n\n\n\n6 · Barren plateaus — why QML training often fails\n\n\nThe structural obstruction every QML practitioner must know\n\n\n\n\n\n\n7 · When does quantum ML actually beat classical ML?\n\n\nA careful walk through the current evidence — mostly negative, occasionally positive\n\n\n\n\n\n\nNo matching items",
+    "text": "Lectures\n\n\n\n\n\n\nTitle\n\n\n\nSubtitle\n\n\n\n\n\n\n\n\n1 · Why quantum machine learning — and the honest scope\n\n\nWhat a qubit could buy an ML pipeline, and the places that promise is mostly undelivered\n\n\n\n\n\n\n2 · Parameterised quantum circuits as ML models\n\n\nTrainable unitaries, measurement expectations, and the parameter-shift rule\n\n\n\n\n\n\n3 · Quantum kernels and feature maps\n\n\nSVMs in Hilbert space the size of 2^n — and the obstructions nobody tells you about\n\n\n\n\n\n\n4 · Variational Quantum Eigensolver (VQE)\n\n\nGround-state energy as a variational optimisation on a quantum computer\n\n\n\n\n\n\n5 · Quantum Approximate Optimization Algorithm (QAOA)\n\n\nA quantum heuristic for combinatorial optimisation, with real benchmarks\n\n\n\n\n\n\n6 · Barren plateaus — why QML training often fails\n\n\nThe structural obstruction every QML practitioner must know\n\n\n\n\n\n\n7 · When does quantum ML actually beat classical ML?\n\n\nA careful walk through the current evidence — mostly negative, occasionally positive\n\n\n\n\n\n\nNo matching items",
     "crumbs": [
       "Overview"
     ]
@@ -312,7 +660,7 @@
     "href": "lectures/01-why-qml.html",
     "title": "1 · Why quantum machine learning — and the honest scope",
     "section": "",
-    "text": "A quantum machine-learning pipeline encodes data into a quantum state, applies a parameterised unitary (the “model”), and reads out measurement statistics (the “prediction”). Three mechanisms are hypothesised to help:\n\nExponentially large feature spaces. A quantum state of n qubits lives in \\mathbb{C}^{2^n}; some kernels built from such states would require exponentially many classical features.\nNative variational optimisation. Parameterised quantum circuits are trainable with gradient methods (parameter-shift rule), often with fewer parameters than a comparable neural network.\nQuantum-only structure. Problems with intrinsic quantum structure (ground-state preparation, dynamics simulation) are where quantum computers have a genuine information-theoretic advantage.",
+    "text": "By the end of this page you’ll be able to:\n\nState the three canonical claims made for quantum machine learning and, for each, say what would count as evidence for and against it.\nDistinguish a quantum-structural claim (ground states, dynamics) from a general supervised-learning claim (classification on tabular or image data). The two are not interchangeable.\nSay, in one sentence, why QML is still a research area worth taking seriously even though no commercial-scale empirical advantage over classical ML has been demonstrated as of 2026.\nSet your expectations for the rest of the course: what we will show you how to compute, and what we will refuse to let you overclaim.",
     "crumbs": [
       "Overview",
       "Lectures",
@@ -320,11 +668,11 @@
     ]
   },
   {
-    "objectID": "lectures/01-why-qml.html#the-three-part-pitch",
-    "href": "lectures/01-why-qml.html#the-three-part-pitch",
+    "objectID": "lectures/01-why-qml.html#what-youll-get-from-this-lecture",
+    "href": "lectures/01-why-qml.html#what-youll-get-from-this-lecture",
     "title": "1 · Why quantum machine learning — and the honest scope",
     "section": "",
-    "text": "A quantum machine-learning pipeline encodes data into a quantum state, applies a parameterised unitary (the “model”), and reads out measurement statistics (the “prediction”). Three mechanisms are hypothesised to help:\n\nExponentially large feature spaces. A quantum state of n qubits lives in \\mathbb{C}^{2^n}; some kernels built from such states would require exponentially many classical features.\nNative variational optimisation. Parameterised quantum circuits are trainable with gradient methods (parameter-shift rule), often with fewer parameters than a comparable neural network.\nQuantum-only structure. Problems with intrinsic quantum structure (ground-state preparation, dynamics simulation) are where quantum computers have a genuine information-theoretic advantage.",
+    "text": "By the end of this page you’ll be able to:\n\nState the three canonical claims made for quantum machine learning and, for each, say what would count as evidence for and against it.\nDistinguish a quantum-structural claim (ground states, dynamics) from a general supervised-learning claim (classification on tabular or image data). The two are not interchangeable.\nSay, in one sentence, why QML is still a research area worth taking seriously even though no commercial-scale empirical advantage over classical ML has been demonstrated as of 2026.\nSet your expectations for the rest of the course: what we will show you how to compute, and what we will refuse to let you overclaim.",
     "crumbs": [
       "Overview",
       "Lectures",
@@ -332,11 +680,11 @@
     ]
   },
   {
-    "objectID": "lectures/01-why-qml.html#the-honest-scope-claim",
-    "href": "lectures/01-why-qml.html#the-honest-scope-claim",
+    "objectID": "lectures/01-why-qml.html#the-pipeline-in-one-picture",
+    "href": "lectures/01-why-qml.html#the-pipeline-in-one-picture",
     "title": "1 · Why quantum machine learning — and the honest scope",
-    "section": "The honest-scope claim",
-    "text": "The honest-scope claim\n\n\n\n\n\n\nWarningWhat this course will not endorse\n\n\n\nThe claim that quantum ML meaningfully outperforms classical ML on general supervised-learning tasks currently has no rigorous support. The field has repeatedly produced advantages that evaporate once the classical baseline is strengthened (Tang 2019 on recommendations, the quantum-kernel exponential-concentration results of Thanasilp et al. 2022). Lecture 7 covers this in detail.\nWhere quantum ML plausibly helps: structured inputs with known quantum encoding (molecular ground states, equivariance groups, specific lattice models) and hybrid optimisation (QAOA for combinatorial problems where strong classical baselines are also run and the engineering-cost accounting is honest).",
+    "section": "The pipeline, in one picture",
+    "text": "The pipeline, in one picture\nEvery QML algorithm covered in this course has the same three-stage structure:\n\nEncoding. Classical data x \\in \\mathcal{X} is mapped to a quantum state \\lvert \\phi(x) \\rangle \\in \\mathbb{C}^{2^n} by a unitary U_\\phi(x) applied to \\lvert 0 \\rangle^{\\otimes n}.\nProcessing. A parameterised unitary U(\\theta) (the “model”) acts on \\lvert \\phi(x) \\rangle.\nReadout. The expectation value \\langle O \\rangle_{x, \\theta} = \\langle \\phi(x) \\rvert U(\\theta)^\\dagger O\\, U(\\theta) \\lvert \\phi(x) \\rangle of an observable O is estimated by repeated measurement and plugged into a classical loss function. A classical optimiser updates \\theta.\n\nEverything else — kernels, VQE, QAOA — is a specialisation of this template. Changing the encoding, the ansatz, or the observable changes which algorithm you are running. The quantum part lives inside stages 1–3; the loop that calls it is classical.",
     "crumbs": [
       "Overview",
       "Lectures",
@@ -344,11 +692,59 @@
     ]
   },
   {
-    "objectID": "lectures/01-why-qml.html#what-we-will-cover",
-    "href": "lectures/01-why-qml.html#what-we-will-cover",
+    "objectID": "lectures/01-why-qml.html#the-three-claims",
+    "href": "lectures/01-why-qml.html#the-three-claims",
     "title": "1 · Why quantum machine learning — and the honest scope",
-    "section": "What we will cover",
-    "text": "What we will cover\n\nLectures 2–6: the toolkit (variational circuits, kernels, VQE, QAOA, barren plateaus).\nLecture 7: when QML actually beats classical ML — a careful walk through the current evidence.\n\n→ Lecture 2 · Parameterised quantum circuits as ML models",
+    "section": "The three claims",
+    "text": "The three claims\nThree mechanisms are commonly proposed as the reason a quantum circuit might outperform a classical model. We’ll meet all three again in the technical lectures; here is the verdict up front.\n\nClaim 1: exponentially large feature spaces\nThe informal argument. A state on n qubits is a unit vector in \\mathbb{C}^{2^n}. Build a feature map x \\mapsto \\lvert \\phi(x) \\rangle and the induced kernel \nk(x, x') = \\lvert \\langle \\phi(x) \\mid \\phi(x') \\rangle \\rvert^2\n implicitly computes an inner product in a Hilbert space of dimension 2^n. No classical computer can store that space, so the kernel must be hard to compute classically. Quantum SVMs should therefore be powerful.\nVerdict: suspect, with one defensible subcase. The argument has two gaps.\nFirst, “high-dimensional feature space” is not what makes a kernel useful; what matters is whether the kernel reflects structure in the data. Huang et al. (2021, Nature Communications) show that for most practical datasets, a well-chosen classical kernel — a polynomial or Gaussian kernel of modest dimension — matches or beats every quantum kernel the authors could construct. The inductive bias of the kernel, not its ambient dimension, is doing the work.\nSecond, the quantum kernel suffers from exponential concentration: for sufficiently expressive encodings the off-diagonal entries k(x, x') concentrate around a problem-independent value, so the kernel matrix converges to a shifted identity and carries no signal. This is Thanasilp et al. (2024, Nature Communications) and we’ll derive it in Lecture 3.\nThe defensible subcase: Liu, Arunachalam, and Temme (2021, Nature Physics) construct a specific dataset — a variant of the discrete-log problem — on which a quantum kernel provably beats every classical learner, conditional on standard cryptographic assumptions. The construction is not a generic ML dataset; it is a cryptographically structured problem engineered to require quantum computation. That is the shape of every rigorous quantum-ML advantage result currently in the literature.\n\n\nClaim 2: native variational optimisation\nThe informal argument. Parameterised quantum circuits (PQCs) are differentiable via the parameter-shift rule (Mitarai et al. 2018; Schuld et al. 2019). They often have fewer parameters than classical neural networks of comparable expressivity. Therefore they should train efficiently on near-term hardware.\nVerdict: half-true, with a structural obstruction. Parameter-shift gradients exist; training is well-defined. But McClean et al. (2018, Nature Communications) proved that sufficiently random, deep PQCs on n qubits suffer from barren plateaus — the variance of the gradient decays as O(2^{-n}), so any shot-based estimator needs exponentially many measurements to detect a direction of descent. “Scale up the circuit” fails here in a way it does not fail for neural networks. Lecture 6 covers this.\nThere is a growing 2023–2025 literature arguing that the conditions which prevent barren plateaus (shallow circuits, local observables, problem-informed structure) are the same conditions under which the circuit is classically simulable (Cerezo et al. 2024, arXiv:2312.09121 and its successors). This is the most important unresolved question in the field: is there a sweet spot of circuits that are trainable and non-trivial to simulate? We do not know as of 2026.\n\n\nClaim 3: quantum-only structure\nThe informal argument. Some problems are natively quantum: the ground state of a molecular Hamiltonian is a vector in Fock space, and classical representations (configuration-interaction, coupled cluster, DMRG) work only in restricted regimes. A quantum computer encodes the Hilbert space directly. Problems whose input is already a quantum state — ground-state preparation, dynamics simulation under a known Hamiltonian — are where the qubit count buys you something classical computation cannot efficiently fake.\nVerdict: defensible, and the most interesting part of the course. This is where quantum computing has an information-theoretic head start. The simulation of quantum systems was Feynman’s original motivation (Feynman 1982, International Journal of Theoretical Physics) and remains the clearest-stated goal. VQE for small molecules (Peruzzo et al. 2014, Nature Communications; Kandala et al. 2017, Nature) has demonstrated that the pipeline works on hardware for problems within reach. It has not demonstrated an advantage over state-of-the-art classical quantum chemistry on benchmarks of commercial interest; the current frontier is competitive on small systems, uncompetitive on anything DMRG or CCSD(T) handles well. The hope is that scaling the hardware eventually opens a regime (strongly correlated electrons in transition-metal complexes, say) where classical methods degrade and quantum catches up. Lecture 4 covers VQE in detail.\nThe same shape holds for combinatorial optimisation with QAOA (Lecture 5): a defensible research programme with no demonstrated advantage over strong classical heuristics on instances anyone cares about.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "1 · Why quantum machine learning — and the honest scope"
+    ]
+  },
+  {
+    "objectID": "lectures/01-why-qml.html#where-this-course-lands",
+    "href": "lectures/01-why-qml.html#where-this-course-lands",
+    "title": "1 · Why quantum machine learning — and the honest scope",
+    "section": "Where this course lands",
+    "text": "Where this course lands\nWe teach QML as a research toolkit worth understanding — not a commercial technology ready for deployment. The reason to learn it is that:\n\nThe algorithms are compact, mathematically clean, and connect to deep structures (Lie algebras, representation theory, the Haar measure, projective measurement theory). They are worth knowing on their own terms.\nThe negative results — barren plateaus, exponential concentration, classical dequantisation — are themselves interesting pieces of applied theoretical computer science and quantum information. They clarify what quantum computation can and cannot do.\nThe problems where quantum computing is defensibly useful (chemistry, dynamics simulation, cryptographically structured kernels) are specific, well-posed, and intellectually substantial. They are not “quantum neural networks on MNIST.”\nA practitioner who can run VQE on a six-qubit molecule, read a parameter-shift gradient, and recognise a barren plateau when they see one is in a better position to evaluate claims made by vendors, lab announcements, and arXiv preprints than one who has only seen the marketing.\n\nWhat this course is explicitly not: an endorsement of quantum ML as a replacement for or improvement over classical ML on generic supervised-learning tasks. Every lecture ends with a caveats section; we expect you to take them seriously.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "1 · Why quantum machine learning — and the honest scope"
+    ]
+  },
+  {
+    "objectID": "lectures/01-why-qml.html#a-one-paragraph-taxonomy-for-reading-qml-papers",
+    "href": "lectures/01-why-qml.html#a-one-paragraph-taxonomy-for-reading-qml-papers",
+    "title": "1 · Why quantum machine learning — and the honest scope",
+    "section": "A one-paragraph taxonomy for reading QML papers",
+    "text": "A one-paragraph taxonomy for reading QML papers\nWhen you read a QML paper, ask three questions.\nWhat is the input? If it is tabular or image data, be skeptical — this is the regime where classical methods are extremely strong and where the dequantisation results of Tang (2019, STOC) and Huang et al. (2021) have repeatedly collapsed claimed quantum advantages. If the input is a specification of a quantum Hamiltonian or a quantum state preparation circuit, the quantum structure is genuine and you are in the defensible regime.\nWhat is the classical baseline? “A neural network from 2015,” “generic SVM with default hyperparameters,” or “no baseline” are all red flags. The strongest classical baseline is whatever a well-resourced classical team would do on the same problem with the same evaluation protocol. For chemistry, that is DMRG, selected CI, or CCSD(T); for combinatorial optimisation, that is CPLEX / Gurobi / specialised metaheuristics; for kernels, that is a well-tuned classical kernel with cross-validated hyperparameters.\nWhat is the engineering cost? Qubit counts, circuit depth, shot counts, measurement grouping, calibration overhead, classical-optimiser iterations, and total wall-clock time. A quantum algorithm that is “faster in principle” but requires 10^8 shots per gradient evaluation is not competitive on any hardware available in 2026.\nThese three questions will do most of the work of separating substantive claims from marketing.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "1 · Why quantum machine learning — and the honest scope"
+    ]
+  },
+  {
+    "objectID": "lectures/01-why-qml.html#references",
+    "href": "lectures/01-why-qml.html#references",
+    "title": "1 · Why quantum machine learning — and the honest scope",
+    "section": "References",
+    "text": "References\n\nFeynman, R. P. (1982). “Simulating physics with computers.” International Journal of Theoretical Physics, 21, 467–488. [canonical] The original argument for why quantum computation might help where classical does not.\nPeruzzo, A., McClean, J., Shadbolt, P., Yung, M.-H., Zhou, X.-Q., Love, P. J., Aspuru-Guzik, A., & O’Brien, J. L. (2014). “A variational eigenvalue solver on a photonic quantum processor.” Nature Communications, 5, 4213. arXiv:1304.3061. [canonical]\nMitarai, K., Negoro, M., Kitagawa, M., & Fujii, K. (2018). “Quantum circuit learning.” Physical Review A, 98, 032309. arXiv:1803.00745. [canonical] Parameter-shift gradient rule.\nSchuld, M., Bergholm, V., Gogolin, C., Izaac, J., & Killoran, N. (2019). “Evaluating analytic gradients on quantum hardware.” Physical Review A, 99, 032331. arXiv:1811.11184. [canonical]\nMcClean, J. R., Boixo, S., Smelyanskiy, V. N., Babbush, R., & Neven, H. (2018). “Barren plateaus in quantum neural network training landscapes.” Nature Communications, 9, 4812. arXiv:1803.11173. [canonical]\nHavlíček, V., Córcoles, A. D., Temme, K., Harrow, A. W., Kandala, A., Chow, J. M., & Gambetta, J. M. (2019). “Supervised learning with quantum-enhanced feature spaces.” Nature, 567, 209–212. arXiv:1804.11326. [canonical]\nTang, E. (2019). “A quantum-inspired classical algorithm for recommendation systems.” Proceedings of STOC 2019, 217–228. arXiv:1807.04271. [canonical] The first dequantisation result; opened the field of classical algorithms matching quantum ML claims.\nLiu, Y., Arunachalam, S., & Temme, K. (2021). “A rigorous and robust quantum speed-up in supervised machine learning.” Nature Physics, 17, 1013–1017. arXiv:2010.02174. [canonical] The cryptographically structured dataset with provable quantum advantage.\nHuang, H.-Y., Broughton, M., Mohseni, M., Babbush, R., Boixo, S., Neven, H., & McClean, J. R. (2021). “Power of data in quantum machine learning.” Nature Communications, 12, 2631. arXiv:2011.01938. [canonical] The classical-kernel-equivalence argument.\nThanasilp, S., Wang, S., Cerezo, M., & Holmes, Z. (2024). “Exponential concentration in quantum kernel methods.” Nature Communications, 15, 5200. arXiv:2208.11060. [canonical]\nCerezo, M., et al. (2024). “Does provable absence of barren plateaus imply classical simulability? Or, why we need to rethink variational quantum computing.” arXiv:2312.09121. [preprint, unverified] The trainability-vs-simulability conjecture.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "1 · Why quantum machine learning — and the honest scope"
+    ]
+  },
+  {
+    "objectID": "lectures/01-why-qml.html#next",
+    "href": "lectures/01-why-qml.html#next",
+    "title": "1 · Why quantum machine learning — and the honest scope",
+    "section": "Next",
+    "text": "Next\n→ Lecture 2 · Parameterised quantum circuits as ML models — the generic PQC template, the parameter-shift rule derived in two lines, and an end-to-end PennyLane training loop.",
     "crumbs": [
       "Overview",
       "Lectures",
@@ -360,7 +756,139 @@
     "href": "lectures/03-quantum-kernels.html",
     "title": "3 · Quantum kernels and feature maps",
     "section": "",
-    "text": "To be written: feature map \\phi(x) = |\\phi(x)\\rangle · quantum kernel k(x, x') = |\\langle\\phi(x)|\\phi(x')\\rangle|^2 · fidelity-based kernels · Havlíček et al. 2019 construction · the exponential-concentration failure mode (Thanasilp et al. 2022).\n→ Lecture 4 · Variational Quantum Eigensolver (VQE)\n\n\n\n\n\n Back to top",
+    "text": "By the end of this page you’ll be able to:\n\nDefine a quantum feature map x \\mapsto \\lvert \\phi(x) \\rangle and the fidelity kernel k(x, x') = \\lvert \\langle \\phi(x) \\mid \\phi(x') \\rangle \\rvert^2, and explain why this is a valid positive-semidefinite kernel for an SVM.\nImplement the kernel by two independent estimators — the inversion test (run U_\\phi(x')^\\dagger U_\\phi(x) \\lvert 0 \\rangle and measure \\lvert 0 \\rangle \\langle 0 \\rvert) and the SWAP test — and account for their shot-noise cost as O(1/\\epsilon^2) per entry, O(m^2/\\epsilon^2) for a training set of size m.\nState the exponential-concentration obstruction (Thanasilp et al. 2024) and relate it to the dequantisation argument of Huang et al. (2021) on why classical kernels dominate for generic data.\nRecognise the one well-characterised dataset family on which quantum kernels provably beat every classical learner (Liu, Arunachalam, & Temme 2021) and explain why the construction does not generalise.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "3 · Quantum kernels and feature maps"
+    ]
+  },
+  {
+    "objectID": "lectures/03-quantum-kernels.html#what-youll-get-from-this-lecture",
+    "href": "lectures/03-quantum-kernels.html#what-youll-get-from-this-lecture",
+    "title": "3 · Quantum kernels and feature maps",
+    "section": "",
+    "text": "By the end of this page you’ll be able to:\n\nDefine a quantum feature map x \\mapsto \\lvert \\phi(x) \\rangle and the fidelity kernel k(x, x') = \\lvert \\langle \\phi(x) \\mid \\phi(x') \\rangle \\rvert^2, and explain why this is a valid positive-semidefinite kernel for an SVM.\nImplement the kernel by two independent estimators — the inversion test (run U_\\phi(x')^\\dagger U_\\phi(x) \\lvert 0 \\rangle and measure \\lvert 0 \\rangle \\langle 0 \\rvert) and the SWAP test — and account for their shot-noise cost as O(1/\\epsilon^2) per entry, O(m^2/\\epsilon^2) for a training set of size m.\nState the exponential-concentration obstruction (Thanasilp et al. 2024) and relate it to the dequantisation argument of Huang et al. (2021) on why classical kernels dominate for generic data.\nRecognise the one well-characterised dataset family on which quantum kernels provably beat every classical learner (Liu, Arunachalam, & Temme 2021) and explain why the construction does not generalise.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "3 · Quantum kernels and feature maps"
+    ]
+  },
+  {
+    "objectID": "lectures/03-quantum-kernels.html#the-kernel-trick-quickly",
+    "href": "lectures/03-quantum-kernels.html#the-kernel-trick-quickly",
+    "title": "3 · Quantum kernels and feature maps",
+    "section": "The kernel trick, quickly",
+    "text": "The kernel trick, quickly\nA kernel k : \\mathcal{X} \\times \\mathcal{X} \\to \\mathbb{R} is positive semidefinite (PSD) if for any finite \\{x_1, \\ldots, x_m\\} \\subset \\mathcal{X} the Gram matrix K_{ij} = k(x_i, x_j) is PSD. Mercer’s theorem: every PSD kernel equals \\langle \\phi(x), \\phi(x') \\rangle_{\\mathcal{H}} for some feature map \\phi : \\mathcal{X} \\to \\mathcal{H} into a Hilbert space.\nThe SVM classifier decides via \\mathrm{sgn}\\big(\\sum_i \\alpha_i y_i k(x_i, x) + b\\big). The optimisation that fits the \\alpha_i depends only on K, never on \\phi directly. So any procedure that evaluates k(x, x') on arbitrary pairs gives a working SVM.\nThe quantum pitch, in one sentence: use a quantum state preparation x \\mapsto \\lvert \\phi(x) \\rangle as the feature map, use the quantum computer to evaluate inner products of such states, and get a kernel in a space of dimension 2^n that no classical procedure can store.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "3 · Quantum kernels and feature maps"
+    ]
+  },
+  {
+    "objectID": "lectures/03-quantum-kernels.html#quantum-feature-maps",
+    "href": "lectures/03-quantum-kernels.html#quantum-feature-maps",
+    "title": "3 · Quantum kernels and feature maps",
+    "section": "Quantum feature maps",
+    "text": "Quantum feature maps\nPick a data-dependent unitary U_\\phi : \\mathcal{X} \\to \\mathrm{SU}(2^n), acting on \\lvert 0 \\rangle^{\\otimes n}: \n\\lvert \\phi(x) \\rangle = U_\\phi(x) \\lvert 0 \\rangle^{\\otimes n}.\n The induced fidelity kernel is \nk(x, x') = \\lvert \\langle \\phi(x) \\mid \\phi(x') \\rangle \\rvert^2 = \\lvert \\langle 0 \\rvert U_\\phi(x')^\\dagger U_\\phi(x) \\lvert 0 \\rangle \\rvert^2.\n\nThis is PSD: K_{ij} = \\lvert \\langle \\phi(x_i) \\mid \\phi(x_j) \\rangle \\rvert^2 is the entrywise square of the Gram matrix of \\{\\lvert \\phi(x_i) \\rangle\\}, and entrywise squaring preserves PSD on complex-valued Gram matrices (Schur product theorem applied to K \\odot \\bar K for the complex-conjugate pair).\nThe canonical construction (Havlíček et al. 2019, Nature): on n qubits, interleave Hadamards with data-dependent phase rotations and ZZ couplings: \nU_\\phi(x) = \\big[\\prod_{\\text{layer}} U_Z(x)\\, H^{\\otimes n}\\big],\n\\qquad\nU_Z(x) = \\exp\\Big(i \\sum_i \\phi_i(x) Z_i + i \\sum_{i&lt;j} \\phi_{ij}(x) Z_i Z_j\\Big),\n with \\phi_i(x) = x_i and \\phi_{ij}(x) = (\\pi - x_i)(\\pi - x_j) in the original paper. Two layers give a feature map for which (the authors argue) classical computation of k(x, x') would require classical simulation of a specific family of quantum circuits that is not believed to be efficiently simulable.\nThe feature map is not unique; any PQC-style encoding gives a kernel. Which kernel is useful for a specific dataset is empirical. The Havlíček construction was designed to be hard to simulate, not to encode anything in particular about any specific learning problem.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "3 · Quantum kernels and feature maps"
+    ]
+  },
+  {
+    "objectID": "lectures/03-quantum-kernels.html#two-estimators-for-the-kernel",
+    "href": "lectures/03-quantum-kernels.html#two-estimators-for-the-kernel",
+    "title": "3 · Quantum kernels and feature maps",
+    "section": "Two estimators for the kernel",
+    "text": "Two estimators for the kernel\n\nInversion test\nThe simplest route. Build the circuit \nU_\\phi(x')^\\dagger U_\\phi(x) \\lvert 0 \\rangle,\n measure in the computational basis, and return the fraction of shots that land on \\lvert 0 \\rangle^{\\otimes n}. By construction this fraction is an unbiased estimator of k(x, x'). Shot cost: O(1/\\epsilon^2) shots for additive error \\epsilon by Hoeffding.\n\n\nCode\n# requires: pennylane&gt;=0.36, numpy\n# install: pip install pennylane numpy\n\nimport pennylane as qml\nfrom pennylane import numpy as pnp\nimport numpy as np\n\nn_qubits = 4\ndev = qml.device(\"default.qubit\", wires=n_qubits, shots=4000)\n\ndef feature_map(x, wires):\n    # Havlíček-style ZZ feature map, two layers.\n    for _ in range(2):\n        for i, w in enumerate(wires):\n            qml.Hadamard(wires=w)\n            qml.RZ(2 * x[i], wires=w)\n        for i in range(len(wires) - 1):\n            qml.CNOT(wires=[wires[i], wires[i + 1]])\n            qml.RZ(2 * (np.pi - x[i]) * (np.pi - x[i + 1]),\n                   wires=wires[i + 1])\n            qml.CNOT(wires=[wires[i], wires[i + 1]])\n\n@qml.qnode(dev)\ndef inversion_kernel(x, x_prime):\n    feature_map(x, wires=range(n_qubits))\n    qml.adjoint(feature_map)(x_prime, wires=range(n_qubits))\n    return qml.probs(wires=range(n_qubits))\n\ndef kernel(x, x_prime):\n    # Probability of the all-zero outcome = fidelity.\n    return inversion_kernel(x, x_prime)[0]\n\nrng = np.random.default_rng(0)\nx1 = rng.uniform(0, 2 * np.pi, n_qubits)\nx2 = rng.uniform(0, 2 * np.pi, n_qubits)\nprint(f\"k(x1, x1) = {kernel(x1, x1):.3f}   # should be exactly 1 in the no-shot limit\")\nprint(f\"k(x1, x2) = {kernel(x1, x2):.3f}\")\n\n\nTwo notes. First, k(x1, x1) is only approximately 1 because shot noise pushes the estimator below the true value. Second, the PennyLane qml.adjoint(feature_map) call cleanly inverts the encoding — this is one of the design features of PennyLane that makes kernel code readable.\n\n\nSWAP test\nAn alternative. Prepare two copies, \\lvert \\phi(x) \\rangle on register A and \\lvert \\phi(x') \\rangle on register B, with an ancilla \\lvert 0 \\rangle. Apply Hadamard to the ancilla, apply a controlled-SWAP of A and B, apply Hadamard again, and measure the ancilla. The probability of outcome 0 is \n\\Pr[\\text{ancilla} = 0] = \\tfrac{1}{2} + \\tfrac{1}{2} \\lvert \\langle \\phi(x) \\mid \\phi(x') \\rangle \\rvert^2 = \\tfrac{1}{2}(1 + k(x, x')).\n So an unbiased estimator of k is 2\\Pr[\\text{ancilla} = 0] - 1. Shot cost is again O(1/\\epsilon^2).\nThe SWAP test uses 2n + 1 qubits (two registers of n plus one ancilla) and O(n) controlled-SWAP depth. The inversion test uses n qubits and 2\\lvert U_\\phi \\rvert depth. For near-term hardware, the inversion test is almost always cheaper and preferred.\n\n\nTotal kernel-matrix cost\nTo train an SVM on m data points, the Gram matrix needs m(m-1)/2 off-diagonal entries (the diagonal is 1 by construction). Each entry at precision \\epsilon costs O(1/\\epsilon^2) shots. Total cost: \n\\text{shots} = O\\big(m^2 / \\epsilon^2\\big).\n For m = 10^4 (a modest ML dataset) and \\epsilon = 10^{-2}, this is \\sim 10^{12} shots. At a shot rate of 10 kHz — which is optimistic for today’s superconducting devices — the kernel matrix alone takes about three years. This is a fundamental obstacle the “exponentially large feature space” pitch rarely mentions.\nApproximations exist (sampling columns of the kernel matrix via Nyström; Rahimi–Recht-style random features for quantum kernels in Jerbi et al. 2023, Nature Communications), but they do not change the asymptotic m^2 dependence.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "3 · Quantum kernels and feature maps"
+    ]
+  },
+  {
+    "objectID": "lectures/03-quantum-kernels.html#exponential-concentration-the-actual-obstruction",
+    "href": "lectures/03-quantum-kernels.html#exponential-concentration-the-actual-obstruction",
+    "title": "3 · Quantum kernels and feature maps",
+    "section": "Exponential concentration — the actual obstruction",
+    "text": "Exponential concentration — the actual obstruction\nBeyond the shot cost, there is a deeper problem. For many natural quantum feature maps, the off-diagonal entries of the kernel matrix concentrate around a small, problem-independent value as n grows.\nInformal statement (Thanasilp et al. 2024, Nature Communications). Suppose U_\\phi(x) is drawn from a distribution that forms a 2-design for sufficiently varied x (true of the Havlíček construction at enough layers). Then for any pair x \\ne x', \n\\mathbb{E}[k(x, x')] = \\frac{1}{2^n + 1}, \\qquad \\mathrm{Var}[k(x, x')] = O(2^{-2n}).\n So with exponentially high probability, k(x_i, x_j) \\approx 2^{-n} for all i \\ne j and the Gram matrix converges to a shifted identity: \nK \\approx I + 2^{-n}(J - I),\n where J is the all-ones matrix. This matrix carries no information about the data — any two data points look equally dissimilar in the quantum feature space.\nConsequence. To distinguish k(x_i, x_j) from k(x_k, x_\\ell) you need shot precision \\epsilon = o(2^{-n}). By the O(1/\\epsilon^2) scaling of the estimator, each kernel entry costs \\Omega(2^{2n}) shots. The “exponentially large feature space” has rolled over into “exponentially many shots to see any signal.”\nThis is the quantum-kernel analogue of the barren-plateau result for PQCs, and the mechanism is the same: averaging over Haar-random unitaries washes out any structure. The escape, as for PQCs, is to use problem-informed feature maps that are not Haar-typical — but then the “no classical computer could compute this” argument no longer holds in general.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "3 · Quantum kernels and feature maps"
+    ]
+  },
+  {
+    "objectID": "lectures/03-quantum-kernels.html#the-classical-equivalence-argument-huang-et-al.-2021",
+    "href": "lectures/03-quantum-kernels.html#the-classical-equivalence-argument-huang-et-al.-2021",
+    "title": "3 · Quantum kernels and feature maps",
+    "section": "The classical equivalence argument (Huang et al. 2021)",
+    "text": "The classical equivalence argument (Huang et al. 2021)\nHuang, Broughton, Mohseni, Babbush, Boixo, Neven, and McClean (2021, Nature Communications) ran this argument through on a broad set of benchmarks. Their claim, roughly:\n\nFor any quantum kernel k_Q, there exists a classical kernel k_C (a polynomial kernel over classical features computed by polynomial-time projection of the quantum model) such that any learner using k_Q can be matched, up to polynomial overhead, by a classical learner using k_C on sufficient data.\n\nThe construction turns the quantum kernel into a classical feature vector by projecting onto a well-chosen set of observables and training a classical SVM on those. Their empirical result: on 13 standard datasets ranging across tabular ML and image recognition, no quantum kernel the authors tried outperformed a simple classical kernel of modest dimension. The paper is the clearest single piece of “classical baselines strengthen; quantum advantage evaporates” evidence in the current literature.\nThe theorem is conditional — it assumes polynomial-time access to a certain projection and polynomially-bounded training-set size. For cryptographically structured datasets this access is not available by assumption, and the quantum advantage of Liu, Arunachalam, & Temme (2021) exploits exactly that gap.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "3 · Quantum kernels and feature maps"
+    ]
+  },
+  {
+    "objectID": "lectures/03-quantum-kernels.html#the-one-defensible-advantage",
+    "href": "lectures/03-quantum-kernels.html#the-one-defensible-advantage",
+    "title": "3 · Quantum kernels and feature maps",
+    "section": "The one defensible advantage",
+    "text": "The one defensible advantage\nLiu, Arunachalam, & Temme (2021, Nature Physics) construct a dataset where the labels are determined by a discrete-log-based function. The quantum kernel can detect the label from an inner product of two states encoding the inputs; any classical learner would need to solve discrete log, which is believed hard (and is hard assuming standard cryptographic conjectures). On this dataset, the quantum SVM provably generalises with polynomial sample complexity while every classical algorithm requires super-polynomial samples.\nThe limits of this result:\n\nThe dataset is engineered. It is a cryptographic function, not a natural machine-learning problem.\nThe advantage holds only as long as the cryptographic assumption does. If discrete log were efficiently classically solvable, the advantage would vanish.\nNo extension to a natural dataset has been found. As of 2026 the result remains an existence proof: there exists a learning problem with provable quantum kernel advantage. It has not generated a productive research direction for applied ML.\n\nThis is representative of the current frontier: existence proofs on structured problems, not performance wins on natural data.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "3 · Quantum kernels and feature maps"
+    ]
+  },
+  {
+    "objectID": "lectures/03-quantum-kernels.html#when-to-think-about-quantum-kernels-at-all",
+    "href": "lectures/03-quantum-kernels.html#when-to-think-about-quantum-kernels-at-all",
+    "title": "3 · Quantum kernels and feature maps",
+    "section": "When to think about quantum kernels at all",
+    "text": "When to think about quantum kernels at all\nA short, honest list.\n\nAs an object of study — the kernel k is a well-defined mathematical quantity whose properties (expressivity, concentration, generalisation) are a productive theoretical research area.\nAs a tool for data that is natively quantum — if your inputs are already parameters of a quantum circuit (a molecular Hamiltonian, a quantum sensor trace), encoding is free and the kernel might be informative.\nAs a diagnostic — plotting the eigenvalues of the estimated Gram matrix on your data gives you a direct read on whether the kernel has concentrated into near-identity. A flat eigenspectrum is a signal to change the feature map.\n\nNot as a drop-in replacement for an RBF kernel on tabular data. Classical kernels dominate that regime, and have for a decade; nothing in the current QML literature suggests that will change for generic data.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "3 · Quantum kernels and feature maps"
+    ]
+  },
+  {
+    "objectID": "lectures/03-quantum-kernels.html#honest-caveats",
+    "href": "lectures/03-quantum-kernels.html#honest-caveats",
+    "title": "3 · Quantum kernels and feature maps",
+    "section": "Honest caveats",
+    "text": "Honest caveats\n\nThe shot cost of a quantum kernel matrix is O(m^2 / \\epsilon^2) and this does not include the cost of fighting exponential concentration, which can push \\epsilon down by factors of 2^n.\nThe Havlíček feature map was chosen for classical-hardness, not for inductive bias on any particular learning problem. There is no known general recipe for designing a feature map that captures structure in natural data.\n“Quantum SVM beats classical SVM on dataset X” is almost always a result on a small n (4–8 qubits) where exponential concentration has not yet bitten. These results do not extrapolate to larger problems.\nThe one rigorous separation (Liu, Arunachalam, & Temme 2021) is on a cryptographically structured dataset and does not imply advantage on any natural data.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "3 · Quantum kernels and feature maps"
+    ]
+  },
+  {
+    "objectID": "lectures/03-quantum-kernels.html#references",
+    "href": "lectures/03-quantum-kernels.html#references",
+    "title": "3 · Quantum kernels and feature maps",
+    "section": "References",
+    "text": "References\n\nHavlíček, V., Córcoles, A. D., Temme, K., Harrow, A. W., Kandala, A., Chow, J. M., & Gambetta, J. M. (2019). “Supervised learning with quantum-enhanced feature spaces.” Nature, 567, 209–212. arXiv:1804.11326. [canonical]\nSchuld, M. & Killoran, N. (2019). “Quantum machine learning in feature Hilbert spaces.” Physical Review Letters, 122, 040504. arXiv:1803.07128. [canonical]\nLiu, Y., Arunachalam, S., & Temme, K. (2021). “A rigorous and robust quantum speed-up in supervised machine learning.” Nature Physics, 17, 1013–1017. arXiv:2010.02174. [canonical]\nHuang, H.-Y., Broughton, M., Mohseni, M., Babbush, R., Boixo, S., Neven, H., & McClean, J. R. (2021). “Power of data in quantum machine learning.” Nature Communications, 12, 2631. arXiv:2011.01938. [canonical]\nThanasilp, S., Wang, S., Cerezo, M., & Holmes, Z. (2024). “Exponential concentration in quantum kernel methods.” Nature Communications, 15, 5200. arXiv:2208.11060. [canonical]\nJerbi, S., Fiderer, L. J., Poulsen Nautrup, H., Kübler, J. M., Briegel, H. J., & Dunjko, V. (2023). “Quantum machine learning beyond kernel methods.” Nature Communications, 14, 517. arXiv:2110.13162. [canonical]\nSchuld, M. (2021). “Supervised quantum machine learning models are kernel methods.” arXiv:2101.11020. [preprint, unverified] The embedding argument unifying PQC-based classifiers and kernel methods.\nBuhrman, H., Cleve, R., Watrous, J., & de Wolf, R. (2001). “Quantum fingerprinting.” Physical Review Letters, 87, 167902. arXiv:quant-ph/0102001. [canonical] The SWAP test.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "3 · Quantum kernels and feature maps"
+    ]
+  },
+  {
+    "objectID": "lectures/03-quantum-kernels.html#next",
+    "href": "lectures/03-quantum-kernels.html#next",
+    "title": "3 · Quantum kernels and feature maps",
+    "section": "Next",
+    "text": "Next\n→ Lecture 4 · Variational Quantum Eigensolver (VQE) — the first defensible QML application: computing ground-state energies of molecules. Pauli decompositions, measurement grouping, UCCSD, and a working H2 example.",
     "crumbs": [
       "Overview",
       "Lectures",
@@ -372,7 +900,139 @@
     "href": "lectures/05-qaoa.html",
     "title": "5 · Quantum Approximate Optimization Algorithm (QAOA)",
     "section": "",
-    "text": "To be written: Farhi–Goldstone–Gutmann 2014 formulation · cost Hamiltonian and mixer Hamiltonian · depth p and approximation ratio · performance on MaxCut and TSP · honest benchmarks vs CPLEX / Gurobi / simulated annealing · when and how QAOA fails to beat classical heuristics.\n→ Lecture 6 · Barren plateaus\n\n\n\n\n\n Back to top",
+    "text": "By the end of this page you’ll be able to:\n\nEncode a Max-Cut instance as a cost Hamiltonian H_C on n qubits, write down the p-layer QAOA ansatz, and derive its two kinds of parameters (\\boldsymbol{\\gamma} for the cost evolution, \\boldsymbol{\\beta} for the mixer).\nState the Farhi–Goldstone–Gutmann (2014) result: QAOA at p = 1 achieves an approximation ratio of \\approx 0.6924 on bounded-degree-3 Max-Cut, and understand why the proof is a local-neighbourhood argument.\nCompare that to Goemans–Williamson’s classical SDP bound of 0.878 and explain why the gap is the open question of whether QAOA at growing p eventually competes.\nImplement QAOA on a small Max-Cut instance in PennyLane, read the parameter concentration empirically, and interpret a histogram of sampled bitstrings as approximate solutions.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "5 · Quantum Approximate Optimization Algorithm (QAOA)"
+    ]
+  },
+  {
+    "objectID": "lectures/05-qaoa.html#what-youll-get-from-this-lecture",
+    "href": "lectures/05-qaoa.html#what-youll-get-from-this-lecture",
+    "title": "5 · Quantum Approximate Optimization Algorithm (QAOA)",
+    "section": "",
+    "text": "By the end of this page you’ll be able to:\n\nEncode a Max-Cut instance as a cost Hamiltonian H_C on n qubits, write down the p-layer QAOA ansatz, and derive its two kinds of parameters (\\boldsymbol{\\gamma} for the cost evolution, \\boldsymbol{\\beta} for the mixer).\nState the Farhi–Goldstone–Gutmann (2014) result: QAOA at p = 1 achieves an approximation ratio of \\approx 0.6924 on bounded-degree-3 Max-Cut, and understand why the proof is a local-neighbourhood argument.\nCompare that to Goemans–Williamson’s classical SDP bound of 0.878 and explain why the gap is the open question of whether QAOA at growing p eventually competes.\nImplement QAOA on a small Max-Cut instance in PennyLane, read the parameter concentration empirically, and interpret a histogram of sampled bitstrings as approximate solutions.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "5 · Quantum Approximate Optimization Algorithm (QAOA)"
+    ]
+  },
+  {
+    "objectID": "lectures/05-qaoa.html#the-problem-max-cut-as-a-benchmark",
+    "href": "lectures/05-qaoa.html#the-problem-max-cut-as-a-benchmark",
+    "title": "5 · Quantum Approximate Optimization Algorithm (QAOA)",
+    "section": "The problem: Max-Cut as a benchmark",
+    "text": "The problem: Max-Cut as a benchmark\nMax-Cut is the simplest nontrivial combinatorial optimisation problem that captures what QAOA is for. Given an undirected graph G = (V, E), partition the vertices into two sets S, \\bar S maximising the number of edges crossing the cut: \n\\mathrm{MaxCut}(G) = \\max_{S \\subseteq V} \\big\\lvert \\{ (u, v) \\in E : u \\in S, v \\notin S\\} \\big\\rvert.\n\nMax-Cut is NP-hard, APX-hard, and famously hard to approximate: the best known classical approximation ratio is \\alpha_{\\text{GW}} \\approx 0.878 (Goemans & Williamson 1995), and no polynomial-time algorithm can do better under the Unique Games Conjecture (Khot, Kindler, Mossel, O’Donnell 2007). For bounded-degree instances, specialised classical algorithms achieve higher ratios — Halperin, Livnat, Zwick (2004) give \\approx 0.9326 on 3-regular graphs — but these are highly engineered.\nQAOA was introduced on Max-Cut (Farhi, Goldstone, Gutmann 2014, arXiv:1411.4028) as the clearest-stated quantum attempt to compete.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "5 · Quantum Approximate Optimization Algorithm (QAOA)"
+    ]
+  },
+  {
+    "objectID": "lectures/05-qaoa.html#the-qaoa-ansatz",
+    "href": "lectures/05-qaoa.html#the-qaoa-ansatz",
+    "title": "5 · Quantum Approximate Optimization Algorithm (QAOA)",
+    "section": "The QAOA ansatz",
+    "text": "The QAOA ansatz\n\nEncoding the cost function\nRepresent each vertex v by a qubit. A cut S corresponds to the computational-basis state \\lvert z \\rangle with z_v = 0 if v \\in S and z_v = 1 otherwise. The number of edges across the cut is \nC(z) = \\sum_{(u, v) \\in E} \\tfrac{1}{2} (1 - (-1)^{z_u + z_v}) = \\sum_{(u, v) \\in E} \\tfrac{1}{2} (1 - z_u \\oplus z_v).\n In qubit form, using Z_v \\lvert z_v \\rangle = (-1)^{z_v} \\lvert z_v \\rangle, \nH_C = \\sum_{(u, v) \\in E} \\tfrac{1}{2}(I - Z_u Z_v).\n By construction, H_C \\lvert z \\rangle = C(z) \\lvert z \\rangle. So the ground state of -H_C (equivalently the maximum-eigenvalue state of H_C) is a bitstring encoding an optimal cut. Minimising -\\langle H_C \\rangle over some parameterised state family is a variational proxy for solving Max-Cut.\n\n\nThe mixer\nQAOA layers alternate two unitaries. The cost-driving unitary \nU_C(\\gamma) = e^{-i \\gamma H_C} = \\prod_{(u,v) \\in E} e^{-i \\gamma \\cdot \\tfrac{1}{2}(I - Z_u Z_v)}\n applies a phase to each computational-basis state proportional to its cut value. The mixing unitary \nU_M(\\beta) = e^{-i \\beta H_M}, \\qquad H_M = \\sum_{v \\in V} X_v\n moves probability amplitude between bitstrings. Without U_M, the state would remain diagonal in the computational basis and no amplification toward good cuts could happen.\n\n\nDepth-p ansatz\nStarting from the uniform superposition \\lvert + \\rangle^{\\otimes n} = H^{\\otimes n} \\lvert 0 \\rangle^{\\otimes n}, \n\\lvert \\psi_p(\\boldsymbol{\\gamma}, \\boldsymbol{\\beta}) \\rangle = U_M(\\beta_p) U_C(\\gamma_p) \\cdots U_M(\\beta_1) U_C(\\gamma_1) \\lvert + \\rangle^{\\otimes n}.\n This has 2p parameters. The variational objective is \nF_p(\\boldsymbol{\\gamma}, \\boldsymbol{\\beta}) = \\langle \\psi_p(\\boldsymbol{\\gamma}, \\boldsymbol{\\beta}) \\rvert H_C \\lvert \\psi_p(\\boldsymbol{\\gamma}, \\boldsymbol{\\beta}) \\rangle.\n Maximise F_p over (\\boldsymbol{\\gamma}, \\boldsymbol{\\beta}), then sample the final state to read out candidate cuts. The ratio F_p^\\star / \\mathrm{MaxCut}(G) is the approximation ratio achieved by QAOA at depth p.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "5 · Quantum Approximate Optimization Algorithm (QAOA)"
+    ]
+  },
+  {
+    "objectID": "lectures/05-qaoa.html#the-farhigoldstonegutmann-2014-result",
+    "href": "lectures/05-qaoa.html#the-farhigoldstonegutmann-2014-result",
+    "title": "5 · Quantum Approximate Optimization Algorithm (QAOA)",
+    "section": "The Farhi–Goldstone–Gutmann (2014) result",
+    "text": "The Farhi–Goldstone–Gutmann (2014) result\nClaim. For any 3-regular graph G, QAOA at p = 1 achieves F_1^\\star \\ge 0.6924 \\cdot \\lvert E(G) \\rvert.\nWhy this is an interesting result. Two features:\n\nIt is provable, not empirical. The authors compute F_1(\\boldsymbol{\\gamma}, \\boldsymbol{\\beta}) in closed form on any 3-regular graph and optimise analytically.\nIt is worst-case over graphs. The bound does not depend on G beyond “3-regular”; it holds for the worst 3-regular graph.\n\nProof sketch. The key observation: at p = 1, \\langle H_C \\rangle decomposes as a sum of edge contributions, and each edge’s contribution depends only on its local neighbourhood out to radius 1. In a 3-regular graph each edge has a limited set of local neighbourhoods; the authors enumerate the cases, write the expectation value in closed form, and maximise over (\\gamma, \\beta) analytically. The result, \\approx 0.6924, is the minimum over neighbourhood types of the per-edge contribution.\nThe locality argument generalises: at depth p, QAOA sees the p-neighbourhood of each edge. For a graph where local structure is uniform (regular graphs with large girth, random regular graphs), the per-edge contribution is determined by the local tree. For graphs with heterogeneous local structure the analysis gets harder.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "5 · Quantum Approximate Optimization Algorithm (QAOA)"
+    ]
+  },
+  {
+    "objectID": "lectures/05-qaoa.html#the-gap-to-classical",
+    "href": "lectures/05-qaoa.html#the-gap-to-classical",
+    "title": "5 · Quantum Approximate Optimization Algorithm (QAOA)",
+    "section": "The gap to classical",
+    "text": "The gap to classical\n\n\n\n\n\n\n\nMethod\nApproximation ratio on Max-Cut\n\n\n\n\nRandom cut (trivial baseline)\n0.5\n\n\nGoemans–Williamson SDP (classical)\n\\approx 0.878\n\n\nHalperin–Livnat–Zwick (3-regular, classical)\n\\approx 0.9326\n\n\nQAOA, p = 1 (worst 3-regular)\n\\approx 0.6924\n\n\nQAOA, p = 2 (worst 3-regular, Wurtz & Love 2021)\n\\approx 0.7559\n\n\nQAOA, p = 11 (worst 3-regular, Wurtz & Love 2021)\n\\approx 0.8678\n\n\n\nQAOA’s approximation ratio increases with p, but slowly. Wurtz and Love (2021, PRA) computed worst-case ratios up to p = 11 on 3-regular Max-Cut analytically. Reaching the Goemans–Williamson bound of 0.878 requires p \\approx 11 already on the best-case (they don’t give an exact crossing on worst-case 3-regular). To exceed Goemans–Williamson, worst-case over bounded-degree graphs, no analytic result is known and no numerical experiment has unambiguously demonstrated it.\nThe key open question: does there exist a constant p at which QAOA worst-case beats classical worst-case? The answer as of 2026 is unknown. Two further hard facts:\n\nBravyi, Kliesch, Koenig, Tang (2020, PRL) showed that QAOA at any constant p is “classically simulable in the obstruction sense” — their locality argument identifies graph families on which constant-depth QAOA cannot exceed a specific threshold. For some bounded-degree problems the threshold is below the Goemans–Williamson classical bound. This is a no-go for constant-depth QAOA beating classical SDP on certain graph families.\nFarhi, Gamarnik, Gutmann (2020, arXiv:2004.09002) extended the Bravyi-Kliesch-Koenig-Tang obstruction: on random sparse graphs, QAOA at depth sub-logarithmic in n cannot beat the overlap-gap-property threshold achievable by classical message-passing algorithms.\n\nSo the honest current picture: QAOA at small constant p is provably inferior to classical SDP on worst-case bounded-degree Max-Cut. QAOA at large p might eventually beat classical — but that is extrapolation, not fact, and the required depth grows with the problem size in a way that erodes any practical quantum speedup.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "5 · Quantum Approximate Optimization Algorithm (QAOA)"
+    ]
+  },
+  {
+    "objectID": "lectures/05-qaoa.html#a-working-qaoa-example",
+    "href": "lectures/05-qaoa.html#a-working-qaoa-example",
+    "title": "5 · Quantum Approximate Optimization Algorithm (QAOA)",
+    "section": "A working QAOA example",
+    "text": "A working QAOA example\n\n\nCode\n# requires: pennylane&gt;=0.36, numpy, networkx, matplotlib\n# install: pip install pennylane numpy networkx matplotlib\n\nimport pennylane as qml\nfrom pennylane import numpy as pnp\nimport numpy as np\nimport networkx as nx\n\n# 1. A small Max-Cut instance: 3-regular graph on 6 vertices.\nG = nx.random_regular_graph(d=3, n=6, seed=0)\nedges = list(G.edges())\nn = G.number_of_nodes()\nprint(f\"Graph: {n} vertices, {len(edges)} edges\")\n\n# 2. Cost and mixer Hamiltonians.\nH_C = qml.Hamiltonian(\n    coeffs=[0.5] * len(edges),\n    observables=[qml.Identity(0) - qml.PauliZ(u) @ qml.PauliZ(v) for u, v in edges],\n)\n# Note: pennylane has qml.qaoa.maxcut as a one-liner; we unroll it for clarity.\n\ndef cost_layer(gamma):\n    for (u, v) in edges:\n        qml.CNOT(wires=[u, v])\n        qml.RZ(2 * gamma * 0.5, wires=v)\n        qml.CNOT(wires=[u, v])\n\ndef mixer_layer(beta):\n    for v in range(n):\n        qml.RX(2 * beta, wires=v)\n\n# 3. The QAOA circuit at depth p.\np = 3\ndev = qml.device(\"default.qubit\", wires=n)\n\n@qml.qnode(dev)\ndef qaoa_circuit(params):\n    gammas = params[:p]\n    betas = params[p:]\n    for v in range(n):\n        qml.Hadamard(wires=v)                # |+&gt;^n\n    for layer in range(p):\n        cost_layer(gammas[layer])\n        mixer_layer(betas[layer])\n    return qml.expval(H_C)\n\n# 4. Compute true Max-Cut by brute force for comparison.\ndef cut_value(bitstring, edges):\n    return sum(1 for (u, v) in edges if bitstring[u] != bitstring[v])\n\nbest_cut = max(cut_value([(x &gt;&gt; i) & 1 for i in range(n)], edges)\n               for x in range(2 ** n))\nprint(f\"True Max-Cut value: {best_cut}\")\n\n# 5. Optimise.\nrng = np.random.default_rng(1)\nparams = pnp.array(rng.uniform(0, np.pi, 2 * p), requires_grad=True)\n\nopt = qml.AdamOptimizer(stepsize=0.1)\nfor step in range(100):\n    params, F = opt.step_and_cost(qaoa_circuit, params)\n    if step % 20 == 0:\n        print(f\"step {step:3d}  &lt;H_C&gt; = {F:.4f}  \"\n              f\"ratio = {F / best_cut:.3f}\")\n\nfinal_ratio = qaoa_circuit(params) / best_cut\nprint(f\"\\nFinal approximation ratio: {final_ratio:.3f}\")\n\n# 6. Sample the final distribution.\n@qml.qnode(qml.device(\"default.qubit\", wires=n, shots=2000))\ndef sample_qaoa(params):\n    gammas = params[:p]\n    betas = params[p:]\n    for v in range(n):\n        qml.Hadamard(wires=v)\n    for layer in range(p):\n        cost_layer(gammas[layer])\n        mixer_layer(betas[layer])\n    return qml.sample(wires=range(n))\n\nsamples = sample_qaoa(params)\nsampled_cuts = [cut_value(list(s), edges) for s in samples]\nprint(f\"Best cut found in 2000 samples: {max(sampled_cuts)}\")\nprint(f\"Fraction of samples hitting Max-Cut: \"\n      f\"{sum(1 for c in sampled_cuts if c == best_cut) / len(sampled_cuts):.2f}\")\n\n\nOn a 6-vertex 3-regular graph, QAOA at p = 3 typically reaches approximation ratio 0.9+ and samples the true Max-Cut in a substantial fraction of shots. This is a tiny problem; brute force beats QAOA trivially on anything up to n \\sim 25. The pedagogical value is the mechanics.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "5 · Quantum Approximate Optimization Algorithm (QAOA)"
+    ]
+  },
+  {
+    "objectID": "lectures/05-qaoa.html#parameter-concentration",
+    "href": "lectures/05-qaoa.html#parameter-concentration",
+    "title": "5 · Quantum Approximate Optimization Algorithm (QAOA)",
+    "section": "Parameter concentration",
+    "text": "Parameter concentration\nAn empirical observation (Brandão, Broughton, Farhi, Gutmann, Neven 2018): the optimal (\\boldsymbol{\\gamma}^\\star, \\boldsymbol{\\beta}^\\star) tend to be similar across different graphs of the same local structure. This means:\n\nTrain the QAOA parameters on one 3-regular graph.\nTransfer them to another 3-regular graph without retraining.\nGet an approximation ratio close to the trained one.\n\nThis “parameter concentration” is a genuine positive for near-term QAOA: it suggests that the exponential cost of training (classical optimisation over a noisy loss landscape) might be avoidable by training on a classical simulator for small instances and transferring to larger hardware instances. Akshay, Philathong, Morales, Biamonte (2020) and Zhou et al. (2020) explore this systematically.\nThe caveat: parameter concentration is a property of specific graph families (regular graphs with nice local structure). On irregular or weighted graphs it fails.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "5 · Quantum Approximate Optimization Algorithm (QAOA)"
+    ]
+  },
+  {
+    "objectID": "lectures/05-qaoa.html#beyond-max-cut",
+    "href": "lectures/05-qaoa.html#beyond-max-cut",
+    "title": "5 · Quantum Approximate Optimization Algorithm (QAOA)",
+    "section": "Beyond Max-Cut",
+    "text": "Beyond Max-Cut\nQAOA is defined for any cost function encoded as a Pauli-Z-only diagonal Hamiltonian: \nH_C = \\sum_{S \\subseteq [n]} c_S \\prod_{i \\in S} Z_i.\n This covers QUBO (Quadratic Unconstrained Binary Optimisation) with integer or real coefficients. Constrained problems (Max-Independent-Set, Travelling Salesman) can be encoded by penalty terms or by using XY-mixers that preserve constraint feasibility (Hadfield et al. 2019).\nResults on non-Max-Cut problems are mixed. On random TSP and Max-Independent-Set, QAOA at modest p does not beat simulated annealing or specialised heuristics. On structured problems (portfolio optimisation, specific graph colouring instances), small-scale QAOA demonstrations exist. None of these have beaten the state-of-the-art classical heuristic on a problem of commercial interest.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "5 · Quantum Approximate Optimization Algorithm (QAOA)"
+    ]
+  },
+  {
+    "objectID": "lectures/05-qaoa.html#honest-caveats",
+    "href": "lectures/05-qaoa.html#honest-caveats",
+    "title": "5 · Quantum Approximate Optimization Algorithm (QAOA)",
+    "section": "Honest caveats",
+    "text": "Honest caveats\n\nQAOA at constant p is provably unable to beat classical SDP on worst-case bounded-degree Max-Cut (Bravyi et al. 2020; Farhi, Gamarnik, Gutmann 2020). To exceed classical, depth must grow with problem size — and the rate at which it must grow is an open question.\nParameter concentration is a real phenomenon on structured instances but does not extend to arbitrary problems.\nAll published QAOA experiments on real hardware are on small (n \\lesssim 50) instances where brute-force classical and specialised heuristics beat QAOA trivially. “QAOA worked on hardware” is not “QAOA beat classical.”\nError-mitigation overhead on current devices is substantial. A fair benchmark against classical must include that overhead. Most published QAOA-vs-classical comparisons are on simulators, where the comparison is dominated by what classical method you choose to compare against.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "5 · Quantum Approximate Optimization Algorithm (QAOA)"
+    ]
+  },
+  {
+    "objectID": "lectures/05-qaoa.html#references",
+    "href": "lectures/05-qaoa.html#references",
+    "title": "5 · Quantum Approximate Optimization Algorithm (QAOA)",
+    "section": "References",
+    "text": "References\n\nFarhi, E., Goldstone, J., & Gutmann, S. (2014). “A quantum approximate optimization algorithm.” arXiv:1411.4028. [canonical] The original paper. Note: never formally journal-published, but universally cited.\nFarhi, E., Goldstone, J., & Gutmann, S. (2014). “A quantum approximate optimization algorithm applied to a bounded occurrence constraint problem.” arXiv:1412.6062. [canonical]\nGoemans, M. X. & Williamson, D. P. (1995). “Improved approximation algorithms for maximum cut and satisfiability problems using semidefinite programming.” Journal of the ACM, 42, 1115–1145. [canonical] The classical bound.\nKhot, S., Kindler, G., Mossel, E., & O’Donnell, R. (2007). “Optimal inapproximability results for MAX-CUT and other 2-variable CSPs?” SIAM Journal on Computing, 37, 319–357. [canonical]\nWurtz, J. & Love, P. (2021). “MaxCut quantum approximate optimization algorithm performance guarantees for p &gt; 1.” Physical Review A, 103, 042612. arXiv:2010.11209. [canonical]\nBravyi, S., Kliesch, A., Koenig, R., & Tang, E. (2020). “Obstacles to variational quantum optimization from symmetry protection.” Physical Review Letters, 125, 260505. arXiv:1910.08980. [canonical]\nFarhi, E., Gamarnik, D., & Gutmann, S. (2020). “The quantum approximate optimization algorithm needs to see the whole graph: A typical case.” arXiv:2004.09002. [preprint, unverified]\nHadfield, S., Wang, Z., O’Gorman, B., Rieffel, E. G., Venturelli, D., & Biswas, R. (2019). “From the quantum approximate optimization algorithm to a quantum alternating operator ansatz.” Algorithms, 12, 34. arXiv:1709.03489. [canonical]\nZhou, L., Wang, S.-T., Choi, S., Pichler, H., & Lukin, M. D. (2020). “Quantum approximate optimization algorithm: Performance, mechanism, and implementation on near-term devices.” Physical Review X, 10, 021067. arXiv:1812.01041. [canonical]\nBrandão, F. G. S. L., Broughton, M., Farhi, E., Gutmann, S., & Neven, H. (2018). “For fixed control parameters the quantum approximate optimization algorithm’s objective function value concentrates for typical instances.” arXiv:1812.04170. [preprint, unverified] Parameter concentration.\nHalperin, E., Livnat, D., & Zwick, U. (2004). “MAX CUT in cubic graphs.” Journal of Algorithms, 53, 169–185. [canonical]",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "5 · Quantum Approximate Optimization Algorithm (QAOA)"
+    ]
+  },
+  {
+    "objectID": "lectures/05-qaoa.html#next",
+    "href": "lectures/05-qaoa.html#next",
+    "title": "5 · Quantum Approximate Optimization Algorithm (QAOA)",
+    "section": "Next",
+    "text": "Next\n→ Lecture 6 · Barren plateaus — the structural obstruction that explains why most QML training is hard. The McClean et al. 2018 theorem, Weingarten calculus, and the mitigation strategies that work (and the ones that silently reintroduce classical simulability).",
     "crumbs": [
       "Overview",
       "Lectures",
@@ -384,7 +1044,7 @@
     "href": "lectures/07-honest-scope.html",
     "title": "7 · When does quantum ML actually beat classical ML?",
     "section": "",
-    "text": "The empirical answer, as of 2026: almost never, on general supervised-learning tasks. The places where quantum ML plausibly helps are:\n\nProblems with native quantum structure. Ground-state preparation (VQE on molecular Hamiltonians), quantum dynamics simulation (variational quantum simulation). Classical is literally hard; quantum has information-theoretic reasons to help.\nSpecific kernels on specific data. Havlíček et al. 2019 showed a dataset family with a provable separation; subsequent work (Thanasilp et al. 2022) shows the general quantum-kernel pitch fails exponentially fast in the number of qubits for random feature maps.\nHybrid combinatorial optimisation with honest baselines. QAOA on structured graphs where CPLEX / Gurobi are also run and engineering-cost is reported.",
+    "text": "By the end of this page you’ll be able to:\n\nState the current (2024–2026) empirical and theoretical status of quantum machine learning on the three canonical regimes: generic supervised learning, quantum-structured problems, and combinatorial optimisation.\nDistinguish a rigorous quantum advantage (provable separation under a complexity-theoretic assumption, on a specific problem) from an empirical advantage (one benchmark, one dataset, one hardware run).\nRead a QML paper with a three-question checklist that will separate substantive claims from marketing: strong baseline? engineering-cost accounting? instance-distribution robustness?\nDecide, for your own ML problem, whether QML is a defensible research direction or a distraction.",
     "crumbs": [
       "Overview",
       "Lectures",
@@ -392,11 +1052,11 @@
     ]
   },
   {
-    "objectID": "lectures/07-honest-scope.html#the-honest-scope-claim-reinforced",
-    "href": "lectures/07-honest-scope.html#the-honest-scope-claim-reinforced",
+    "objectID": "lectures/07-honest-scope.html#what-youll-get-from-this-lecture",
+    "href": "lectures/07-honest-scope.html#what-youll-get-from-this-lecture",
     "title": "7 · When does quantum ML actually beat classical ML?",
     "section": "",
-    "text": "The empirical answer, as of 2026: almost never, on general supervised-learning tasks. The places where quantum ML plausibly helps are:\n\nProblems with native quantum structure. Ground-state preparation (VQE on molecular Hamiltonians), quantum dynamics simulation (variational quantum simulation). Classical is literally hard; quantum has information-theoretic reasons to help.\nSpecific kernels on specific data. Havlíček et al. 2019 showed a dataset family with a provable separation; subsequent work (Thanasilp et al. 2022) shows the general quantum-kernel pitch fails exponentially fast in the number of qubits for random feature maps.\nHybrid combinatorial optimisation with honest baselines. QAOA on structured graphs where CPLEX / Gurobi are also run and engineering-cost is reported.",
+    "text": "By the end of this page you’ll be able to:\n\nState the current (2024–2026) empirical and theoretical status of quantum machine learning on the three canonical regimes: generic supervised learning, quantum-structured problems, and combinatorial optimisation.\nDistinguish a rigorous quantum advantage (provable separation under a complexity-theoretic assumption, on a specific problem) from an empirical advantage (one benchmark, one dataset, one hardware run).\nRead a QML paper with a three-question checklist that will separate substantive claims from marketing: strong baseline? engineering-cost accounting? instance-distribution robustness?\nDecide, for your own ML problem, whether QML is a defensible research direction or a distraction.",
     "crumbs": [
       "Overview",
       "Lectures",
@@ -404,11 +1064,119 @@
     ]
   },
   {
-    "objectID": "lectures/07-honest-scope.html#what-this-course-will-cover",
-    "href": "lectures/07-honest-scope.html#what-this-course-will-cover",
+    "objectID": "lectures/07-honest-scope.html#the-question-in-one-sentence",
+    "href": "lectures/07-honest-scope.html#the-question-in-one-sentence",
     "title": "7 · When does quantum ML actually beat classical ML?",
-    "section": "What this course will cover",
-    "text": "What this course will cover\nTo be written: Tang 2019 dequantisation of quantum recommendations · the exponential-concentration results on quantum kernels · the Cerezo et al. 2022 survey framework for honest-scope · how to design a fair benchmark that respects engineering-cost asymmetry.\n\n\n\n\n\n\nWarningThe hype trap, one last time\n\n\n\nIf a QML paper claims a speedup, three questions: 1. Was the classical baseline strong? (Not “a vanilla neural network from 2015.”) 2. Was the engineering cost reported? (Qubits, gates, shots, calibration overhead.) 3. Was the result replicable on a different instance distribution, or does it live on one benchmark?\nA “yes” to all three on a specific claim is rare. Lecture 7 of the Quantum TDA course has the clearest analogue — the Schmidhuber–Lloyd 2023 PRX Quantum paper formalises when a QTDA speedup is possible and when it is impossible.\n\n\nReturn to the course home.",
+    "section": "The question in one sentence",
+    "text": "The question in one sentence\nDoes a quantum computer, used as a component of an ML pipeline, do something a classical computer cannot efficiently do — on a problem anyone currently cares about?\nAs of 2026, the empirical answer is: almost never. The theoretical answer is: for specific, well-characterised problems with quantum-structural inputs, yes — but those problems are not the ones that drive ML progress in industry or academia.\nThis lecture walks the current evidence without flinching.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "7 · When does quantum ML actually beat classical ML?"
+    ]
+  },
+  {
+    "objectID": "lectures/07-honest-scope.html#the-three-regimes",
+    "href": "lectures/07-honest-scope.html#the-three-regimes",
+    "title": "7 · When does quantum ML actually beat classical ML?",
+    "section": "The three regimes",
+    "text": "The three regimes\n\nRegime 1: generic supervised learning\nThe archetypal claim: “our quantum kernel / quantum neural network beats a classical model on dataset X” where X is MNIST, CIFAR-10, a UCI tabular benchmark, or a Kaggle problem.\nStatus. No sustained empirical advantage demonstrated. The most comprehensive negative result is Huang et al. (2021, Nature Communications), which ran a controlled comparison across 13 datasets and showed that classical kernels with appropriate projection beat every quantum kernel the authors tried.\nThe pattern across the literature: a QML paper reports an advantage on a small (n \\le 10 qubits) instance of a dataset, often with a weak classical baseline. A follow-up paper strengthens the baseline and the advantage shrinks or disappears. This has happened enough times to be treated as the default outcome.\nThe theoretical obstructions explain why this is systematic:\n\nExponential concentration of quantum kernels (Thanasilp et al. 2024): generic quantum feature maps produce kernel matrices that converge to shifted identity, carrying no signal.\nBarren plateaus (McClean et al. 2018; Cerezo et al. 2021): generic PQCs cannot be trained at scale because gradients vanish.\nClassical dequantisation (Tang 2019; Chia et al. 2020; Gilyén et al. 2022): many quantum-inspired classical algorithms achieve the same complexity as the quantum versions they were inspired by, under reasonable data-access assumptions.\n\nHonest reading. Generic supervised learning is not where QML has an edge. It likely never will be — the no-free-lunch theorem combined with the no-known-general-inductive-bias of quantum feature maps makes the prior low.\n\n\nRegime 2: problems with quantum-structural inputs\nThe archetypal claim: “we computed the ground-state energy of molecule M, or simulated the dynamics of Hamiltonian H, more accurately or more cheaply than a classical method.”\nStatus. This is where the defensible research lives. VQE on small molecules works end-to-end. The frontier as of 2026 is roughly:\n\n20–40 qubits, 10–15 heavy atoms in restricted active spaces.\nMatching but not clearly exceeding CCSD(T) or DMRG on molecules where those methods already work well.\nSubstantial error-mitigation overhead (zero-noise extrapolation, probabilistic error cancellation, symmetry-based post-selection) that brings the shot cost into the 10^8–10^{10} range per molecule per bond length.\n\nThe scientific hope — not yet realised — is that scaling the hardware eventually opens a regime (strongly correlated electrons in transition-metal complexes; dynamics far from thermal equilibrium; frustrated quantum magnets) where classical methods degrade faster than quantum error accumulates. This is a defensible research programme with real intellectual content and real uncertainty about the timeline.\nWhy this is a different category from regime 1. The input to VQE is a quantum object — a Hamiltonian whose ground state lives in exponential-dimensional Fock space. A classical representation (CC, DMRG, CI) always restricts to a subspace; the hope is that the quantum representation does not. This is Feynman’s 1982 motivation translated to applied practice.\nHonest reading. A real research field with no commercial payoff yet. Worth taking seriously. Not worth claiming victory.\n\n\nRegime 3: combinatorial optimisation\nThe archetypal claim: “QAOA beats classical heuristics on problem P.”\nStatus. No demonstrated advantage over strong classical heuristics (specialised SA / branch-and-bound / SDP) on any problem of commercial interest. The Bravyi–Kliesch–Koenig–Tang (2020, PRL) and Farhi–Gamarnik–Gutmann (2020, arXiv:2004.09002) obstructions show that constant-depth QAOA is provably inferior to classical SDP on worst-case bounded-degree problems. Growing depth with problem size might eventually give an advantage; this has not been demonstrated and may be out of reach on near-term hardware.\nThe scientific interest: QAOA is a clean testbed for ideas about quantum-classical hybrid optimisation. Parameter concentration, transferability, warm-starting, and the connection to the quantum adiabatic algorithm are all genuinely interesting. The engineering interest — “solve a routing / scheduling / portfolio problem faster” — is currently absent.\nHonest reading. A research toolkit worth understanding. Not currently a commercial technology.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "7 · When does quantum ML actually beat classical ML?"
+    ]
+  },
+  {
+    "objectID": "lectures/07-honest-scope.html#rigorous-separations-what-does-a-real-advantage-look-like",
+    "href": "lectures/07-honest-scope.html#rigorous-separations-what-does-a-real-advantage-look-like",
+    "title": "7 · When does quantum ML actually beat classical ML?",
+    "section": "Rigorous separations: what does a real advantage look like?",
+    "text": "Rigorous separations: what does a real advantage look like?\nOnly a handful of rigorous quantum-vs-classical ML separations exist. They share a common structure:\n\nThe problem is cryptographically or algebraically structured: discrete log (Liu, Arunachalam, Temme 2021), learning parity with noise variants, specific group-theoretic inputs.\nThe separation is conditional on a classical hardness assumption: discrete log hard, factoring hard, Unique Games Conjecture, etc.\nThe construction is not a natural ML task in the sense of a naturally occurring dataset. It is engineered so that the quantum algorithm has a clean structural handle the classical algorithm does not.\nThe advantage is asymptotic, not empirical on current hardware. No one has run the Liu–Arunachalam–Temme kernel SVM on a real problem and demonstrated the asymptotic advantage in practice.\n\nThese results are intellectually important because they show quantum-ML separation is possible. They do not, by themselves, show that a quantum computer will ever be a useful ML tool for practical problems. They might be the shape of the entire frontier (separations on structured problems that rarely occur in the wild) or they might be the first step toward a broader class of advantages. We do not know.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "7 · When does quantum ML actually beat classical ML?"
+    ]
+  },
+  {
+    "objectID": "lectures/07-honest-scope.html#dequantisation-the-classical-counterprogramme",
+    "href": "lectures/07-honest-scope.html#dequantisation-the-classical-counterprogramme",
+    "title": "7 · When does quantum ML actually beat classical ML?",
+    "section": "Dequantisation — the classical counterprogramme",
+    "text": "Dequantisation — the classical counterprogramme\nA parallel line of work since Tang (2019) has repeatedly shown that quantum algorithms claimed to give exponential ML speedups have efficient classical analogues under reasonable data-access assumptions (sample-and-query access, which is weaker than full random access).\nDequantised results, partial list:\n\nQuantum recommendation systems (Kerenidis & Prakash 2017) → Tang (2019, STOC): classical algorithm with the same asymptotic complexity.\nQuantum PCA (Lloyd, Mohseni, Rebentrost 2014) → Tang (2021, STOC): classical matches under sample-and-query.\nQuantum linear systems for ML (various) → Chia, Gilyén, Li, Lin, Tang, Wang (2020, 2022): a general framework for dequantising a wide class of algorithms.\n\nThe practical consequence: when a QML algorithm claims a polynomial or exponential speedup for learning on classical data, check whether a dequantisation is known. For many of the headline claims from 2015–2020, it is.\nDequantisation does not touch regime 2 (problems with quantum-structural inputs) because the classical algorithm cannot efficiently prepare the input quantum state in the first place. That is the clean separation: dequantisation applies when the input is classical, and does not when the input is a quantum state the classical computer cannot efficiently represent.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "7 · When does quantum ML actually beat classical ML?"
+    ]
+  },
+  {
+    "objectID": "lectures/07-honest-scope.html#how-to-read-a-qml-paper",
+    "href": "lectures/07-honest-scope.html#how-to-read-a-qml-paper",
+    "title": "7 · When does quantum ML actually beat classical ML?",
+    "section": "How to read a QML paper",
+    "text": "How to read a QML paper\nA three-question checklist. Apply before accepting any claim of quantum advantage.\n\n1. Is the classical baseline strong?\nThe baseline should be the best known classical method for the problem, tuned by someone who takes it seriously. Warning signs:\n\n“Compared to a vanilla neural network from 2015.”\n“Compared to a generic SVM with default hyperparameters.”\n“Compared to brute force.”\nNo mention of CPLEX / Gurobi for combinatorial optimisation.\nNo mention of CCSD(T) / DMRG / selected CI for chemistry.\nNo mention of classical kernels with cross-validated hyperparameters for kernel methods.\n\nA paper where the comparison is to a weak classical method is not evidence of quantum advantage. It is evidence of imbalanced engineering effort.\n\n\n2. Is the engineering cost reported?\nWhat quantum resources did the algorithm consume?\n\nQubit count and connectivity.\nCircuit depth and gate count.\nShot count per gradient evaluation, per training step, total.\nClassical-optimiser iterations.\nError-mitigation overhead.\nWall-clock time on real hardware (if applicable).\n\nA paper that reports only “QAOA achieves ratio 0.85” without the shot budget cannot be compared to classical methods. Classical runs report time to solution; quantum papers must as well.\n\n\n3. Is the result distribution-robust?\nA quantum advantage that lives on one benchmark instance — one graph, one molecule, one dataset — is not a scientific result. The question: does the advantage hold across a distribution of instances drawn from the same specification?\nWarning signs:\n\nSingle-instance results with no variance analysis.\nResults on a handcrafted graph / molecule / dataset chosen after the method was designed.\n“Advantage emerges at n = 8” with no scaling data to larger n.\nNo cross-validation, no held-out evaluation set.\n\nA paper reporting a mean and confidence interval across a distribution of instances is science. A paper reporting one number is marketing.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "7 · When does quantum ML actually beat classical ML?"
+    ]
+  },
+  {
+    "objectID": "lectures/07-honest-scope.html#should-you-do-qml",
+    "href": "lectures/07-honest-scope.html#should-you-do-qml",
+    "title": "7 · When does quantum ML actually beat classical ML?",
+    "section": "Should you do QML?",
+    "text": "Should you do QML?\nA decision tree.\n\nIs your problem’s input a quantum state (a Hamiltonian, a density matrix, a quantum sensor output)? If yes, QML is a defensible research direction. Start with VQE if the problem is ground-state energy; variational quantum simulation if it is dynamics; quantum autoencoder constructions if it is state compression.\nIs your problem’s input classical, but with known cryptographic / algebraic structure that defeats classical learning? If yes, read Liu, Arunachalam, Temme (2021) and follow-ups and see if your problem fits. These are rare.\nIs your problem a generic supervised-learning task on tabular / image / text data? Then QML is not your tool. Classical methods will beat any QML approach on current hardware, and the theoretical arguments say this is systematic, not incidental. Spend the engineering effort on classical pipelines.\nDo you want to build intuition for quantum computation? Then by all means work through Lectures 2–6 and implement the examples. The algorithms are beautiful and the negative results are themselves scientifically interesting. Just don’t claim victory over classical ML afterwards.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "7 · When does quantum ML actually beat classical ML?"
+    ]
+  },
+  {
+    "objectID": "lectures/07-honest-scope.html#a-short-prediction-dated",
+    "href": "lectures/07-honest-scope.html#a-short-prediction-dated",
+    "title": "7 · When does quantum ML actually beat classical ML?",
+    "section": "A short prediction, dated",
+    "text": "A short prediction, dated\nAs of late 2026, the most likely trajectory for QML:\n\nChemistry VQE continues to improve on hardware. By 2028 we may see a published instance where a quantum computer matches or exceeds CCSD(T) on a molecule DMRG cannot handle. The commercial impact remains limited because the molecules in question are not production targets.\nGeneric supervised QML remains dominated by classical methods. The theoretical obstructions (concentration, barren plateaus, dequantisation) are foundational and are not going away. Papers claiming quantum advantage on standard ML benchmarks will continue to appear and continue to be shown non-competitive against strong classical baselines.\nQAOA remains a research testbed. The trainability-vs-simulability conjecture (Cerezo et al. 2024, arXiv:2312.09121) will either be proved, refined, or refuted, and the answer will substantially reshape the field. If the conjecture holds broadly, QML’s useful territory shrinks to regime 2 alone.\n\nThese predictions are the honest reading of the evidence, not a confident forecast. The field moves; read the arXiv.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "7 · When does quantum ML actually beat classical ML?"
+    ]
+  },
+  {
+    "objectID": "lectures/07-honest-scope.html#the-one-line-summary-of-this-course",
+    "href": "lectures/07-honest-scope.html#the-one-line-summary-of-this-course",
+    "title": "7 · When does quantum ML actually beat classical ML?",
+    "section": "The one-line summary of this course",
+    "text": "The one-line summary of this course\nQuantum machine learning is a real research area with real intellectual content and some genuinely interesting algorithms, structural obstructions, and complexity-theoretic separations. It is not a commercial technology, it does not currently beat classical methods on generic ML problems, and it is unlikely to for the foreseeable future outside specific quantum-structured domains. Learn the tools, read the papers critically, and resist the temptation to overclaim.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "7 · When does quantum ML actually beat classical ML?"
+    ]
+  },
+  {
+    "objectID": "lectures/07-honest-scope.html#references",
+    "href": "lectures/07-honest-scope.html#references",
+    "title": "7 · When does quantum ML actually beat classical ML?",
+    "section": "References",
+    "text": "References\n\nHuang, H.-Y., Broughton, M., Mohseni, M., Babbush, R., Boixo, S., Neven, H., & McClean, J. R. (2021). “Power of data in quantum machine learning.” Nature Communications, 12, 2631. arXiv:2011.01938. [canonical] The comprehensive negative result on generic datasets.\nThanasilp, S., Wang, S., Cerezo, M., & Holmes, Z. (2024). “Exponential concentration in quantum kernel methods.” Nature Communications, 15, 5200. arXiv:2208.11060. [canonical]\nMcClean, J. R., Boixo, S., Smelyanskiy, V. N., Babbush, R., & Neven, H. (2018). “Barren plateaus in quantum neural network training landscapes.” Nature Communications, 9, 4812. arXiv:1803.11173. [canonical]\nCerezo, M., Sone, A., Volkoff, T., Cincio, L., & Coles, P. J. (2021). “Cost function dependent barren plateaus in shallow parameterized quantum circuits.” Nature Communications, 12, 1791. arXiv:2001.00550. [canonical]\nLiu, Y., Arunachalam, S., & Temme, K. (2021). “A rigorous and robust quantum speed-up in supervised machine learning.” Nature Physics, 17, 1013–1017. arXiv:2010.02174. [canonical]\nTang, E. (2019). “A quantum-inspired classical algorithm for recommendation systems.” Proceedings of STOC 2019, 217–228. arXiv:1807.04271. [canonical]\nChia, N.-H., Gilyén, A. P., Li, T., Lin, H.-H., Tang, E., & Wang, C. (2022). “Sampling-based sublinear low-rank matrix arithmetic framework for dequantizing quantum machine learning.” Journal of the ACM, 69, 1–72. arXiv:1910.06151. [canonical]\nBravyi, S., Kliesch, A., Koenig, R., & Tang, E. (2020). “Obstacles to variational quantum optimization from symmetry protection.” Physical Review Letters, 125, 260505. arXiv:1910.08980. [canonical]\nFarhi, E., Gamarnik, D., & Gutmann, S. (2020). “The quantum approximate optimization algorithm needs to see the whole graph: A typical case.” arXiv:2004.09002. [preprint, unverified]\nCerezo, M., Verdon, G., Huang, H.-Y., Cincio, L., & Coles, P. J. (2022). “Challenges and opportunities in quantum machine learning.” Nature Computational Science, 2, 567–576. arXiv:2303.09491. [canonical] Status-of-the-field review.\nCerezo, M. et al. (2024). “Does provable absence of barren plateaus imply classical simulability? Or, why we need to rethink variational quantum computing.” arXiv:2312.09121. [preprint, unverified]\nSchuld, M. & Killoran, N. (2022). “Is quantum advantage the right goal for quantum machine learning?” PRX Quantum, 3, 030101. arXiv:2203.01340. [canonical] A framing argument from a QML-sympathetic perspective.",
+    "crumbs": [
+      "Overview",
+      "Lectures",
+      "7 · When does quantum ML actually beat classical ML?"
+    ]
+  },
+  {
+    "objectID": "lectures/07-honest-scope.html#next",
+    "href": "lectures/07-honest-scope.html#next",
+    "title": "7 · When does quantum ML actually beat classical ML?",
+    "section": "Next",
+    "text": "Next\nReturn to the course home, or work through the companion Quantum TDA course for a parallel treatment of where quantum computation does and does not help in a specific algorithmic setting — topological data analysis.",
     "crumbs": [
       "Overview",
       "Lectures",

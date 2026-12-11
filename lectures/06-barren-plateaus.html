@@ -7,7 +7,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 <meta name="author" content="AIRINA Labs">
-<meta name="dcterms.date" content="2026-12-10">
+<meta name="dcterms.date" content="2026-12-11">
+<meta name="description" content="Barren plateaus in parameterised quantum circuits: the McClean et al.&nbsp;2018 theorem derived via Weingarten calculus, three families of mitigation strategies (local observables, problem-informed ansätze, structured initialisation), and the 2023+ caveat that trainability may imply classical simulability.">
 
 <title>6 · Barren plateaus — why QML training often fails – Quantum Machine Learning — AIRINA Labs</title>
 <style>
@@ -87,9 +88,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
 <script src="../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-78089faa40d358c8e51550ff2f24e814.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="../site_libs/bootstrap/bootstrap-dark-a8b0219742e85bcefcb71ef9e5640123.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
-<link href="../site_libs/bootstrap/bootstrap-78089faa40d358c8e51550ff2f24e814.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-c36e5510a9883e0173856dce3fa20177.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-dark-8257bcfefb53ce571a305e9cff3adb0f.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../site_libs/bootstrap/bootstrap-c36e5510a9883e0173856dce3fa20177.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -567,8 +568,21 @@ window.Quarto = {
     <h2 id="toc-title">On this page</h2>
    
   <ul>
-  <li><a href="#the-statement" id="toc-the-statement" class="nav-link active" data-scroll-target="#the-statement">The statement</a></li>
-  <li><a href="#what-this-course-will-cover" id="toc-what-this-course-will-cover" class="nav-link" data-scroll-target="#what-this-course-will-cover">What this course will cover</a></li>
+  <li><a href="#what-youll-get-from-this-lecture" id="toc-what-youll-get-from-this-lecture" class="nav-link active" data-scroll-target="#what-youll-get-from-this-lecture">What you’ll get from this lecture</a></li>
+  <li><a href="#the-statement-carefully" id="toc-the-statement-carefully" class="nav-link" data-scroll-target="#the-statement-carefully">The statement, carefully</a></li>
+  <li><a href="#a-proof-sketch-via-weingarten-calculus" id="toc-a-proof-sketch-via-weingarten-calculus" class="nav-link" data-scroll-target="#a-proof-sketch-via-weingarten-calculus">A proof sketch via Weingarten calculus</a></li>
+  <li><a href="#barren-plateaus-beyond-the-2-design-regime" id="toc-barren-plateaus-beyond-the-2-design-regime" class="nav-link" data-scroll-target="#barren-plateaus-beyond-the-2-design-regime">Barren plateaus beyond the 2-design regime</a></li>
+  <li><a href="#three-families-of-mitigation" id="toc-three-families-of-mitigation" class="nav-link" data-scroll-target="#three-families-of-mitigation">Three families of mitigation</a>
+  <ul class="collapse">
+  <li><a href="#local-observables-on-shallow-circuits-cerezo-et-al.-2021" id="toc-local-observables-on-shallow-circuits-cerezo-et-al.-2021" class="nav-link" data-scroll-target="#local-observables-on-shallow-circuits-cerezo-et-al.-2021">1. Local observables on shallow circuits (Cerezo et al.&nbsp;2021)</a></li>
+  <li><a href="#problem-informed-ansätze" id="toc-problem-informed-ansätze" class="nav-link" data-scroll-target="#problem-informed-ansätze">2. Problem-informed ansätze</a></li>
+  <li><a href="#structured-initialisation" id="toc-structured-initialisation" class="nav-link" data-scroll-target="#structured-initialisation">3. Structured initialisation</a></li>
+  </ul></li>
+  <li><a href="#diagnosing-a-barren-plateau-in-practice" id="toc-diagnosing-a-barren-plateau-in-practice" class="nav-link" data-scroll-target="#diagnosing-a-barren-plateau-in-practice">Diagnosing a barren plateau in practice</a></li>
+  <li><a href="#the-trainability-vs-simulability-tension-2023" id="toc-the-trainability-vs-simulability-tension-2023" class="nav-link" data-scroll-target="#the-trainability-vs-simulability-tension-2023">The trainability-vs-simulability tension (2023+)</a></li>
+  <li><a href="#honest-caveats" id="toc-honest-caveats" class="nav-link" data-scroll-target="#honest-caveats">Honest caveats</a></li>
+  <li><a href="#references" id="toc-references" class="nav-link" data-scroll-target="#references">References</a></li>
+  <li><a href="#next" id="toc-next" class="nav-link" data-scroll-target="#next">Next</a></li>
   </ul>
 <div class="toc-actions"><ul><li><a href="https://github.com/AIRINA-Labs/quantum-ml/edit/main/lectures/06-barren-plateaus.qmd" class="toc-action"><i class="bi bi-github"></i>Edit this page</a></li><li><a href="https://github.com/AIRINA-Labs/quantum-ml/issues/new" class="toc-action"><i class="bi empty"></i>Report an issue</a></li></ul></div></nav>
     </div>
@@ -578,10 +592,15 @@ window.Quarto = {
 
 <header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="Breadcrumbs"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../lectures/01-why-qml.html">Lectures</a></li><li class="breadcrumb-item"><a href="../lectures/06-barren-plateaus.html">6 · Barren plateaus — why QML training often fails</a></li></ol></nav>
 <div class="quarto-title">
-<div class="quarto-title-block"><div><h1 class="title">6 · Barren plateaus — why QML training often fails</h1><button type="button" class="btn code-tools-button" id="quarto-code-tools-source"><i class="bi"></i> Code</button></div></div>
+<div class="quarto-title-block"><div><h1 class="title">6 · Barren plateaus — why QML training often fails</h1><button type="button" class="btn code-tools-button dropdown-toggle" id="quarto-code-tools-menu" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi"></i> Code</button><ul class="dropdown-menu dropdown-menu-end" aria-labelelledby="quarto-code-tools-menu"><li><a id="quarto-show-all-code" class="dropdown-item" href="javascript:void(0)" role="button">Show All Code</a></li><li><a id="quarto-hide-all-code" class="dropdown-item" href="javascript:void(0)" role="button">Hide All Code</a></li><li><hr class="dropdown-divider"></li><li><a id="quarto-view-source" class="dropdown-item" href="javascript:void(0)" role="button">View Source</a></li></ul></div></div>
 <p class="subtitle lead">The structural obstruction every QML practitioner must know</p>
 </div>
 
+<div>
+  <div class="description">
+    Barren plateaus in parameterised quantum circuits: the McClean et al.&nbsp;2018 theorem derived via Weingarten calculus, three families of mitigation strategies (local observables, problem-informed ansätze, structured initialisation), and the 2023+ caveat that trainability may imply classical simulability.
+  </div>
+</div>
 
 
 <div class="quarto-title-meta">
@@ -596,7 +615,7 @@ window.Quarto = {
     <div>
     <div class="quarto-title-meta-heading">Published</div>
     <div class="quarto-title-meta-contents">
-      <p class="date">December 10, 2026</p>
+      <p class="date">December 11, 2026</p>
     </div>
   </div>
   
@@ -608,27 +627,170 @@ window.Quarto = {
 </header>
 
 
-<section id="the-statement" class="level2">
-<h2 class="anchored" data-anchor-id="the-statement">The statement</h2>
-<div class="callout callout-style-default callout-important callout-titled">
-<div class="callout-header d-flex align-content-center">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Important</span>Theorem (McClean et al.&nbsp;2018, informal)
-</div>
-</div>
-<div class="callout-body-container callout-body">
-<p>For sufficiently expressive random parameterised quantum circuits on <span class="math inline">n</span> qubits, the variance of the gradient of any cost function with respect to any parameter decays as <span class="math inline">\mathrm{Var}(\partial_\theta \mathcal{L}) \in O(2^{-n})</span> with probability close to one.</p>
-<p><strong>Consequence.</strong> Vanishing gradients, exponentially slow training. The naive “scale up the circuit” strategy that works for neural networks is <strong>structurally obstructed</strong> in QML.</p>
-</div>
-</div>
+<section id="what-youll-get-from-this-lecture" class="level2">
+<h2 class="anchored" data-anchor-id="what-youll-get-from-this-lecture">What you’ll get from this lecture</h2>
+<p>By the end of this page you’ll be able to:</p>
+<ul>
+<li>State the McClean, Boixo, Smelyanskiy, Babbush, Neven (2018) theorem: for sufficiently random parameterised quantum circuits on <span class="math inline">n</span> qubits, the variance of the gradient of any cost function decays as <span class="math inline">O(2^{-n})</span>.</li>
+<li>Sketch the proof via second-moment integration over the Haar measure (Weingarten calculus) and understand why “sufficiently expressive” is the critical hypothesis.</li>
+<li>Distinguish three families of mitigations — local observables on shallow circuits (Cerezo et al.&nbsp;2021), problem-informed ansätze, and structured initialisation — and say what each costs you.</li>
+<li>State the 2023–2024 “classical simulability conjecture”: the conditions that guarantee trainability also guarantee classical simulability, which, if correct, would cap the usefulness of generic VQAs.</li>
+<li>Diagnose a barren plateau empirically on your own circuits before wasting shots training through one.</li>
+</ul>
 </section>
-<section id="what-this-course-will-cover" class="level2">
-<h2 class="anchored" data-anchor-id="what-this-course-will-cover">What this course will cover</h2>
-<p><em>To be written: the proof sketch via Weingarten calculus · empirical plots on 4–16 qubit circuits · known mitigation strategies (shallow circuits, local cost functions, warm-start initialisation, equivariant / symmetry-respecting ansätze) · how to tell during training whether you are in a barren plateau regime.</em></p>
-<p>→ <a href="../lectures/07-honest-scope.html">Lecture 7 · The honest-scope claim</a></p>
+<section id="the-statement-carefully" class="level2">
+<h2 class="anchored" data-anchor-id="the-statement-carefully">The statement, carefully</h2>
+<p>Let <span class="math inline">U(\boldsymbol{\theta})</span> be a PQC with <span class="math inline">p</span> parameters, <span class="math inline">\lvert \psi(\boldsymbol{\theta}) \rangle = U(\boldsymbol{\theta}) \lvert 0 \rangle^{\otimes n}</span>, and <span class="math inline">f(\boldsymbol{\theta}) = \langle \psi(\boldsymbol{\theta}) \rvert O \lvert \psi(\boldsymbol{\theta}) \rangle</span> for some observable <span class="math inline">O</span>.</p>
+<p><strong>McClean–Boixo–Smelyanskiy–Babbush–Neven (2018), informally.</strong> Suppose the PQC is deep enough that <span class="math inline">U(\boldsymbol{\theta})</span> forms a 2-design on <span class="math inline">\mathrm{SU}(2^n)</span> when <span class="math inline">\boldsymbol{\theta}</span> is sampled uniformly. Then for any parameter <span class="math inline">\theta_k</span>: <span class="math display">
+\mathbb{E}_{\boldsymbol{\theta}} \left[ \frac{\partial f}{\partial \theta_k} \right] = 0, \qquad \mathrm{Var}_{\boldsymbol{\theta}} \left[ \frac{\partial f}{\partial \theta_k} \right] \in O(2^{-n}).
+</span></p>
+<p><strong>Operational consequence.</strong> To detect the direction of descent, a shot-based parameter-shift estimator of the gradient needs <span class="math inline">N</span> shots such that the sample standard deviation <span class="math inline">\propto 1/\sqrt{N}</span> is below the true gradient. With true gradient <span class="math inline">O(2^{-n/2})</span> (square root of variance), the shot count must be <span class="math inline">N = \Omega(2^n)</span>. Training time is <strong>exponential in the qubit count</strong>. “Scale up the circuit” is structurally obstructed.</p>
+<p><strong>“Sufficiently random” means what?</strong> The hypothesis is that the ansatz forms an approximate 2-design: that is, the first two moments of <span class="math inline">U(\boldsymbol{\theta})</span> averaged over <span class="math inline">\boldsymbol{\theta}</span> match the moments of a uniformly random unitary. Standard hardware-efficient ansätze (RZ/RY/RZ + CNOT ring) satisfy this at depth <span class="math inline">O(\mathrm{poly}(n))</span> (Harrow &amp; Low 2009). Shallower circuits do not, which is why mitigation via shallow circuits works.</p>
+</section>
+<section id="a-proof-sketch-via-weingarten-calculus" class="level2">
+<h2 class="anchored" data-anchor-id="a-proof-sketch-via-weingarten-calculus">A proof sketch via Weingarten calculus</h2>
+<p>The key computational tool is averaging polynomial functions of a Haar-random unitary over the unitary group <span class="math inline">\mathcal{U}(d)</span>. For a 2-design, the first two moments are the same as for Haar.</p>
+<p><strong>Lemma (second-moment Haar formula).</strong> For <span class="math inline">A, B \in \mathrm{Mat}(d)</span>, <span class="math display">
+\int_{\mathcal{U}(d)} U^\dagger A U B U^\dagger A' U B'\, dU = \frac{1}{d^2 - 1}\big[\mathrm{Tr}(A A') \mathrm{Tr}(B) \mathrm{Tr}(B') + \mathrm{Tr}(A)\mathrm{Tr}(A')\mathrm{Tr}(BB')\big] - (\text{lower order}),
+</span> with the Weingarten function <span class="math inline">\mathrm{Wg}</span> giving the exact coefficients. For large <span class="math inline">d = 2^n</span> the leading terms dominate.</p>
+<p><strong>Setup.</strong> Decompose <span class="math inline">U(\boldsymbol{\theta}) = U_B \cdot V(\theta_k) \cdot U_A</span>, where <span class="math inline">V(\theta_k) = e^{-i \theta_k G/2}</span> is the gate whose parameter we differentiate (generator <span class="math inline">G</span> with eigenvalues <span class="math inline">\pm 1</span>), and <span class="math inline">U_A, U_B</span> are the fixed parts before and after. The gradient is <span class="math display">
+\frac{\partial f}{\partial \theta_k} = -i \langle 0 \rvert U_A^\dagger V^\dagger [G, U_B^\dagger O U_B] V U_A \lvert 0 \rangle / 2.
+</span></p>
+<p><strong>Taking the expectation over <span class="math inline">\boldsymbol{\theta}</span>.</strong> The parameter assumption is that <span class="math inline">U_A</span> and <span class="math inline">U_B</span> each separately form a 2-design (this is the “sufficiently expressive on both sides” hypothesis). Apply the Haar formula to each in turn. The first moment vanishes because <span class="math inline">\mathbb{E}[U \rho U^\dagger] = I/d</span> (the maximally mixed state) and <span class="math inline">\mathrm{Tr}[G \cdot I/d] = 0</span> for traceless <span class="math inline">G</span>.</p>
+<p>For the variance, the second-moment computation gives, after algebra, <span class="math display">
+\mathrm{Var}\left[\frac{\partial f}{\partial \theta_k}\right] = \frac{1}{2(d^2 - 1)}\big(\mathrm{Tr}[O^2] - \mathrm{Tr}[O]^2 / d\big) \cdot (\text{similar factor with } G).
+</span> With <span class="math inline">d = 2^n</span>, the prefactor is <span class="math inline">O(2^{-2n})</span>. For <span class="math inline">O</span> a bounded-norm observable with <span class="math inline">\mathrm{Tr}[O^2] = O(d)</span> (typical), the variance is <span class="math inline">O(2^{-n})</span>, matching McClean et al.&nbsp;<span class="math inline">\blacksquare</span></p>
+<p>The intuition: if a circuit is sufficiently random that its output distribution looks maximally mixed, then local perturbations of a parameter produce a signal that is exponentially small in the dimension. There is no “direction” for an optimiser to see.</p>
+</section>
+<section id="barren-plateaus-beyond-the-2-design-regime" class="level2">
+<h2 class="anchored" data-anchor-id="barren-plateaus-beyond-the-2-design-regime">Barren plateaus beyond the 2-design regime</h2>
+<p>The original 2018 result requires the ansatz to form a 2-design. A series of follow-ups generalised:</p>
+<ul>
+<li><strong>Cerezo et al.&nbsp;(2021, <em>Nature Communications</em>).</strong> Even for <em>shallow</em> circuits (<span class="math inline">O(\log n)</span> depth), a <em>global</em> observable like <span class="math inline">O = \lvert 0 \rangle \langle 0 \rvert^{\otimes n}</span> produces exponentially vanishing gradients. Local observables (<span class="math inline">O = \lvert 0 \rangle \langle 0 \rvert \otimes I^{\otimes n-1}</span>) have <span class="math inline">O(\mathrm{poly}(n))</span> gradient variance on shallow circuits. <strong>The combination of shallow circuit + local observable is a viable mitigation.</strong></li>
+<li><strong>Noise-induced barren plateaus</strong> (Wang et al.&nbsp;2021, <em>Nature Communications</em>). Noisy hardware produces an additional source of plateau: as circuit depth grows, the noisy state converges to the maximally mixed state regardless of parameters, and gradients vanish from the noise model itself. This is not avoided by changing the ansatz — it is a hardware-fidelity problem.</li>
+<li><strong>Entanglement-induced barren plateaus</strong> (Marrero, Kieferová, Wiebe 2021, <em>PRX Quantum</em>). Even for non-2-design ansätze, high entanglement entropy between the target qubits and an environment produces plateaus.</li>
+<li><strong>Barren plateaus from problem symmetry</strong> (Fontana et al.&nbsp;2024, <em>Nature Communications</em>, and arXiv:2309.07902). A unified Lie-algebraic framework: the gradient variance is governed by the <em>dynamical Lie algebra</em> of the ansatz generators. Exponentially large DLA → plateau. Polynomially small DLA → no plateau.</li>
+</ul>
+<p>The Fontana et al.&nbsp;result is important because it ties the diverse barren-plateau phenomena to a single algebraic invariant. The practical consequence: when you design a problem-informed ansatz, you are implicitly restricting the DLA, and that is what lets you escape the plateau.</p>
+</section>
+<section id="three-families-of-mitigation" class="level2">
+<h2 class="anchored" data-anchor-id="three-families-of-mitigation">Three families of mitigation</h2>
+<section id="local-observables-on-shallow-circuits-cerezo-et-al.-2021" class="level3">
+<h3 class="anchored" data-anchor-id="local-observables-on-shallow-circuits-cerezo-et-al.-2021">1. Local observables on shallow circuits (Cerezo et al.&nbsp;2021)</h3>
+<p>Use a <em>local cost function</em> — one that depends only on a constant number of qubits — and a circuit of depth <span class="math inline">O(\log n)</span>. The gradient variance is then <span class="math inline">O(1/\mathrm{poly}(n))</span> instead of <span class="math inline">O(2^{-n})</span>.</p>
+<p><strong>Cost.</strong> The local observable may not be the thing you want to optimise. For VQE, the energy is not local in general; for classification, the single-qubit <span class="math inline">Z</span> expectation is local but might not capture the data. You trade trainability for alignment to your true objective.</p>
+</section>
+<section id="problem-informed-ansätze" class="level3">
+<h3 class="anchored" data-anchor-id="problem-informed-ansätze">2. Problem-informed ansätze</h3>
+<p>UCCSD for chemistry; QAOA for combinatorial optimisation; equivariant circuits for problems with known symmetries. These ansätze explore a submanifold of <span class="math inline">\mathrm{SU}(2^n)</span> whose DLA is polynomial in <span class="math inline">n</span>, and consequently gradients do not vanish exponentially.</p>
+<p><strong>Cost.</strong> You need to know enough about the problem to design the ansatz. For VQE this means understanding the fermionic excitation structure; for QAOA this means a good cost Hamiltonian; for equivariant circuits this means knowing the symmetry group.</p>
+</section>
+<section id="structured-initialisation" class="level3">
+<h3 class="anchored" data-anchor-id="structured-initialisation">3. Structured initialisation</h3>
+<p>Instead of initialising <span class="math inline">\boldsymbol{\theta}</span> uniformly over <span class="math inline">[0, 2\pi)^p</span>, start from a point where the circuit is close to the identity. Specifically:</p>
+<ul>
+<li><strong>Identity initialisation</strong> (Grant, Wossnig, Ostaszewski, Benedetti 2019): initialise so that <span class="math inline">U(\boldsymbol{\theta}_0) = I</span> and the circuit does nothing, then train away from identity. In early training the circuit is near identity, far from the 2-design regime, and gradients are non-trivial. Not a cure — once training proceeds to a 2-design-like point, the plateau reasserts itself.</li>
+<li><strong>Layer-wise training</strong> (Skolik et al.&nbsp;2021): train one layer at a time, holding deeper layers at identity. Each layer sees a less-random effective circuit and trains locally.</li>
+<li><strong>Gaussian / small-angle initialisation</strong>: scale initial parameters by <span class="math inline">1/\sqrt{p}</span> or similar. Helps empirically; theoretical analysis in Zhang, Gao, Yuan (2022, <em>Nature Communications</em>).</li>
+<li><strong>Classical pretraining</strong>: solve a classical surrogate of the problem, map the solution back to QC parameters as a warm start. Standard in QAOA (Egger, Marecek, Woerner 2021).</li>
+</ul>
+<p><strong>Cost.</strong> Structured initialisation delays the plateau; it does not eliminate it. If optimisation needs many steps to find a solution, the parameters drift into the 2-design regime and gradients vanish anyway.</p>
+</section>
+</section>
+<section id="diagnosing-a-barren-plateau-in-practice" class="level2">
+<h2 class="anchored" data-anchor-id="diagnosing-a-barren-plateau-in-practice">Diagnosing a barren plateau in practice</h2>
+<p>Before launching a long VQA training, check whether you are in a plateau regime. Three practical diagnostics:</p>
+<div id="d98039ad" class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co"># requires: pennylane&gt;=0.36, numpy, matplotlib</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="co"># install: pip install pennylane numpy matplotlib</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pennylane <span class="im">as</span> qml</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> pennylane <span class="im">import</span> numpy <span class="im">as</span> pnp</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> hardware_efficient_ansatz(params, n_qubits, n_layers):</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> layer <span class="kw">in</span> <span class="bu">range</span>(n_layers):</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> q <span class="kw">in</span> <span class="bu">range</span>(n_qubits):</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>            qml.RZ(params[layer, q, <span class="dv">0</span>], wires<span class="op">=</span>q)</span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>            qml.RY(params[layer, q, <span class="dv">1</span>], wires<span class="op">=</span>q)</span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>            qml.RZ(params[layer, q, <span class="dv">2</span>], wires<span class="op">=</span>q)</span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> q <span class="kw">in</span> <span class="bu">range</span>(n_qubits):</span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>            qml.CNOT(wires<span class="op">=</span>[q, (q <span class="op">+</span> <span class="dv">1</span>) <span class="op">%</span> n_qubits])</span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> gradient_variance(n_qubits, n_layers, n_samples<span class="op">=</span><span class="dv">100</span>, seed<span class="op">=</span><span class="dv">0</span>):</span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a>    dev <span class="op">=</span> qml.device(<span class="st">"default.qubit"</span>, wires<span class="op">=</span>n_qubits)</span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a>    rng <span class="op">=</span> np.random.default_rng(seed)</span>
+<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a>    <span class="at">@qml.qnode</span>(dev, diff_method<span class="op">=</span><span class="st">"parameter-shift"</span>)</span>
+<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> circuit(params):</span>
+<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a>        hardware_efficient_ansatz(params, n_qubits, n_layers)</span>
+<span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> qml.expval(qml.PauliZ(<span class="dv">0</span>))</span>
+<span id="cb1-26"><a href="#cb1-26" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-27"><a href="#cb1-27" aria-hidden="true" tabindex="-1"></a>    grads <span class="op">=</span> []</span>
+<span id="cb1-28"><a href="#cb1-28" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> _ <span class="kw">in</span> <span class="bu">range</span>(n_samples):</span>
+<span id="cb1-29"><a href="#cb1-29" aria-hidden="true" tabindex="-1"></a>        params <span class="op">=</span> pnp.array(</span>
+<span id="cb1-30"><a href="#cb1-30" aria-hidden="true" tabindex="-1"></a>            rng.uniform(<span class="dv">0</span>, <span class="dv">2</span> <span class="op">*</span> np.pi, (n_layers, n_qubits, <span class="dv">3</span>)),</span>
+<span id="cb1-31"><a href="#cb1-31" aria-hidden="true" tabindex="-1"></a>            requires_grad<span class="op">=</span><span class="va">True</span>,</span>
+<span id="cb1-32"><a href="#cb1-32" aria-hidden="true" tabindex="-1"></a>        )</span>
+<span id="cb1-33"><a href="#cb1-33" aria-hidden="true" tabindex="-1"></a>        g <span class="op">=</span> qml.grad(circuit)(params)</span>
+<span id="cb1-34"><a href="#cb1-34" aria-hidden="true" tabindex="-1"></a>        grads.append(g[<span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">0</span>])              <span class="co"># a single parameter</span></span>
+<span id="cb1-35"><a href="#cb1-35" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> np.var(grads)</span>
+<span id="cb1-36"><a href="#cb1-36" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-37"><a href="#cb1-37" aria-hidden="true" tabindex="-1"></a><span class="co"># Sweep over qubit counts for a fixed-depth ansatz.</span></span>
+<span id="cb1-38"><a href="#cb1-38" aria-hidden="true" tabindex="-1"></a><span class="co"># Deep enough to approximate a 2-design.</span></span>
+<span id="cb1-39"><a href="#cb1-39" aria-hidden="true" tabindex="-1"></a>n_qubits_list <span class="op">=</span> [<span class="dv">2</span>, <span class="dv">4</span>, <span class="dv">6</span>, <span class="dv">8</span>]</span>
+<span id="cb1-40"><a href="#cb1-40" aria-hidden="true" tabindex="-1"></a>variances <span class="op">=</span> [gradient_variance(n, n_layers<span class="op">=</span><span class="dv">5</span>) <span class="cf">for</span> n <span class="kw">in</span> n_qubits_list]</span>
+<span id="cb1-41"><a href="#cb1-41" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-42"><a href="#cb1-42" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> n, v <span class="kw">in</span> <span class="bu">zip</span>(n_qubits_list, variances):</span>
+<span id="cb1-43"><a href="#cb1-43" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"n = </span><span class="sc">{</span>n<span class="sc">:2d}</span><span class="ss">:  Var(grad) = </span><span class="sc">{</span>v<span class="sc">:.5f}</span><span class="ss">   (2^-n = </span><span class="sc">{</span><span class="fl">2.0</span><span class="op">**-</span>n<span class="sc">:.5f}</span><span class="ss">)"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+</div>
+<p>The expected pattern: <code>Var(grad)</code> falls by a factor of roughly 2 for each additional qubit. On a log plot, variance versus <span class="math inline">n</span> looks like a straight line with slope <span class="math inline">-\log_{10} 2 \approx -0.301</span>.</p>
+<p>Three signs you’re in a barren plateau regime in production training:</p>
+<ul>
+<li>Gradient magnitudes are consistent with shot noise alone — if the parameter-shift estimator returns gradients of magnitude <span class="math inline">\lesssim 1/\sqrt{N_{\text{shots}}}</span>, you are not seeing real signal.</li>
+<li>The loss plateaus near the initialisation value and shows no systematic trend.</li>
+<li>The variance of the gradient across different random initialisations is at the level of the shot noise. If so, the gradient has no coherent direction.</li>
+</ul>
+</section>
+<section id="the-trainability-vs-simulability-tension-2023" class="level2">
+<h2 class="anchored" data-anchor-id="the-trainability-vs-simulability-tension-2023">The trainability-vs-simulability tension (2023+)</h2>
+<p>A line of work started by Cerezo and co-authors (arXiv:2312.09121 and successors through 2024) makes a provocative claim. Roughly: <strong>every mitigation that provably avoids barren plateaus also makes the circuit classically simulable.</strong></p>
+<p>The argument: barren plateaus arise when the ansatz has an exponentially large dynamical Lie algebra. Mitigations (shallow depth, problem-informed structure, symmetry respect) all correspond to polynomially bounded DLAs. A polynomially bounded DLA means the Heisenberg-picture evolution of operators stays within a polynomial-size subspace, and that subspace can be classically simulated by tracking the subspace basis.</p>
+<p><strong>Status.</strong> This is a <em>conjecture</em> backed by several specific instances (QAOA at constant depth is classically simulable by polynomial-time algorithms on sparse graphs; shallow-circuit + local-observable VQAs often have efficient classical surrogates; matchgate / IQP / near-Clifford circuits are all simulable). No fully general proof exists as of 2026. The conjecture, if correct, would imply that <strong>generic VQAs with trainability guarantees have no quantum advantage</strong> — the quantum advantage would live in the untrainable regime.</p>
+<p>The research community is actively debating whether this cap is fundamental or whether a clever construction escapes it. The honest reading as of 2026: the burden of proof is on a VQA paper to show that its result does not fall into the known classically-simulable regimes. Many published “quantum machine learning” results do not pass this bar.</p>
+</section>
+<section id="honest-caveats" class="level2">
+<h2 class="anchored" data-anchor-id="honest-caveats">Honest caveats</h2>
+<ul>
+<li>The barren plateau result is a statement about <em>random initialisation</em> on <em>generic ansätze</em>. It does not say that no specific <span class="math inline">(\boldsymbol{\theta}, \text{ansatz})</span> combination works; it says that if you draw at random, you have exponentially bad odds.</li>
+<li>Mitigations exist and empirically work on small (<span class="math inline">n \le 20</span>) problems. Whether they scale to the qubit counts that could offer quantum advantage is unknown.</li>
+<li>The trainability-vs-simulability conjecture is contested. Do not cite it as settled fact.</li>
+<li>“No barren plateau was observed in our experiment” is not evidence of absence — small-<span class="math inline">n</span> experiments are below the regime where the exponential decay dominates. Always check gradient variance as a function of <span class="math inline">n</span>.</li>
+</ul>
+</section>
+<section id="references" class="level2">
+<h2 class="anchored" data-anchor-id="references">References</h2>
+<ul>
+<li><strong>McClean, J. R., Boixo, S., Smelyanskiy, V. N., Babbush, R., &amp; Neven, H.</strong> (2018). “Barren plateaus in quantum neural network training landscapes.” <em>Nature Communications</em>, 9, 4812. arXiv:1803.11173. [canonical]</li>
+<li><strong>Cerezo, M., Sone, A., Volkoff, T., Cincio, L., &amp; Coles, P. J.</strong> (2021). “Cost function dependent barren plateaus in shallow parameterized quantum circuits.” <em>Nature Communications</em>, 12, 1791. arXiv:2001.00550. [canonical] Local-observable mitigation.</li>
+<li><strong>Wang, S., Fontana, E., Cerezo, M., Sharma, K., Sone, A., Cincio, L., &amp; Coles, P. J.</strong> (2021). “Noise-induced barren plateaus in variational quantum algorithms.” <em>Nature Communications</em>, 12, 6961. arXiv:2007.14384. [canonical]</li>
+<li><strong>Marrero, C. O., Kieferová, M., &amp; Wiebe, N.</strong> (2021). “Entanglement-induced barren plateaus.” <em>PRX Quantum</em>, 2, 040316. arXiv:2010.15968. [canonical]</li>
+<li><strong>Fontana, E., Herman, D., Chakrabarti, S., Kumar, N., Yalovetzky, R., Heredge, J., Sureshbabu, S. H., &amp; Pistoia, M.</strong> (2024). “Characterizing barren plateaus in quantum ansätze with the adjoint representation.” <em>Nature Communications</em>, 15, 7171. arXiv:2309.07902. [canonical]</li>
+<li><strong>Grant, E., Wossnig, L., Ostaszewski, M., &amp; Benedetti, M.</strong> (2019). “An initialization strategy for addressing barren plateaus in parametrized quantum circuits.” <em>Quantum</em>, 3, 214. arXiv:1903.05076. [canonical]</li>
+<li><strong>Skolik, A., McClean, J. R., Mohseni, M., van der Smagt, P., &amp; Leib, M.</strong> (2021). “Layerwise learning for quantum neural networks.” <em>Quantum Machine Intelligence</em>, 3, 5. arXiv:2006.14904. [canonical]</li>
+<li><strong>Zhang, K., Gao, L., &amp; Yuan, X.</strong> (2022). “Escaping from the barren plateau via Gaussian initializations in deep variational quantum circuits.” <em>Nature Communications</em>, 13, 7925. arXiv:2203.09376. [canonical]</li>
+<li><strong>Harrow, A. W. &amp; Low, R. A.</strong> (2009). “Random quantum circuits are approximate 2-designs.” <em>Communications in Mathematical Physics</em>, 291, 257–302. arXiv:0802.1919. [canonical]</li>
+<li><strong>Cerezo, M., Larocca, M., García-Martín, D., Diaz, N. L., Braccia, P., Fontana, E., Rudolph, M. S., Bermejo, P., Ijaz, A., Thanasilp, S., Anschuetz, E. R., &amp; Holmes, Z.</strong> (2024). “Does provable absence of barren plateaus imply classical simulability? Or, why we need to rethink variational quantum computing.” arXiv:2312.09121. [preprint, unverified]</li>
+<li><strong>Egger, D. J., Marecek, J., &amp; Woerner, S.</strong> (2021). “Warm-starting quantum optimization.” <em>Quantum</em>, 5, 479. arXiv:2009.10095. [canonical]</li>
+</ul>
+</section>
+<section id="next" class="level2">
+<h2 class="anchored" data-anchor-id="next">Next</h2>
+<p>→ <a href="../lectures/07-honest-scope.html">Lecture 7 · When does quantum ML actually beat classical ML?</a> — the course’s honest conclusion. A survey of what the current evidence supports, where the defensible applications live, and how to read a QML paper critically.</p>
 
 
 <!-- -->
@@ -1223,27 +1385,194 @@ window.Quarto = {
       </a>
   </div>
 </nav><div class="modal fade" id="quarto-embedded-source-code-modal" tabindex="-1" aria-labelledby="quarto-embedded-source-code-modal-label" aria-hidden="true"><div class="modal-dialog modal-dialog-scrollable"><div class="modal-content"><div class="modal-header"><h5 class="modal-title" id="quarto-embedded-source-code-modal-label">Source Code</h5><button class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class="">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1" data-shortcodes="false"><pre class="sourceCode markdown code-with-copy"><code class="sourceCode markdown"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="an">title:</span><span class="co"> "6 · Barren plateaus — why QML training often fails"</span></span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="an">subtitle:</span><span class="co"> "The structural obstruction every QML practitioner must know"</span></span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="an">author:</span><span class="co"> "AIRINA Labs"</span></span>
-<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="an">date:</span><span class="co"> last-modified</span></span>
-<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
-<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="fu">## The statement</span></span>
-<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>::: {.callout-important}</span>
-<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a><span class="fu">#### Theorem (McClean et al. 2018, informal)</span></span>
-<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>For sufficiently expressive random parameterised quantum circuits on $n$ qubits, the variance of the gradient of any cost function with respect to any parameter decays as $\mathrm{Var}(\partial_\theta \mathcal{L}) \in O(2^{-n})$ with probability close to one.</span>
-<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>**Consequence.** Vanishing gradients, exponentially slow training. The naive "scale up the circuit" strategy that works for neural networks is **structurally obstructed** in QML.</span>
-<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>:::</span>
-<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a><span class="fu">## What this course will cover</span></span>
-<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a>*To be written: the proof sketch via Weingarten calculus · empirical plots on 4–16 qubit circuits · known mitigation strategies (shallow circuits, local cost functions, warm-start initialisation, equivariant / symmetry-respecting ansätze) · how to tell during training whether you are in a barren plateau regime.*</span>
-<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a>→ <span class="co">[</span><span class="ot">Lecture 7 · The honest-scope claim</span><span class="co">](07-honest-scope.qmd)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2" data-shortcodes="false"><pre class="sourceCode markdown code-with-copy"><code class="sourceCode markdown"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="an">title:</span><span class="co"> "6 · Barren plateaus — why QML training often fails"</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="an">subtitle:</span><span class="co"> "The structural obstruction every QML practitioner must know"</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="an">description:</span><span class="co"> "Barren plateaus in parameterised quantum circuits: the McClean et al. 2018 theorem derived via Weingarten calculus, three families of mitigation strategies (local observables, problem-informed ansätze, structured initialisation), and the 2023+ caveat that trainability may imply classical simulability."</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="an">author:</span><span class="co"> "AIRINA Labs"</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="an">date:</span><span class="co"> last-modified</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="an">format:</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="co">  html:</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="co">    code-fold: true</span></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a><span class="fu">## What you'll get from this lecture</span></span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>By the end of this page you'll be able to:</span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>State the McClean, Boixo, Smelyanskiy, Babbush, Neven (2018) theorem: for sufficiently random parameterised quantum circuits on $n$ qubits, the variance of the gradient of any cost function decays as $O(2^{-n})$.</span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Sketch the proof via second-moment integration over the Haar measure (Weingarten calculus) and understand why "sufficiently expressive" is the critical hypothesis.</span>
+<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Distinguish three families of mitigations — local observables on shallow circuits (Cerezo et al. 2021), problem-informed ansätze, and structured initialisation — and say what each costs you.</span>
+<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>State the 2023–2024 "classical simulability conjecture": the conditions that guarantee trainability also guarantee classical simulability, which, if correct, would cap the usefulness of generic VQAs.</span>
+<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Diagnose a barren plateau empirically on your own circuits before wasting shots training through one.</span>
+<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a><span class="fu">## The statement, carefully</span></span>
+<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a>Let $U(\boldsymbol{\theta})$ be a PQC with $p$ parameters, $\lvert \psi(\boldsymbol{\theta}) \rangle = U(\boldsymbol{\theta}) \lvert 0 \rangle^{\otimes n}$, and $f(\boldsymbol{\theta}) = \langle \psi(\boldsymbol{\theta}) \rvert O \lvert \psi(\boldsymbol{\theta}) \rangle$ for some observable $O$.</span>
+<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a>**McClean–Boixo–Smelyanskiy–Babbush–Neven (2018), informally.** Suppose the PQC is deep enough that $U(\boldsymbol{\theta})$ forms a 2-design on $\mathrm{SU}(2^n)$ when $\boldsymbol{\theta}$ is sampled uniformly. Then for any parameter $\theta_k$:</span>
+<span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-28"><a href="#cb2-28" aria-hidden="true" tabindex="-1"></a>\mathbb{E}_{\boldsymbol{\theta}} \left[ \frac{\partial f}{\partial \theta_k} \right] = 0, \qquad \mathrm{Var}_{\boldsymbol{\theta}} \left<span class="co">[</span><span class="ot"> \frac{\partial f}{\partial \theta_k} \right</span><span class="co">]</span> \in O(2^{-n}).</span>
+<span id="cb2-29"><a href="#cb2-29" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-30"><a href="#cb2-30" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-31"><a href="#cb2-31" aria-hidden="true" tabindex="-1"></a>**Operational consequence.** To detect the direction of descent, a shot-based parameter-shift estimator of the gradient needs $N$ shots such that the sample standard deviation $\propto 1/\sqrt{N}$ is below the true gradient. With true gradient $O(2^{-n/2})$ (square root of variance), the shot count must be $N = \Omega(2^n)$. Training time is **exponential in the qubit count**. "Scale up the circuit" is structurally obstructed.</span>
+<span id="cb2-32"><a href="#cb2-32" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-33"><a href="#cb2-33" aria-hidden="true" tabindex="-1"></a>**"Sufficiently random" means what?** The hypothesis is that the ansatz forms an approximate 2-design: that is, the first two moments of $U(\boldsymbol{\theta})$ averaged over $\boldsymbol{\theta}$ match the moments of a uniformly random unitary. Standard hardware-efficient ansätze (RZ/RY/RZ + CNOT ring) satisfy this at depth $O(\mathrm{poly}(n))$ (Harrow &amp; Low 2009). Shallower circuits do not, which is why mitigation via shallow circuits works.</span>
+<span id="cb2-34"><a href="#cb2-34" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-35"><a href="#cb2-35" aria-hidden="true" tabindex="-1"></a><span class="fu">## A proof sketch via Weingarten calculus</span></span>
+<span id="cb2-36"><a href="#cb2-36" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-37"><a href="#cb2-37" aria-hidden="true" tabindex="-1"></a>The key computational tool is averaging polynomial functions of a Haar-random unitary over the unitary group $\mathcal{U}(d)$. For a 2-design, the first two moments are the same as for Haar.</span>
+<span id="cb2-38"><a href="#cb2-38" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-39"><a href="#cb2-39" aria-hidden="true" tabindex="-1"></a>**Lemma (second-moment Haar formula).** For $A, B \in \mathrm{Mat}(d)$,</span>
+<span id="cb2-40"><a href="#cb2-40" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-41"><a href="#cb2-41" aria-hidden="true" tabindex="-1"></a>\int_{\mathcal{U}(d)} U^\dagger A U B U^\dagger A' U B'\, dU = \frac{1}{d^2 - 1}\big<span class="co">[</span><span class="ot">\mathrm{Tr}(A A') \mathrm{Tr}(B) \mathrm{Tr}(B') + \mathrm{Tr}(A)\mathrm{Tr}(A')\mathrm{Tr}(BB')\big</span><span class="co">]</span> - (\text{lower order}),</span>
+<span id="cb2-42"><a href="#cb2-42" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-43"><a href="#cb2-43" aria-hidden="true" tabindex="-1"></a>with the Weingarten function $\mathrm{Wg}$ giving the exact coefficients. For large $d = 2^n$ the leading terms dominate.</span>
+<span id="cb2-44"><a href="#cb2-44" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-45"><a href="#cb2-45" aria-hidden="true" tabindex="-1"></a>**Setup.** Decompose $U(\boldsymbol{\theta}) = U_B \cdot V(\theta_k) \cdot U_A$, where $V(\theta_k) = e^{-i \theta_k G/2}$ is the gate whose parameter we differentiate (generator $G$ with eigenvalues $\pm 1$), and $U_A, U_B$ are the fixed parts before and after. The gradient is</span>
+<span id="cb2-46"><a href="#cb2-46" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-47"><a href="#cb2-47" aria-hidden="true" tabindex="-1"></a>\frac{\partial f}{\partial \theta_k} = -i \langle 0 \rvert U_A^\dagger V^\dagger <span class="co">[</span><span class="ot">G, U_B^\dagger O U_B</span><span class="co">]</span> V U_A \lvert 0 \rangle / 2.</span>
+<span id="cb2-48"><a href="#cb2-48" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-49"><a href="#cb2-49" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-50"><a href="#cb2-50" aria-hidden="true" tabindex="-1"></a>**Taking the expectation over $\boldsymbol{\theta}$.** The parameter assumption is that $U_A$ and $U_B$ each separately form a 2-design (this is the "sufficiently expressive on both sides" hypothesis). Apply the Haar formula to each in turn. The first moment vanishes because $\mathbb{E}<span class="co">[</span><span class="ot">U \rho U^\dagger</span><span class="co">]</span> = I/d$ (the maximally mixed state) and $\mathrm{Tr}<span class="co">[</span><span class="ot">G \cdot I/d</span><span class="co">]</span> = 0$ for traceless $G$.</span>
+<span id="cb2-51"><a href="#cb2-51" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-52"><a href="#cb2-52" aria-hidden="true" tabindex="-1"></a>For the variance, the second-moment computation gives, after algebra,</span>
+<span id="cb2-53"><a href="#cb2-53" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-54"><a href="#cb2-54" aria-hidden="true" tabindex="-1"></a>\mathrm{Var}\left<span class="co">[</span><span class="ot">\frac{\partial f}{\partial \theta_k}\right</span><span class="co">]</span> = \frac{1}{2(d^2 - 1)}\big(\mathrm{Tr}<span class="co">[</span><span class="ot">O^2</span><span class="co">]</span> - \mathrm{Tr}<span class="co">[</span><span class="ot">O</span><span class="co">]</span>^2 / d\big) \cdot (\text{similar factor with } G).</span>
+<span id="cb2-55"><a href="#cb2-55" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-56"><a href="#cb2-56" aria-hidden="true" tabindex="-1"></a>With $d = 2^n$, the prefactor is $O(2^{-2n})$. For $O$ a bounded-norm observable with $\mathrm{Tr}<span class="co">[</span><span class="ot">O^2</span><span class="co">]</span> = O(d)$ (typical), the variance is $O(2^{-n})$, matching McClean et al. $\blacksquare$</span>
+<span id="cb2-57"><a href="#cb2-57" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-58"><a href="#cb2-58" aria-hidden="true" tabindex="-1"></a>The intuition: if a circuit is sufficiently random that its output distribution looks maximally mixed, then local perturbations of a parameter produce a signal that is exponentially small in the dimension. There is no "direction" for an optimiser to see.</span>
+<span id="cb2-59"><a href="#cb2-59" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-60"><a href="#cb2-60" aria-hidden="true" tabindex="-1"></a><span class="fu">## Barren plateaus beyond the 2-design regime</span></span>
+<span id="cb2-61"><a href="#cb2-61" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-62"><a href="#cb2-62" aria-hidden="true" tabindex="-1"></a>The original 2018 result requires the ansatz to form a 2-design. A series of follow-ups generalised:</span>
+<span id="cb2-63"><a href="#cb2-63" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-64"><a href="#cb2-64" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Cerezo et al. (2021, *Nature Communications*).** Even for *shallow* circuits ($O(\log n)$ depth), a *global* observable like $O = \lvert 0 \rangle \langle 0 \rvert^{\otimes n}$ produces exponentially vanishing gradients. Local observables ($O = \lvert 0 \rangle \langle 0 \rvert \otimes I^{\otimes n-1}$) have $O(\mathrm{poly}(n))$ gradient variance on shallow circuits. **The combination of shallow circuit + local observable is a viable mitigation.**</span>
+<span id="cb2-65"><a href="#cb2-65" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Noise-induced barren plateaus** (Wang et al. 2021, *Nature Communications*). Noisy hardware produces an additional source of plateau: as circuit depth grows, the noisy state converges to the maximally mixed state regardless of parameters, and gradients vanish from the noise model itself. This is not avoided by changing the ansatz — it is a hardware-fidelity problem.</span>
+<span id="cb2-66"><a href="#cb2-66" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Entanglement-induced barren plateaus** (Marrero, Kieferová, Wiebe 2021, *PRX Quantum*). Even for non-2-design ansätze, high entanglement entropy between the target qubits and an environment produces plateaus.</span>
+<span id="cb2-67"><a href="#cb2-67" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Barren plateaus from problem symmetry** (Fontana et al. 2024, *Nature Communications*, and arXiv:2309.07902). A unified Lie-algebraic framework: the gradient variance is governed by the *dynamical Lie algebra* of the ansatz generators. Exponentially large DLA → plateau. Polynomially small DLA → no plateau.</span>
+<span id="cb2-68"><a href="#cb2-68" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-69"><a href="#cb2-69" aria-hidden="true" tabindex="-1"></a>The Fontana et al. result is important because it ties the diverse barren-plateau phenomena to a single algebraic invariant. The practical consequence: when you design a problem-informed ansatz, you are implicitly restricting the DLA, and that is what lets you escape the plateau.</span>
+<span id="cb2-70"><a href="#cb2-70" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-71"><a href="#cb2-71" aria-hidden="true" tabindex="-1"></a><span class="fu">## Three families of mitigation</span></span>
+<span id="cb2-72"><a href="#cb2-72" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-73"><a href="#cb2-73" aria-hidden="true" tabindex="-1"></a><span class="fu">### 1. Local observables on shallow circuits (Cerezo et al. 2021)</span></span>
+<span id="cb2-74"><a href="#cb2-74" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-75"><a href="#cb2-75" aria-hidden="true" tabindex="-1"></a>Use a *local cost function* — one that depends only on a constant number of qubits — and a circuit of depth $O(\log n)$. The gradient variance is then $O(1/\mathrm{poly}(n))$ instead of $O(2^{-n})$.</span>
+<span id="cb2-76"><a href="#cb2-76" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-77"><a href="#cb2-77" aria-hidden="true" tabindex="-1"></a>**Cost.** The local observable may not be the thing you want to optimise. For VQE, the energy is not local in general; for classification, the single-qubit $Z$ expectation is local but might not capture the data. You trade trainability for alignment to your true objective.</span>
+<span id="cb2-78"><a href="#cb2-78" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-79"><a href="#cb2-79" aria-hidden="true" tabindex="-1"></a><span class="fu">### 2. Problem-informed ansätze</span></span>
+<span id="cb2-80"><a href="#cb2-80" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-81"><a href="#cb2-81" aria-hidden="true" tabindex="-1"></a>UCCSD for chemistry; QAOA for combinatorial optimisation; equivariant circuits for problems with known symmetries. These ansätze explore a submanifold of $\mathrm{SU}(2^n)$ whose DLA is polynomial in $n$, and consequently gradients do not vanish exponentially.</span>
+<span id="cb2-82"><a href="#cb2-82" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-83"><a href="#cb2-83" aria-hidden="true" tabindex="-1"></a>**Cost.** You need to know enough about the problem to design the ansatz. For VQE this means understanding the fermionic excitation structure; for QAOA this means a good cost Hamiltonian; for equivariant circuits this means knowing the symmetry group.</span>
+<span id="cb2-84"><a href="#cb2-84" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-85"><a href="#cb2-85" aria-hidden="true" tabindex="-1"></a><span class="fu">### 3. Structured initialisation</span></span>
+<span id="cb2-86"><a href="#cb2-86" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-87"><a href="#cb2-87" aria-hidden="true" tabindex="-1"></a>Instead of initialising $\boldsymbol{\theta}$ uniformly over $[0, 2\pi)^p$, start from a point where the circuit is close to the identity. Specifically:</span>
+<span id="cb2-88"><a href="#cb2-88" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-89"><a href="#cb2-89" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Identity initialisation** (Grant, Wossnig, Ostaszewski, Benedetti 2019): initialise so that $U(\boldsymbol{\theta}_0) = I$ and the circuit does nothing, then train away from identity. In early training the circuit is near identity, far from the 2-design regime, and gradients are non-trivial. Not a cure — once training proceeds to a 2-design-like point, the plateau reasserts itself.</span>
+<span id="cb2-90"><a href="#cb2-90" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Layer-wise training** (Skolik et al. 2021): train one layer at a time, holding deeper layers at identity. Each layer sees a less-random effective circuit and trains locally.</span>
+<span id="cb2-91"><a href="#cb2-91" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Gaussian / small-angle initialisation**: scale initial parameters by $1/\sqrt{p}$ or similar. Helps empirically; theoretical analysis in Zhang, Gao, Yuan (2022, *Nature Communications*).</span>
+<span id="cb2-92"><a href="#cb2-92" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Classical pretraining**: solve a classical surrogate of the problem, map the solution back to QC parameters as a warm start. Standard in QAOA (Egger, Marecek, Woerner 2021).</span>
+<span id="cb2-93"><a href="#cb2-93" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-94"><a href="#cb2-94" aria-hidden="true" tabindex="-1"></a>**Cost.** Structured initialisation delays the plateau; it does not eliminate it. If optimisation needs many steps to find a solution, the parameters drift into the 2-design regime and gradients vanish anyway.</span>
+<span id="cb2-95"><a href="#cb2-95" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-96"><a href="#cb2-96" aria-hidden="true" tabindex="-1"></a><span class="fu">## Diagnosing a barren plateau in practice</span></span>
+<span id="cb2-97"><a href="#cb2-97" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-98"><a href="#cb2-98" aria-hidden="true" tabindex="-1"></a>Before launching a long VQA training, check whether you are in a plateau regime. Three practical diagnostics:</span>
+<span id="cb2-99"><a href="#cb2-99" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-102"><a href="#cb2-102" aria-hidden="true" tabindex="-1"></a><span class="in">```{python}</span></span>
+<span id="cb2-103"><a href="#cb2-103" aria-hidden="true" tabindex="-1"></a><span class="co"># requires: pennylane&gt;=0.36, numpy, matplotlib</span></span>
+<span id="cb2-104"><a href="#cb2-104" aria-hidden="true" tabindex="-1"></a><span class="co"># install: pip install pennylane numpy matplotlib</span></span>
+<span id="cb2-105"><a href="#cb2-105" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-106"><a href="#cb2-106" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pennylane <span class="im">as</span> qml</span>
+<span id="cb2-107"><a href="#cb2-107" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> pennylane <span class="im">import</span> numpy <span class="im">as</span> pnp</span>
+<span id="cb2-108"><a href="#cb2-108" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb2-109"><a href="#cb2-109" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="cb2-110"><a href="#cb2-110" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-111"><a href="#cb2-111" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> hardware_efficient_ansatz(params, n_qubits, n_layers):</span>
+<span id="cb2-112"><a href="#cb2-112" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> layer <span class="kw">in</span> <span class="bu">range</span>(n_layers):</span>
+<span id="cb2-113"><a href="#cb2-113" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> q <span class="kw">in</span> <span class="bu">range</span>(n_qubits):</span>
+<span id="cb2-114"><a href="#cb2-114" aria-hidden="true" tabindex="-1"></a>            qml.RZ(params[layer, q, <span class="dv">0</span>], wires<span class="op">=</span>q)</span>
+<span id="cb2-115"><a href="#cb2-115" aria-hidden="true" tabindex="-1"></a>            qml.RY(params[layer, q, <span class="dv">1</span>], wires<span class="op">=</span>q)</span>
+<span id="cb2-116"><a href="#cb2-116" aria-hidden="true" tabindex="-1"></a>            qml.RZ(params[layer, q, <span class="dv">2</span>], wires<span class="op">=</span>q)</span>
+<span id="cb2-117"><a href="#cb2-117" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> q <span class="kw">in</span> <span class="bu">range</span>(n_qubits):</span>
+<span id="cb2-118"><a href="#cb2-118" aria-hidden="true" tabindex="-1"></a>            qml.CNOT(wires<span class="op">=</span>[q, (q <span class="op">+</span> <span class="dv">1</span>) <span class="op">%</span> n_qubits])</span>
+<span id="cb2-119"><a href="#cb2-119" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-120"><a href="#cb2-120" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> gradient_variance(n_qubits, n_layers, n_samples<span class="op">=</span><span class="dv">100</span>, seed<span class="op">=</span><span class="dv">0</span>):</span>
+<span id="cb2-121"><a href="#cb2-121" aria-hidden="true" tabindex="-1"></a>    dev <span class="op">=</span> qml.device(<span class="st">"default.qubit"</span>, wires<span class="op">=</span>n_qubits)</span>
+<span id="cb2-122"><a href="#cb2-122" aria-hidden="true" tabindex="-1"></a>    rng <span class="op">=</span> np.random.default_rng(seed)</span>
+<span id="cb2-123"><a href="#cb2-123" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-124"><a href="#cb2-124" aria-hidden="true" tabindex="-1"></a>    <span class="at">@qml.qnode</span>(dev, diff_method<span class="op">=</span><span class="st">"parameter-shift"</span>)</span>
+<span id="cb2-125"><a href="#cb2-125" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> circuit(params):</span>
+<span id="cb2-126"><a href="#cb2-126" aria-hidden="true" tabindex="-1"></a>        hardware_efficient_ansatz(params, n_qubits, n_layers)</span>
+<span id="cb2-127"><a href="#cb2-127" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> qml.expval(qml.PauliZ(<span class="dv">0</span>))</span>
+<span id="cb2-128"><a href="#cb2-128" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-129"><a href="#cb2-129" aria-hidden="true" tabindex="-1"></a>    grads <span class="op">=</span> []</span>
+<span id="cb2-130"><a href="#cb2-130" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> _ <span class="kw">in</span> <span class="bu">range</span>(n_samples):</span>
+<span id="cb2-131"><a href="#cb2-131" aria-hidden="true" tabindex="-1"></a>        params <span class="op">=</span> pnp.array(</span>
+<span id="cb2-132"><a href="#cb2-132" aria-hidden="true" tabindex="-1"></a>            rng.uniform(<span class="dv">0</span>, <span class="dv">2</span> <span class="op">*</span> np.pi, (n_layers, n_qubits, <span class="dv">3</span>)),</span>
+<span id="cb2-133"><a href="#cb2-133" aria-hidden="true" tabindex="-1"></a>            requires_grad<span class="op">=</span><span class="va">True</span>,</span>
+<span id="cb2-134"><a href="#cb2-134" aria-hidden="true" tabindex="-1"></a>        )</span>
+<span id="cb2-135"><a href="#cb2-135" aria-hidden="true" tabindex="-1"></a>        g <span class="op">=</span> qml.grad(circuit)(params)</span>
+<span id="cb2-136"><a href="#cb2-136" aria-hidden="true" tabindex="-1"></a>        grads.append(g[<span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">0</span>])              <span class="co"># a single parameter</span></span>
+<span id="cb2-137"><a href="#cb2-137" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> np.var(grads)</span>
+<span id="cb2-138"><a href="#cb2-138" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-139"><a href="#cb2-139" aria-hidden="true" tabindex="-1"></a><span class="co"># Sweep over qubit counts for a fixed-depth ansatz.</span></span>
+<span id="cb2-140"><a href="#cb2-140" aria-hidden="true" tabindex="-1"></a><span class="co"># Deep enough to approximate a 2-design.</span></span>
+<span id="cb2-141"><a href="#cb2-141" aria-hidden="true" tabindex="-1"></a>n_qubits_list <span class="op">=</span> [<span class="dv">2</span>, <span class="dv">4</span>, <span class="dv">6</span>, <span class="dv">8</span>]</span>
+<span id="cb2-142"><a href="#cb2-142" aria-hidden="true" tabindex="-1"></a>variances <span class="op">=</span> [gradient_variance(n, n_layers<span class="op">=</span><span class="dv">5</span>) <span class="cf">for</span> n <span class="kw">in</span> n_qubits_list]</span>
+<span id="cb2-143"><a href="#cb2-143" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-144"><a href="#cb2-144" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> n, v <span class="kw">in</span> <span class="bu">zip</span>(n_qubits_list, variances):</span>
+<span id="cb2-145"><a href="#cb2-145" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"n = </span><span class="sc">{</span>n<span class="sc">:2d}</span><span class="ss">:  Var(grad) = </span><span class="sc">{</span>v<span class="sc">:.5f}</span><span class="ss">   (2^-n = </span><span class="sc">{</span><span class="fl">2.0</span><span class="op">**-</span>n<span class="sc">:.5f}</span><span class="ss">)"</span>)</span>
+<span id="cb2-146"><a href="#cb2-146" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb2-147"><a href="#cb2-147" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-148"><a href="#cb2-148" aria-hidden="true" tabindex="-1"></a>The expected pattern: <span class="in">`Var(grad)`</span> falls by a factor of roughly 2 for each additional qubit. On a log plot, variance versus $n$ looks like a straight line with slope $-\log_{10} 2 \approx -0.301$.</span>
+<span id="cb2-149"><a href="#cb2-149" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-150"><a href="#cb2-150" aria-hidden="true" tabindex="-1"></a>Three signs you're in a barren plateau regime in production training:</span>
+<span id="cb2-151"><a href="#cb2-151" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-152"><a href="#cb2-152" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Gradient magnitudes are consistent with shot noise alone — if the parameter-shift estimator returns gradients of magnitude $\lesssim 1/\sqrt{N_{\text{shots}}}$, you are not seeing real signal.</span>
+<span id="cb2-153"><a href="#cb2-153" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>The loss plateaus near the initialisation value and shows no systematic trend.</span>
+<span id="cb2-154"><a href="#cb2-154" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>The variance of the gradient across different random initialisations is at the level of the shot noise. If so, the gradient has no coherent direction.</span>
+<span id="cb2-155"><a href="#cb2-155" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-156"><a href="#cb2-156" aria-hidden="true" tabindex="-1"></a><span class="fu">## The trainability-vs-simulability tension (2023+)</span></span>
+<span id="cb2-157"><a href="#cb2-157" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-158"><a href="#cb2-158" aria-hidden="true" tabindex="-1"></a>A line of work started by Cerezo and co-authors (arXiv:2312.09121 and successors through 2024) makes a provocative claim. Roughly: **every mitigation that provably avoids barren plateaus also makes the circuit classically simulable.**</span>
+<span id="cb2-159"><a href="#cb2-159" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-160"><a href="#cb2-160" aria-hidden="true" tabindex="-1"></a>The argument: barren plateaus arise when the ansatz has an exponentially large dynamical Lie algebra. Mitigations (shallow depth, problem-informed structure, symmetry respect) all correspond to polynomially bounded DLAs. A polynomially bounded DLA means the Heisenberg-picture evolution of operators stays within a polynomial-size subspace, and that subspace can be classically simulated by tracking the subspace basis.</span>
+<span id="cb2-161"><a href="#cb2-161" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-162"><a href="#cb2-162" aria-hidden="true" tabindex="-1"></a>**Status.** This is a *conjecture* backed by several specific instances (QAOA at constant depth is classically simulable by polynomial-time algorithms on sparse graphs; shallow-circuit + local-observable VQAs often have efficient classical surrogates; matchgate / IQP / near-Clifford circuits are all simulable). No fully general proof exists as of 2026. The conjecture, if correct, would imply that **generic VQAs with trainability guarantees have no quantum advantage** — the quantum advantage would live in the untrainable regime.</span>
+<span id="cb2-163"><a href="#cb2-163" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-164"><a href="#cb2-164" aria-hidden="true" tabindex="-1"></a>The research community is actively debating whether this cap is fundamental or whether a clever construction escapes it. The honest reading as of 2026: the burden of proof is on a VQA paper to show that its result does not fall into the known classically-simulable regimes. Many published "quantum machine learning" results do not pass this bar.</span>
+<span id="cb2-165"><a href="#cb2-165" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-166"><a href="#cb2-166" aria-hidden="true" tabindex="-1"></a><span class="fu">## Honest caveats</span></span>
+<span id="cb2-167"><a href="#cb2-167" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-168"><a href="#cb2-168" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>The barren plateau result is a statement about *random initialisation* on *generic ansätze*. It does not say that no specific $(\boldsymbol{\theta}, \text{ansatz})$ combination works; it says that if you draw at random, you have exponentially bad odds.</span>
+<span id="cb2-169"><a href="#cb2-169" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Mitigations exist and empirically work on small ($n \le 20$) problems. Whether they scale to the qubit counts that could offer quantum advantage is unknown.</span>
+<span id="cb2-170"><a href="#cb2-170" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>The trainability-vs-simulability conjecture is contested. Do not cite it as settled fact.</span>
+<span id="cb2-171"><a href="#cb2-171" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>"No barren plateau was observed in our experiment" is not evidence of absence — small-$n$ experiments are below the regime where the exponential decay dominates. Always check gradient variance as a function of $n$.</span>
+<span id="cb2-172"><a href="#cb2-172" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-173"><a href="#cb2-173" aria-hidden="true" tabindex="-1"></a><span class="fu">## References</span></span>
+<span id="cb2-174"><a href="#cb2-174" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-175"><a href="#cb2-175" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**McClean, J. R., Boixo, S., Smelyanskiy, V. N., Babbush, R., &amp; Neven, H.** (2018). "Barren plateaus in quantum neural network training landscapes." *Nature Communications*, 9, 4812. arXiv:1803.11173. <span class="co">[</span><span class="ot">canonical</span><span class="co">]</span></span>
+<span id="cb2-176"><a href="#cb2-176" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Cerezo, M., Sone, A., Volkoff, T., Cincio, L., &amp; Coles, P. J.** (2021). "Cost function dependent barren plateaus in shallow parameterized quantum circuits." *Nature Communications*, 12, 1791. arXiv:2001.00550. <span class="co">[</span><span class="ot">canonical</span><span class="co">]</span> Local-observable mitigation.</span>
+<span id="cb2-177"><a href="#cb2-177" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Wang, S., Fontana, E., Cerezo, M., Sharma, K., Sone, A., Cincio, L., &amp; Coles, P. J.** (2021). "Noise-induced barren plateaus in variational quantum algorithms." *Nature Communications*, 12, 6961. arXiv:2007.14384. <span class="co">[</span><span class="ot">canonical</span><span class="co">]</span></span>
+<span id="cb2-178"><a href="#cb2-178" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Marrero, C. O., Kieferová, M., &amp; Wiebe, N.** (2021). "Entanglement-induced barren plateaus." *PRX Quantum*, 2, 040316. arXiv:2010.15968. <span class="co">[</span><span class="ot">canonical</span><span class="co">]</span></span>
+<span id="cb2-179"><a href="#cb2-179" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Fontana, E., Herman, D., Chakrabarti, S., Kumar, N., Yalovetzky, R., Heredge, J., Sureshbabu, S. H., &amp; Pistoia, M.** (2024). "Characterizing barren plateaus in quantum ansätze with the adjoint representation." *Nature Communications*, 15, 7171. arXiv:2309.07902. <span class="co">[</span><span class="ot">canonical</span><span class="co">]</span></span>
+<span id="cb2-180"><a href="#cb2-180" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Grant, E., Wossnig, L., Ostaszewski, M., &amp; Benedetti, M.** (2019). "An initialization strategy for addressing barren plateaus in parametrized quantum circuits." *Quantum*, 3, 214. arXiv:1903.05076. <span class="co">[</span><span class="ot">canonical</span><span class="co">]</span></span>
+<span id="cb2-181"><a href="#cb2-181" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Skolik, A., McClean, J. R., Mohseni, M., van der Smagt, P., &amp; Leib, M.** (2021). "Layerwise learning for quantum neural networks." *Quantum Machine Intelligence*, 3, 5. arXiv:2006.14904. <span class="co">[</span><span class="ot">canonical</span><span class="co">]</span></span>
+<span id="cb2-182"><a href="#cb2-182" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Zhang, K., Gao, L., &amp; Yuan, X.** (2022). "Escaping from the barren plateau via Gaussian initializations in deep variational quantum circuits." *Nature Communications*, 13, 7925. arXiv:2203.09376. <span class="co">[</span><span class="ot">canonical</span><span class="co">]</span></span>
+<span id="cb2-183"><a href="#cb2-183" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Harrow, A. W. &amp; Low, R. A.** (2009). "Random quantum circuits are approximate 2-designs." *Communications in Mathematical Physics*, 291, 257–302. arXiv:0802.1919. <span class="co">[</span><span class="ot">canonical</span><span class="co">]</span></span>
+<span id="cb2-184"><a href="#cb2-184" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Cerezo, M., Larocca, M., García-Martín, D., Diaz, N. L., Braccia, P., Fontana, E., Rudolph, M. S., Bermejo, P., Ijaz, A., Thanasilp, S., Anschuetz, E. R., &amp; Holmes, Z.** (2024). "Does provable absence of barren plateaus imply classical simulability? Or, why we need to rethink variational quantum computing." arXiv:2312.09121. <span class="co">[</span><span class="ot">preprint, unverified</span><span class="co">]</span></span>
+<span id="cb2-185"><a href="#cb2-185" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Egger, D. J., Marecek, J., &amp; Woerner, S.** (2021). "Warm-starting quantum optimization." *Quantum*, 5, 479. arXiv:2009.10095. <span class="co">[</span><span class="ot">canonical</span><span class="co">]</span></span>
+<span id="cb2-186"><a href="#cb2-186" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-187"><a href="#cb2-187" aria-hidden="true" tabindex="-1"></a><span class="fu">## Next</span></span>
+<span id="cb2-188"><a href="#cb2-188" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-189"><a href="#cb2-189" aria-hidden="true" tabindex="-1"></a>→ <span class="co">[</span><span class="ot">Lecture 7 · When does quantum ML actually beat classical ML?</span><span class="co">](07-honest-scope.qmd)</span> — the course's honest conclusion. A survey of what the current evidence supports, where the defensible applications live, and how to read a QML paper critically.</span>
+</code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->
 <footer class="footer">

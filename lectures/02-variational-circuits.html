@@ -7,7 +7,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 <meta name="author" content="AIRINA Labs">
-<meta name="dcterms.date" content="2026-12-10">
+<meta name="dcterms.date" content="2026-12-11">
+<meta name="description" content="Variational quantum circuits as differentiable models: hardware-efficient vs problem-informed ansätze, the parameter-shift rule derived from first principles, and an end-to-end training loop in PennyLane.">
 
 <title>2 · Parameterised quantum circuits as ML models – Quantum Machine Learning — AIRINA Labs</title>
 <style>
@@ -87,9 +88,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
 <script src="../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-78089faa40d358c8e51550ff2f24e814.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
-<link href="../site_libs/bootstrap/bootstrap-dark-a8b0219742e85bcefcb71ef9e5640123.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
-<link href="../site_libs/bootstrap/bootstrap-78089faa40d358c8e51550ff2f24e814.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-c36e5510a9883e0173856dce3fa20177.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-dark-8257bcfefb53ce571a305e9cff3adb0f.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../site_libs/bootstrap/bootstrap-c36e5510a9883e0173856dce3fa20177.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -562,8 +563,27 @@ window.Quarto = {
 </nav>
 <div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
 <!-- margin-sidebar -->
-    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar zindex-bottom">
-        
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul>
+  <li><a href="#what-youll-get-from-this-lecture" id="toc-what-youll-get-from-this-lecture" class="nav-link active" data-scroll-target="#what-youll-get-from-this-lecture">What you’ll get from this lecture</a></li>
+  <li><a href="#the-variational-template" id="toc-the-variational-template" class="nav-link" data-scroll-target="#the-variational-template">The variational template</a></li>
+  <li><a href="#two-families-of-ansatz" id="toc-two-families-of-ansatz" class="nav-link" data-scroll-target="#two-families-of-ansatz">Two families of ansatz</a>
+  <ul class="collapse">
+  <li><a href="#hardware-efficient" id="toc-hardware-efficient" class="nav-link" data-scroll-target="#hardware-efficient">Hardware-efficient</a></li>
+  <li><a href="#problem-informed" id="toc-problem-informed" class="nav-link" data-scroll-target="#problem-informed">Problem-informed</a></li>
+  </ul></li>
+  <li><a href="#the-parameter-shift-rule" id="toc-the-parameter-shift-rule" class="nav-link" data-scroll-target="#the-parameter-shift-rule">The parameter-shift rule</a></li>
+  <li><a href="#an-end-to-end-training-loop" id="toc-an-end-to-end-training-loop" class="nav-link" data-scroll-target="#an-end-to-end-training-loop">An end-to-end training loop</a></li>
+  <li><a href="#shot-budgeting" id="toc-shot-budgeting" class="nav-link" data-scroll-target="#shot-budgeting">Shot budgeting</a></li>
+  <li><a href="#expressivity-vs-trainability-the-central-tension" id="toc-expressivity-vs-trainability-the-central-tension" class="nav-link" data-scroll-target="#expressivity-vs-trainability-the-central-tension">Expressivity vs trainability — the central tension</a></li>
+  <li><a href="#honest-caveats" id="toc-honest-caveats" class="nav-link" data-scroll-target="#honest-caveats">Honest caveats</a></li>
+  <li><a href="#references" id="toc-references" class="nav-link" data-scroll-target="#references">References</a></li>
+  <li><a href="#next" id="toc-next" class="nav-link" data-scroll-target="#next">Next</a></li>
+  </ul>
+<div class="toc-actions"><ul><li><a href="https://github.com/AIRINA-Labs/quantum-ml/edit/main/lectures/02-variational-circuits.qmd" class="toc-action"><i class="bi bi-github"></i>Edit this page</a></li><li><a href="https://github.com/AIRINA-Labs/quantum-ml/issues/new" class="toc-action"><i class="bi empty"></i>Report an issue</a></li></ul></div></nav>
     </div>
 <!-- main -->
 <main class="content" id="quarto-document-content" tabindex="-1">
@@ -571,10 +591,15 @@ window.Quarto = {
 
 <header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="Breadcrumbs"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../lectures/01-why-qml.html">Lectures</a></li><li class="breadcrumb-item"><a href="../lectures/02-variational-circuits.html">2 · Parameterised quantum circuits as ML models</a></li></ol></nav>
 <div class="quarto-title">
-<div class="quarto-title-block"><div><h1 class="title">2 · Parameterised quantum circuits as ML models</h1><button type="button" class="btn code-tools-button" id="quarto-code-tools-source"><i class="bi"></i> Code</button></div></div>
+<div class="quarto-title-block"><div><h1 class="title">2 · Parameterised quantum circuits as ML models</h1><button type="button" class="btn code-tools-button dropdown-toggle" id="quarto-code-tools-menu" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi"></i> Code</button><ul class="dropdown-menu dropdown-menu-end" aria-labelelledby="quarto-code-tools-menu"><li><a id="quarto-show-all-code" class="dropdown-item" href="javascript:void(0)" role="button">Show All Code</a></li><li><a id="quarto-hide-all-code" class="dropdown-item" href="javascript:void(0)" role="button">Hide All Code</a></li><li><hr class="dropdown-divider"></li><li><a id="quarto-view-source" class="dropdown-item" href="javascript:void(0)" role="button">View Source</a></li></ul></div></div>
 <p class="subtitle lead">Trainable unitaries, measurement expectations, and the parameter-shift rule</p>
 </div>
 
+<div>
+  <div class="description">
+    Variational quantum circuits as differentiable models: hardware-efficient vs problem-informed ansätze, the parameter-shift rule derived from first principles, and an end-to-end training loop in PennyLane.
+  </div>
+</div>
 
 
 <div class="quarto-title-meta">
@@ -589,7 +614,7 @@ window.Quarto = {
     <div>
     <div class="quarto-title-meta-heading">Published</div>
     <div class="quarto-title-meta-contents">
-      <p class="date">December 10, 2026</p>
+      <p class="date">December 11, 2026</p>
     </div>
   </div>
   
@@ -601,12 +626,200 @@ window.Quarto = {
 </header>
 
 
-<p><em>To be written: the generic variational ansatz <span class="math inline">U(\theta)</span> · measurement observable <span class="math inline">\langle O \rangle_\theta</span> · parameter-shift rule (Schuld et al.&nbsp;2019) · comparison to classical NNs · expressivity vs trainability trade-off.</em></p>
-<p>→ <a href="../lectures/03-quantum-kernels.html">Lecture 3 · Quantum kernels</a></p>
+<section id="what-youll-get-from-this-lecture" class="level2">
+<h2 class="anchored" data-anchor-id="what-youll-get-from-this-lecture">What you’ll get from this lecture</h2>
+<p>By the end of this page you’ll be able to:</p>
+<ul>
+<li>Write down a parameterised quantum circuit (PQC) as a composition of single-parameter rotations and fixed entanglers, and state the cost function a PQC optimises.</li>
+<li>Derive the parameter-shift rule for Pauli-rotation gates from the structure of the generator and apply it to compute an exact analytic gradient on hardware.</li>
+<li>Distinguish a <em>hardware-efficient</em> ansatz from a <em>problem-informed</em> ansatz, and say why the choice matters for trainability.</li>
+<li>Implement an end-to-end PQC training loop in PennyLane, with shot noise, that minimises a scalar observable.</li>
+</ul>
+</section>
+<section id="the-variational-template" class="level2">
+<h2 class="anchored" data-anchor-id="the-variational-template">The variational template</h2>
+<p>A PQC is a unitary <span class="math inline">U(\boldsymbol{\theta}) \in \mathrm{SU}(2^n)</span> with a parameter vector <span class="math inline">\boldsymbol{\theta} \in \mathbb{R}^p</span>, applied to an initial state <span class="math inline">\lvert \psi_0 \rangle</span> (typically <span class="math inline">\lvert 0 \rangle^{\otimes n}</span> or a data-encoded state <span class="math inline">\lvert \phi(x) \rangle</span>). The “output” is the expectation value of some observable <span class="math inline">O</span> — usually a sum of Pauli strings: <span class="math display">
+f(\boldsymbol{\theta}; x) = \langle \psi_0 \rvert U_\phi(x)^\dagger U(\boldsymbol{\theta})^\dagger O\, U(\boldsymbol{\theta}) U_\phi(x) \lvert \psi_0 \rangle.
+</span> Training means: pick a loss <span class="math inline">\mathcal{L}(\boldsymbol{\theta})</span> built from <span class="math inline">f</span> on a dataset (or from <span class="math inline">f</span> itself, when <span class="math inline">O</span> is the Hamiltonian whose ground-state energy we are approximating), and run gradient descent on <span class="math inline">\boldsymbol{\theta}</span>.</p>
+<p>The quantum computer evaluates <span class="math inline">f</span>. Everything else — the loss, the optimiser, the data pipeline — is classical. The design choices are:</p>
+<ul>
+<li>The <strong>encoding</strong> <span class="math inline">U_\phi(x)</span>: how classical inputs become quantum states.</li>
+<li>The <strong>ansatz</strong> <span class="math inline">U(\boldsymbol{\theta})</span>: what family of unitaries the parameters sweep out.</li>
+<li>The <strong>observable</strong> <span class="math inline">O</span>: what we measure and use as the model output.</li>
+<li>The <strong>optimiser</strong>: how we update <span class="math inline">\boldsymbol{\theta}</span> given shot-noise-corrupted gradient estimates.</li>
+</ul>
+<p>The lecture focuses on the ansatz and the gradient. Encodings return in Lecture 3; observables are the subject of Lecture 4.</p>
+</section>
+<section id="two-families-of-ansatz" class="level2">
+<h2 class="anchored" data-anchor-id="two-families-of-ansatz">Two families of ansatz</h2>
+<section id="hardware-efficient" class="level3">
+<h3 class="anchored" data-anchor-id="hardware-efficient">Hardware-efficient</h3>
+<p>A hardware-efficient ansatz (HEA) interleaves single-qubit rotations with a fixed entangling block that respects the native connectivity of the target device. The canonical form is: <span class="math display">
+U_{\text{HEA}}(\boldsymbol{\theta}) = \prod_{\ell=1}^{L} \big[ W_{\text{ent}} \cdot \bigotimes_{q=1}^{n} R_z(\theta^{(\ell)}_{q,3}) R_y(\theta^{(\ell)}_{q,2}) R_z(\theta^{(\ell)}_{q,1}) \big],
+</span> with <span class="math inline">W_{\text{ent}}</span> a fixed pattern of CNOTs or CZs, and <span class="math inline">L</span> the number of layers. The family of unitaries reachable grows quickly with <span class="math inline">L</span>: at sufficient depth, <span class="math inline">U_{\text{HEA}}</span> forms an approximate 2-design on <span class="math inline">\mathrm{SU}(2^n)</span>.</p>
+<p>Practical appeal: short circuits, native gates, no need to know anything about the problem. Pedagogical appeal: easy to write down. Theoretical drawback: this is exactly the regime where McClean et al.’s barren-plateau theorem bites (Lecture 6).</p>
+</section>
+<section id="problem-informed" class="level3">
+<h3 class="anchored" data-anchor-id="problem-informed">Problem-informed</h3>
+<p>A problem-informed ansatz builds in known structure. Three canonical examples:</p>
+<ul>
+<li><strong>UCCSD</strong> (Unitary Coupled Cluster Singles and Doubles) for molecular VQE: generators are the fermionic single- and double-excitation operators. The ansatz exactly reproduces the gold-standard classical CCSD wavefunction at trotterised depth; its parameters are the cluster amplitudes. See Lecture 4.</li>
+<li><strong>QAOA</strong> for combinatorial optimisation: alternates a cost-Hamiltonian evolution <span class="math inline">e^{-i \gamma_k H_C}</span> with a mixer evolution <span class="math inline">e^{-i \beta_k H_M}</span>. The parameters are the evolution times. See Lecture 5.</li>
+<li><strong>Equivariant / symmetry-respecting</strong> ansätze: build in known symmetries of the problem (particle-number conservation, spin-<span class="math inline">S^z</span> conservation, permutation symmetry). Meyer et al.&nbsp;(2023, <em>PRX Quantum</em>) is the current reference. These restrict <span class="math inline">U</span> to a subgroup of <span class="math inline">\mathrm{SU}(2^n)</span> that contains the target.</li>
+</ul>
+<p>Problem-informed ansätze typically have fewer parameters, reach the target with shallower circuits, and are less susceptible to barren plateaus. They cost you flexibility — you need to know enough about the problem to design them.</p>
+<p>The honest tension: HEA is where almost all the “quantum neural networks on image data” papers live, and it is the regime where theoretical arguments against useful trainability are strongest. Problem-informed ansätze are where the defensible results sit, and they are harder to design.</p>
+</section>
+</section>
+<section id="the-parameter-shift-rule" class="level2">
+<h2 class="anchored" data-anchor-id="the-parameter-shift-rule">The parameter-shift rule</h2>
+<p>To train by gradient descent we need <span class="math inline">\partial f / \partial \theta_i</span>. A finite difference would need two evaluations per parameter at some step size <span class="math inline">\epsilon</span> and would introduce bias <span class="math inline">O(\epsilon^2)</span> plus amplified shot noise <span class="math inline">O(1/\epsilon)</span>. We can do better.</p>
+<p>Any single-qubit Pauli rotation <span class="math inline">R_P(\theta) = \exp(-i\theta P / 2)</span>, for <span class="math inline">P \in \{X, Y, Z\}</span>, has generator <span class="math inline">P/2</span> with eigenvalues <span class="math inline">\pm 1/2</span>. This is the key structural fact.</p>
+<p><strong>Claim.</strong> If <span class="math inline">\theta_i</span> parameterises a gate of the form <span class="math inline">R_P(\theta_i) = \exp(-i\theta_i P / 2)</span> in an otherwise fixed circuit, then <span class="math display">
+\frac{\partial f}{\partial \theta_i} = \tfrac{1}{2} \left[ f\big(\theta_i + \tfrac{\pi}{2}\big) - f\big(\theta_i - \tfrac{\pi}{2}\big) \right],
+</span> where <span class="math inline">f(\theta_i \pm \pi/2)</span> denotes the expectation value with <span class="math inline">\theta_i</span> shifted while all other parameters remain fixed.</p>
+<p><strong>Derivation.</strong> Absorb all circuitry before and after the gate into unitaries <span class="math inline">V</span> and <span class="math inline">W</span> so that <span class="math display">
+f(\theta_i) = \langle 0 \rvert V^\dagger R_P(\theta_i)^\dagger W^\dagger O W R_P(\theta_i) V \lvert 0 \rangle.
+</span> Let <span class="math inline">\rho = V \lvert 0 \rangle \langle 0 \rvert V^\dagger</span> and <span class="math inline">\tilde O = W^\dagger O W</span>. Then <span class="math inline">f(\theta_i) = \mathrm{Tr}[\tilde O\, R_P(\theta_i) \rho R_P(\theta_i)^\dagger]</span>. Compute the derivative using <span class="math inline">\partial_\theta R_P(\theta) = -\tfrac{i}{2} P R_P(\theta)</span>: <span class="math display">
+\frac{\partial f}{\partial \theta_i} = -\tfrac{i}{2} \mathrm{Tr}\big[\tilde O \, [P, R_P(\theta_i) \rho R_P(\theta_i)^\dagger]\big].
+</span> Now use the identity, valid because <span class="math inline">P</span> has eigenvalues <span class="math inline">\pm 1</span> (so <span class="math inline">P^2 = I</span>): <span class="math display">
+-\tfrac{i}{2} [P, A] = \tfrac{1}{2}\big[R_P(\tfrac{\pi}{2}) A R_P(\tfrac{\pi}{2})^\dagger - R_P(-\tfrac{\pi}{2}) A R_P(-\tfrac{\pi}{2})^\dagger\big],
+</span> which one verifies by expanding both sides on the <span class="math inline">\pm 1</span> eigenspaces of <span class="math inline">P</span>. Substitute <span class="math inline">A = R_P(\theta_i) \rho R_P(\theta_i)^\dagger</span> and use <span class="math inline">R_P(\alpha) R_P(\beta) = R_P(\alpha + \beta)</span>. The result is exactly the parameter-shift formula above. <span class="math inline">\blacksquare</span></p>
+<p><strong>Properties of the formula.</strong></p>
+<ul>
+<li>It is <strong>exact</strong>, not an approximation. The two evaluations at <span class="math inline">\theta_i \pm \pi/2</span> give the derivative without discretisation error.</li>
+<li>It is <strong>hardware-native</strong>: the shifted circuits are the same circuit with one parameter changed. No ancilla, no controlled operations, no Hadamard test.</li>
+<li>It <strong>inherits shot noise</strong>. If each <span class="math inline">f</span> is estimated with <span class="math inline">N</span> shots and variance <span class="math inline">\sigma^2</span>, the gradient estimate has variance <span class="math inline">\sigma^2 / (2N)</span> per shift pair. For <span class="math inline">p</span> parameters, a full gradient costs <span class="math inline">2pN</span> shots.</li>
+</ul>
+<p>For gates whose generator has more than two distinct eigenvalues (CRZ with arbitrary rotation angle, multi-qubit entanglers), the two-term formula fails and a <em>generalised</em> parameter-shift rule is required (Wierichs et al.&nbsp;2022, <em>Quantum</em>). PennyLane handles both automatically through its differentiation framework.</p>
+</section>
+<section id="an-end-to-end-training-loop" class="level2">
+<h2 class="anchored" data-anchor-id="an-end-to-end-training-loop">An end-to-end training loop</h2>
+<p>We’ll fit a PQC to approximate a simple target function: the expectation value of <span class="math inline">Z_0</span> after an encoding <span class="math inline">R_y(x)</span> on each qubit, for <span class="math inline">x</span> sampled uniformly. The point is the mechanics, not the task.</p>
+<div id="4514c341" class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co"># requires: pennylane&gt;=0.36, numpy, matplotlib</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="co"># install: pip install pennylane numpy matplotlib</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pennylane <span class="im">as</span> qml</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> pennylane <span class="im">import</span> numpy <span class="im">as</span> pnp</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>n_qubits <span class="op">=</span> <span class="dv">4</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>n_layers <span class="op">=</span> <span class="dv">3</span></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>n_shots <span class="op">=</span> <span class="dv">1000</span></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a><span class="co"># A shot-based device — the training loop will see noisy gradients.</span></span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>dev <span class="op">=</span> qml.device(<span class="st">"default.qubit"</span>, wires<span class="op">=</span>n_qubits, shots<span class="op">=</span>n_shots)</span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> encode(x):</span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Angle encoding: each feature rotates one qubit.</span></span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> q <span class="kw">in</span> <span class="bu">range</span>(n_qubits):</span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>        qml.RY(x[q], wires<span class="op">=</span>q)</span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> ansatz(params):</span>
+<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Hardware-efficient ansatz: L layers of (RZ, RY, RZ) + a ring of CNOTs.</span></span>
+<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> layer <span class="kw">in</span> <span class="bu">range</span>(n_layers):</span>
+<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> q <span class="kw">in</span> <span class="bu">range</span>(n_qubits):</span>
+<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a>            qml.RZ(params[layer, q, <span class="dv">0</span>], wires<span class="op">=</span>q)</span>
+<span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a>            qml.RY(params[layer, q, <span class="dv">1</span>], wires<span class="op">=</span>q)</span>
+<span id="cb1-26"><a href="#cb1-26" aria-hidden="true" tabindex="-1"></a>            qml.RZ(params[layer, q, <span class="dv">2</span>], wires<span class="op">=</span>q)</span>
+<span id="cb1-27"><a href="#cb1-27" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> q <span class="kw">in</span> <span class="bu">range</span>(n_qubits):</span>
+<span id="cb1-28"><a href="#cb1-28" aria-hidden="true" tabindex="-1"></a>            qml.CNOT(wires<span class="op">=</span>[q, (q <span class="op">+</span> <span class="dv">1</span>) <span class="op">%</span> n_qubits])</span>
+<span id="cb1-29"><a href="#cb1-29" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-30"><a href="#cb1-30" aria-hidden="true" tabindex="-1"></a><span class="at">@qml.qnode</span>(dev, diff_method<span class="op">=</span><span class="st">"parameter-shift"</span>)</span>
+<span id="cb1-31"><a href="#cb1-31" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> circuit(params, x):</span>
+<span id="cb1-32"><a href="#cb1-32" aria-hidden="true" tabindex="-1"></a>    encode(x)</span>
+<span id="cb1-33"><a href="#cb1-33" aria-hidden="true" tabindex="-1"></a>    ansatz(params)</span>
+<span id="cb1-34"><a href="#cb1-34" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> qml.expval(qml.PauliZ(<span class="dv">0</span>))</span>
+<span id="cb1-35"><a href="#cb1-35" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-36"><a href="#cb1-36" aria-hidden="true" tabindex="-1"></a><span class="co"># Target: a deterministic function of x. We're not learning anything deep,</span></span>
+<span id="cb1-37"><a href="#cb1-37" aria-hidden="true" tabindex="-1"></a><span class="co"># just exercising the loop.</span></span>
+<span id="cb1-38"><a href="#cb1-38" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> target(x):</span>
+<span id="cb1-39"><a href="#cb1-39" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> np.cos(x[<span class="dv">0</span>]) <span class="op">*</span> np.cos(x[<span class="dv">1</span>])</span>
+<span id="cb1-40"><a href="#cb1-40" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-41"><a href="#cb1-41" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> loss(params, xs, ys):</span>
+<span id="cb1-42"><a href="#cb1-42" aria-hidden="true" tabindex="-1"></a>    preds <span class="op">=</span> pnp.array([circuit(params, x) <span class="cf">for</span> x <span class="kw">in</span> xs])</span>
+<span id="cb1-43"><a href="#cb1-43" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> pnp.mean((preds <span class="op">-</span> ys) <span class="op">**</span> <span class="dv">2</span>)</span>
+<span id="cb1-44"><a href="#cb1-44" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-45"><a href="#cb1-45" aria-hidden="true" tabindex="-1"></a><span class="co"># Initialise parameters small — a standard trick to avoid barren-plateau regions</span></span>
+<span id="cb1-46"><a href="#cb1-46" aria-hidden="true" tabindex="-1"></a><span class="co"># at start. See Lecture 6.</span></span>
+<span id="cb1-47"><a href="#cb1-47" aria-hidden="true" tabindex="-1"></a>rng <span class="op">=</span> np.random.default_rng(<span class="dv">0</span>)</span>
+<span id="cb1-48"><a href="#cb1-48" aria-hidden="true" tabindex="-1"></a>params <span class="op">=</span> pnp.array(</span>
+<span id="cb1-49"><a href="#cb1-49" aria-hidden="true" tabindex="-1"></a>    <span class="fl">0.1</span> <span class="op">*</span> rng.standard_normal((n_layers, n_qubits, <span class="dv">3</span>)),</span>
+<span id="cb1-50"><a href="#cb1-50" aria-hidden="true" tabindex="-1"></a>    requires_grad<span class="op">=</span><span class="va">True</span>,</span>
+<span id="cb1-51"><a href="#cb1-51" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb1-52"><a href="#cb1-52" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-53"><a href="#cb1-53" aria-hidden="true" tabindex="-1"></a><span class="co"># Training data: 50 random points in [0, 2π]^4.</span></span>
+<span id="cb1-54"><a href="#cb1-54" aria-hidden="true" tabindex="-1"></a>xs <span class="op">=</span> <span class="dv">2</span> <span class="op">*</span> np.pi <span class="op">*</span> rng.random((<span class="dv">50</span>, n_qubits))</span>
+<span id="cb1-55"><a href="#cb1-55" aria-hidden="true" tabindex="-1"></a>ys <span class="op">=</span> pnp.array([target(x) <span class="cf">for</span> x <span class="kw">in</span> xs])</span>
+<span id="cb1-56"><a href="#cb1-56" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-57"><a href="#cb1-57" aria-hidden="true" tabindex="-1"></a>opt <span class="op">=</span> qml.AdamOptimizer(stepsize<span class="op">=</span><span class="fl">0.1</span>)</span>
+<span id="cb1-58"><a href="#cb1-58" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-59"><a href="#cb1-59" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> step <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">30</span>):</span>
+<span id="cb1-60"><a href="#cb1-60" aria-hidden="true" tabindex="-1"></a>    params, loss_val <span class="op">=</span> opt.step_and_cost(<span class="kw">lambda</span> p: loss(p, xs, ys), params)</span>
+<span id="cb1-61"><a href="#cb1-61" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> step <span class="op">%</span> <span class="dv">5</span> <span class="op">==</span> <span class="dv">0</span>:</span>
+<span id="cb1-62"><a href="#cb1-62" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="ss">f"step </span><span class="sc">{</span>step<span class="sc">:3d}</span><span class="ss">  loss = </span><span class="sc">{</span>loss_val<span class="sc">:.4f}</span><span class="ss">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+</div>
+<p>What to notice:</p>
+<ul>
+<li><code>diff_method="parameter-shift"</code> means PennyLane runs two extra circuit evaluations per parameter per gradient step. With <span class="math inline">p = 36</span> parameters and 50 training points, that is <span class="math inline">2 \times 36 \times 50 = 3600</span> circuit runs per gradient step, each averaging 1000 shots. On a real device this is slow; on a simulator it is instant.</li>
+<li>The training noise comes from finite shots. Reduce <code>n_shots</code> to 100 and watch the loss plateau higher. Set <code>shots=None</code> for analytic (infinite-shot) gradients and the loss will fall further.</li>
+<li><code>AdamOptimizer</code> is a classical optimiser on classical parameters. It has no quantum content.</li>
+</ul>
+</section>
+<section id="shot-budgeting" class="level2">
+<h2 class="anchored" data-anchor-id="shot-budgeting">Shot budgeting</h2>
+<p>The reason to think carefully about parameter-shift is cost. A full gradient step on a PQC with <span class="math inline">p</span> parameters evaluated on a dataset of <span class="math inline">m</span> points at <span class="math inline">N</span> shots each costs <span class="math inline">2 \cdot p \cdot m \cdot N</span> circuit executions. With <span class="math inline">p = 100</span>, <span class="math inline">m = 1000</span>, <span class="math inline">N = 10^4</span>, that is <span class="math inline">2 \times 10^9</span> shots per step. At even optimistic 1 kHz shot rates on near-term hardware, one step takes weeks.</p>
+<p>Mitigations that are used in practice:</p>
+<ul>
+<li><strong>Stochastic shot allocation</strong>: sample a mini-batch of parameters to differentiate on at each step (SPSA, or coordinate descent variants). Spall (1992) is the reference for SPSA.</li>
+<li><strong>Shot-frugal optimisers</strong>: <em>Rosalin</em> and <em>iCANS</em> (Kübler et al.&nbsp;2020, Arrasmith et al.&nbsp;2020) adapt the shot budget per parameter based on the signal-to-noise ratio of each partial derivative.</li>
+<li><strong>Measurement grouping</strong>: when the observable is a sum of commuting Pauli strings, all can be estimated from the same measurement set. This is the main technique in VQE; Lecture 4 covers it.</li>
+</ul>
+<p>The point for this lecture: the parameter-shift rule gives you an exact gradient, but <em>exact in the mean, noisy in any finite sample</em>. The shot-noise-aware optimiser is where most of the real research in variational training lives.</p>
+</section>
+<section id="expressivity-vs-trainability-the-central-tension" class="level2">
+<h2 class="anchored" data-anchor-id="expressivity-vs-trainability-the-central-tension">Expressivity vs trainability — the central tension</h2>
+<p>The expressivity of a PQC is how large a subset of <span class="math inline">\mathrm{SU}(2^n)</span> its parameters can reach. A deep HEA with random parameters approximates a Haar-random unitary — maximum expressivity.</p>
+<p><strong>Trainability</strong>, roughly, is how well the gradient-based optimiser can navigate the resulting loss landscape. A Haar-random PQC has gradients whose variance decays as <span class="math inline">O(2^{-n})</span> (Lecture 6). More expressive means harder to train.</p>
+<p>Problem-informed ansätze trade expressivity for trainability: they cover a smaller slice of <span class="math inline">\mathrm{SU}(2^n)</span> (so they might miss the true optimum), but the gradients on that slice are non-vanishing and the optimisation is tractable.</p>
+<p>The design choice is genuinely hard. Holmes et al.&nbsp;(2022, <em>PRX Quantum</em>) formalise the trade-off: expressivity, in a precise sense, is the dual of barren plateau susceptibility. You can have one or the other, not both in generic form. Problem structure is the only known escape.</p>
+</section>
+<section id="honest-caveats" class="level2">
+<h2 class="anchored" data-anchor-id="honest-caveats">Honest caveats</h2>
+<ul>
+<li>The elegance of the parameter-shift rule does not make PQC training easy. Gradient variance decays exponentially in <span class="math inline">n</span> for generic ansätze; the shot cost of an accurate gradient scales accordingly.</li>
+<li>Hardware-efficient ansätze are easy to describe and hard to train. Most published QML benchmarks on image or tabular data use HEAs on <span class="math inline">\le 10</span> qubits, where the barren-plateau regime has not yet asserted itself. Those results do not extrapolate.</li>
+<li>Even on problem-informed ansätze, the classical optimiser often falls into local minima that are <strong>spurious</strong> — minima of the sample-noisy loss that are not minima of the exact loss. Anschuetz &amp; Kiani (2022, <em>Nature Communications</em>) argue that this is a generic feature, not a bug.</li>
+<li>As of 2026, there is no published demonstration of a PQC-based ML model beating a strong classical baseline on a non-contrived dataset. The algorithms below are worth learning as theory; they are not production tools.</li>
+</ul>
+</section>
+<section id="references" class="level2">
+<h2 class="anchored" data-anchor-id="references">References</h2>
+<ul>
+<li><strong>Mitarai, K., Negoro, M., Kitagawa, M., &amp; Fujii, K.</strong> (2018). “Quantum circuit learning.” <em>Physical Review A</em>, 98, 032309. arXiv:1803.00745. [canonical]</li>
+<li><strong>Schuld, M., Bergholm, V., Gogolin, C., Izaac, J., &amp; Killoran, N.</strong> (2019). “Evaluating analytic gradients on quantum hardware.” <em>Physical Review A</em>, 99, 032331. arXiv:1811.11184. [canonical] The parameter-shift rule paper.</li>
+<li><strong>Wierichs, D., Izaac, J., Wang, C., &amp; Lin, C. Y.-Y.</strong> (2022). “General parameter-shift rules for quantum gradients.” <em>Quantum</em>, 6, 677. arXiv:2107.12390. [canonical]</li>
+<li><strong>McClean, J. R., Boixo, S., Smelyanskiy, V. N., Babbush, R., &amp; Neven, H.</strong> (2018). “Barren plateaus in quantum neural network training landscapes.” <em>Nature Communications</em>, 9, 4812. arXiv:1803.11173. [canonical]</li>
+<li><strong>Holmes, Z., Sharma, K., Cerezo, M., &amp; Coles, P. J.</strong> (2022). “Connecting ansatz expressibility to gradient magnitudes and barren plateaus.” <em>PRX Quantum</em>, 3, 010313. arXiv:2101.02138. [canonical]</li>
+<li><strong>Anschuetz, E. R. &amp; Kiani, B. T.</strong> (2022). “Quantum variational algorithms are swamped with traps.” <em>Nature Communications</em>, 13, 7760. arXiv:2205.05786. [canonical]</li>
+<li><strong>Meyer, J. J., Mularski, M., Gil-Fuster, E., Mele, A. A., Arzani, F., Wilms, A., &amp; Eisert, J.</strong> (2023). “Exploiting symmetry in variational quantum machine learning.” <em>PRX Quantum</em>, 4, 010328. arXiv:2205.06217. [canonical]</li>
+<li><strong>Kübler, J. M., Arrasmith, A., Cincio, L., &amp; Coles, P. J.</strong> (2020). “An adaptive optimizer for measurement-frugal variational algorithms.” <em>Quantum</em>, 4, 263. arXiv:1909.09083. [canonical]</li>
+<li><strong>Arrasmith, A., Cincio, L., Somma, R. D., &amp; Coles, P. J.</strong> (2020). “Operator sampling for shot-frugal optimization in variational algorithms.” arXiv:2004.06252. [preprint, unverified]</li>
+<li><strong>Bergholm, V. et al.</strong> (2018–2024). “PennyLane: Automatic differentiation of hybrid quantum-classical computations.” arXiv:1811.04968. [canonical] Software reference.</li>
+</ul>
+</section>
+<section id="next" class="level2">
+<h2 class="anchored" data-anchor-id="next">Next</h2>
+<p>→ <a href="../lectures/03-quantum-kernels.html">Lecture 3 · Quantum kernels and feature maps</a> — turn the PQC into a feature map, build the kernel matrix, and meet the exponential-concentration obstruction.</p>
 
 
 <!-- -->
 
+</section>
 
 <a onclick="window.scrollTo(0, 0); return false;" role="button" id="quarto-back-to-top"><i class="bi bi-arrow-up"></i> Back to top</a></main> <!-- /main -->
 <script id="quarto-html-after-body" type="application/javascript">
@@ -1196,16 +1409,222 @@ window.Quarto = {
       </a>
   </div>
 </nav><div class="modal fade" id="quarto-embedded-source-code-modal" tabindex="-1" aria-labelledby="quarto-embedded-source-code-modal-label" aria-hidden="true"><div class="modal-dialog modal-dialog-scrollable"><div class="modal-content"><div class="modal-header"><h5 class="modal-title" id="quarto-embedded-source-code-modal-label">Source Code</h5><button class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><div class="">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1" data-shortcodes="false"><pre class="sourceCode markdown code-with-copy"><code class="sourceCode markdown"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="an">title:</span><span class="co"> "2 · Parameterised quantum circuits as ML models"</span></span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="an">subtitle:</span><span class="co"> "Trainable unitaries, measurement expectations, and the parameter-shift rule"</span></span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="an">author:</span><span class="co"> "AIRINA Labs"</span></span>
-<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="an">date:</span><span class="co"> last-modified</span></span>
-<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
-<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>*To be written: the generic variational ansatz $U(\theta)$ · measurement observable $\langle O \rangle_\theta$ · parameter-shift rule (Schuld et al. 2019) · comparison to classical NNs · expressivity vs trainability trade-off.*</span>
-<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>→ <span class="co">[</span><span class="ot">Lecture 3 · Quantum kernels</span><span class="co">](03-quantum-kernels.qmd)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2" data-shortcodes="false"><pre class="sourceCode markdown code-with-copy"><code class="sourceCode markdown"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="an">title:</span><span class="co"> "2 · Parameterised quantum circuits as ML models"</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="an">subtitle:</span><span class="co"> "Trainable unitaries, measurement expectations, and the parameter-shift rule"</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="an">description:</span><span class="co"> "Variational quantum circuits as differentiable models: hardware-efficient vs problem-informed ansätze, the parameter-shift rule derived from first principles, and an end-to-end training loop in PennyLane."</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="an">author:</span><span class="co"> "AIRINA Labs"</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="an">date:</span><span class="co"> last-modified</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="an">format:</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="co">  html:</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="co">    code-fold: true</span></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a><span class="co">---</span></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a><span class="fu">## What you'll get from this lecture</span></span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>By the end of this page you'll be able to:</span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Write down a parameterised quantum circuit (PQC) as a composition of single-parameter rotations and fixed entanglers, and state the cost function a PQC optimises.</span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Derive the parameter-shift rule for Pauli-rotation gates from the structure of the generator and apply it to compute an exact analytic gradient on hardware.</span>
+<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Distinguish a *hardware-efficient* ansatz from a *problem-informed* ansatz, and say why the choice matters for trainability.</span>
+<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Implement an end-to-end PQC training loop in PennyLane, with shot noise, that minimises a scalar observable.</span>
+<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a><span class="fu">## The variational template</span></span>
+<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a>A PQC is a unitary $U(\boldsymbol{\theta}) \in \mathrm{SU}(2^n)$ with a parameter vector $\boldsymbol{\theta} \in \mathbb{R}^p$, applied to an initial state $\lvert \psi_0 \rangle$ (typically $\lvert 0 \rangle^{\otimes n}$ or a data-encoded state $\lvert \phi(x) \rangle$). The "output" is the expectation value of some observable $O$ — usually a sum of Pauli strings:</span>
+<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a>f(\boldsymbol{\theta}; x) = \langle \psi_0 \rvert U_\phi(x)^\dagger U(\boldsymbol{\theta})^\dagger O\, U(\boldsymbol{\theta}) U_\phi(x) \lvert \psi_0 \rangle.</span>
+<span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a>Training means: pick a loss $\mathcal{L}(\boldsymbol{\theta})$ built from $f$ on a dataset (or from $f$ itself, when $O$ is the Hamiltonian whose ground-state energy we are approximating), and run gradient descent on $\boldsymbol{\theta}$.</span>
+<span id="cb2-28"><a href="#cb2-28" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-29"><a href="#cb2-29" aria-hidden="true" tabindex="-1"></a>The quantum computer evaluates $f$. Everything else — the loss, the optimiser, the data pipeline — is classical. The design choices are:</span>
+<span id="cb2-30"><a href="#cb2-30" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-31"><a href="#cb2-31" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>The **encoding** $U_\phi(x)$: how classical inputs become quantum states.</span>
+<span id="cb2-32"><a href="#cb2-32" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>The **ansatz** $U(\boldsymbol{\theta})$: what family of unitaries the parameters sweep out.</span>
+<span id="cb2-33"><a href="#cb2-33" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>The **observable** $O$: what we measure and use as the model output.</span>
+<span id="cb2-34"><a href="#cb2-34" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>The **optimiser**: how we update $\boldsymbol{\theta}$ given shot-noise-corrupted gradient estimates.</span>
+<span id="cb2-35"><a href="#cb2-35" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-36"><a href="#cb2-36" aria-hidden="true" tabindex="-1"></a>The lecture focuses on the ansatz and the gradient. Encodings return in Lecture 3; observables are the subject of Lecture 4.</span>
+<span id="cb2-37"><a href="#cb2-37" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-38"><a href="#cb2-38" aria-hidden="true" tabindex="-1"></a><span class="fu">## Two families of ansatz</span></span>
+<span id="cb2-39"><a href="#cb2-39" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-40"><a href="#cb2-40" aria-hidden="true" tabindex="-1"></a><span class="fu">### Hardware-efficient</span></span>
+<span id="cb2-41"><a href="#cb2-41" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-42"><a href="#cb2-42" aria-hidden="true" tabindex="-1"></a>A hardware-efficient ansatz (HEA) interleaves single-qubit rotations with a fixed entangling block that respects the native connectivity of the target device. The canonical form is:</span>
+<span id="cb2-43"><a href="#cb2-43" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-44"><a href="#cb2-44" aria-hidden="true" tabindex="-1"></a>U_{\text{HEA}}(\boldsymbol{\theta}) = \prod_{\ell=1}^{L} \big<span class="co">[</span><span class="ot"> W_{\text{ent}} \cdot \bigotimes_{q=1}^{n} R_z(\theta^{(\ell)}_{q,3}) R_y(\theta^{(\ell)}_{q,2}) R_z(\theta^{(\ell)}_{q,1}) \big</span><span class="co">]</span>,</span>
+<span id="cb2-45"><a href="#cb2-45" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-46"><a href="#cb2-46" aria-hidden="true" tabindex="-1"></a>with $W_{\text{ent}}$ a fixed pattern of CNOTs or CZs, and $L$ the number of layers. The family of unitaries reachable grows quickly with $L$: at sufficient depth, $U_{\text{HEA}}$ forms an approximate 2-design on $\mathrm{SU}(2^n)$.</span>
+<span id="cb2-47"><a href="#cb2-47" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-48"><a href="#cb2-48" aria-hidden="true" tabindex="-1"></a>Practical appeal: short circuits, native gates, no need to know anything about the problem. Pedagogical appeal: easy to write down. Theoretical drawback: this is exactly the regime where McClean et al.'s barren-plateau theorem bites (Lecture 6).</span>
+<span id="cb2-49"><a href="#cb2-49" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-50"><a href="#cb2-50" aria-hidden="true" tabindex="-1"></a><span class="fu">### Problem-informed</span></span>
+<span id="cb2-51"><a href="#cb2-51" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-52"><a href="#cb2-52" aria-hidden="true" tabindex="-1"></a>A problem-informed ansatz builds in known structure. Three canonical examples:</span>
+<span id="cb2-53"><a href="#cb2-53" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-54"><a href="#cb2-54" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**UCCSD** (Unitary Coupled Cluster Singles and Doubles) for molecular VQE: generators are the fermionic single- and double-excitation operators. The ansatz exactly reproduces the gold-standard classical CCSD wavefunction at trotterised depth; its parameters are the cluster amplitudes. See Lecture 4.</span>
+<span id="cb2-55"><a href="#cb2-55" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**QAOA** for combinatorial optimisation: alternates a cost-Hamiltonian evolution $e^{-i \gamma_k H_C}$ with a mixer evolution $e^{-i \beta_k H_M}$. The parameters are the evolution times. See Lecture 5.</span>
+<span id="cb2-56"><a href="#cb2-56" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Equivariant / symmetry-respecting** ansätze: build in known symmetries of the problem (particle-number conservation, spin-$S^z$ conservation, permutation symmetry). Meyer et al. (2023, *PRX Quantum*) is the current reference. These restrict $U$ to a subgroup of $\mathrm{SU}(2^n)$ that contains the target.</span>
+<span id="cb2-57"><a href="#cb2-57" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-58"><a href="#cb2-58" aria-hidden="true" tabindex="-1"></a>Problem-informed ansätze typically have fewer parameters, reach the target with shallower circuits, and are less susceptible to barren plateaus. They cost you flexibility — you need to know enough about the problem to design them.</span>
+<span id="cb2-59"><a href="#cb2-59" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-60"><a href="#cb2-60" aria-hidden="true" tabindex="-1"></a>The honest tension: HEA is where almost all the "quantum neural networks on image data" papers live, and it is the regime where theoretical arguments against useful trainability are strongest. Problem-informed ansätze are where the defensible results sit, and they are harder to design.</span>
+<span id="cb2-61"><a href="#cb2-61" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-62"><a href="#cb2-62" aria-hidden="true" tabindex="-1"></a><span class="fu">## The parameter-shift rule</span></span>
+<span id="cb2-63"><a href="#cb2-63" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-64"><a href="#cb2-64" aria-hidden="true" tabindex="-1"></a>To train by gradient descent we need $\partial f / \partial \theta_i$. A finite difference would need two evaluations per parameter at some step size $\epsilon$ and would introduce bias $O(\epsilon^2)$ plus amplified shot noise $O(1/\epsilon)$. We can do better.</span>
+<span id="cb2-65"><a href="#cb2-65" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-66"><a href="#cb2-66" aria-hidden="true" tabindex="-1"></a>Any single-qubit Pauli rotation $R_P(\theta) = \exp(-i\theta P / 2)$, for $P \in <span class="sc">\{</span>X, Y, Z<span class="sc">\}</span>$, has generator $P/2$ with eigenvalues $\pm 1/2$. This is the key structural fact.</span>
+<span id="cb2-67"><a href="#cb2-67" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-68"><a href="#cb2-68" aria-hidden="true" tabindex="-1"></a>**Claim.** If $\theta_i$ parameterises a gate of the form $R_P(\theta_i) = \exp(-i\theta_i P / 2)$ in an otherwise fixed circuit, then</span>
+<span id="cb2-69"><a href="#cb2-69" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-70"><a href="#cb2-70" aria-hidden="true" tabindex="-1"></a>\frac{\partial f}{\partial \theta_i} = \tfrac{1}{2} \left<span class="co">[</span><span class="ot"> f\big(\theta_i + \tfrac{\pi}{2}\big) - f\big(\theta_i - \tfrac{\pi}{2}\big) \right</span><span class="co">]</span>,</span>
+<span id="cb2-71"><a href="#cb2-71" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-72"><a href="#cb2-72" aria-hidden="true" tabindex="-1"></a>where $f(\theta_i \pm \pi/2)$ denotes the expectation value with $\theta_i$ shifted while all other parameters remain fixed.</span>
+<span id="cb2-73"><a href="#cb2-73" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-74"><a href="#cb2-74" aria-hidden="true" tabindex="-1"></a>**Derivation.** Absorb all circuitry before and after the gate into unitaries $V$ and $W$ so that</span>
+<span id="cb2-75"><a href="#cb2-75" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-76"><a href="#cb2-76" aria-hidden="true" tabindex="-1"></a>f(\theta_i) = \langle 0 \rvert V^\dagger R_P(\theta_i)^\dagger W^\dagger O W R_P(\theta_i) V \lvert 0 \rangle.</span>
+<span id="cb2-77"><a href="#cb2-77" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-78"><a href="#cb2-78" aria-hidden="true" tabindex="-1"></a>Let $\rho = V \lvert 0 \rangle \langle 0 \rvert V^\dagger$ and $\tilde O = W^\dagger O W$. Then $f(\theta_i) = \mathrm{Tr}<span class="co">[</span><span class="ot">\tilde O\, R_P(\theta_i) \rho R_P(\theta_i)^\dagger</span><span class="co">]</span>$. Compute the derivative using $\partial_\theta R_P(\theta) = -\tfrac{i}{2} P R_P(\theta)$:</span>
+<span id="cb2-79"><a href="#cb2-79" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-80"><a href="#cb2-80" aria-hidden="true" tabindex="-1"></a>\frac{\partial f}{\partial \theta_i} = -\tfrac{i}{2} \mathrm{Tr}\big<span class="co">[</span><span class="ot">\tilde O \, [P, R_P(\theta_i) \rho R_P(\theta_i)^\dagger]\big</span><span class="co">]</span>.</span>
+<span id="cb2-81"><a href="#cb2-81" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-82"><a href="#cb2-82" aria-hidden="true" tabindex="-1"></a>Now use the identity, valid because $P$ has eigenvalues $\pm 1$ (so $P^2 = I$):</span>
+<span id="cb2-83"><a href="#cb2-83" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-84"><a href="#cb2-84" aria-hidden="true" tabindex="-1"></a>-\tfrac{i}{2} <span class="co">[</span><span class="ot">P, A</span><span class="co">]</span> = \tfrac{1}{2}\big<span class="co">[</span><span class="ot">R_P(\tfrac{\pi}{2}) A R_P(\tfrac{\pi}{2})^\dagger - R_P(-\tfrac{\pi}{2}) A R_P(-\tfrac{\pi}{2})^\dagger\big</span><span class="co">]</span>,</span>
+<span id="cb2-85"><a href="#cb2-85" aria-hidden="true" tabindex="-1"></a>$$</span>
+<span id="cb2-86"><a href="#cb2-86" aria-hidden="true" tabindex="-1"></a>which one verifies by expanding both sides on the $\pm 1$ eigenspaces of $P$. Substitute $A = R_P(\theta_i) \rho R_P(\theta_i)^\dagger$ and use $R_P(\alpha) R_P(\beta) = R_P(\alpha + \beta)$. The result is exactly the parameter-shift formula above. $\blacksquare$</span>
+<span id="cb2-87"><a href="#cb2-87" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-88"><a href="#cb2-88" aria-hidden="true" tabindex="-1"></a>**Properties of the formula.**</span>
+<span id="cb2-89"><a href="#cb2-89" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-90"><a href="#cb2-90" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>It is **exact**, not an approximation. The two evaluations at $\theta_i \pm \pi/2$ give the derivative without discretisation error.</span>
+<span id="cb2-91"><a href="#cb2-91" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>It is **hardware-native**: the shifted circuits are the same circuit with one parameter changed. No ancilla, no controlled operations, no Hadamard test.</span>
+<span id="cb2-92"><a href="#cb2-92" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>It **inherits shot noise**. If each $f$ is estimated with $N$ shots and variance $\sigma^2$, the gradient estimate has variance $\sigma^2 / (2N)$ per shift pair. For $p$ parameters, a full gradient costs $2pN$ shots.</span>
+<span id="cb2-93"><a href="#cb2-93" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-94"><a href="#cb2-94" aria-hidden="true" tabindex="-1"></a>For gates whose generator has more than two distinct eigenvalues (CRZ with arbitrary rotation angle, multi-qubit entanglers), the two-term formula fails and a *generalised* parameter-shift rule is required (Wierichs et al. 2022, *Quantum*). PennyLane handles both automatically through its differentiation framework.</span>
+<span id="cb2-95"><a href="#cb2-95" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-96"><a href="#cb2-96" aria-hidden="true" tabindex="-1"></a><span class="fu">## An end-to-end training loop</span></span>
+<span id="cb2-97"><a href="#cb2-97" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-98"><a href="#cb2-98" aria-hidden="true" tabindex="-1"></a>We'll fit a PQC to approximate a simple target function: the expectation value of $Z_0$ after an encoding $R_y(x)$ on each qubit, for $x$ sampled uniformly. The point is the mechanics, not the task.</span>
+<span id="cb2-99"><a href="#cb2-99" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-102"><a href="#cb2-102" aria-hidden="true" tabindex="-1"></a><span class="in">```{python}</span></span>
+<span id="cb2-103"><a href="#cb2-103" aria-hidden="true" tabindex="-1"></a><span class="co"># requires: pennylane&gt;=0.36, numpy, matplotlib</span></span>
+<span id="cb2-104"><a href="#cb2-104" aria-hidden="true" tabindex="-1"></a><span class="co"># install: pip install pennylane numpy matplotlib</span></span>
+<span id="cb2-105"><a href="#cb2-105" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-106"><a href="#cb2-106" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pennylane <span class="im">as</span> qml</span>
+<span id="cb2-107"><a href="#cb2-107" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> pennylane <span class="im">import</span> numpy <span class="im">as</span> pnp</span>
+<span id="cb2-108"><a href="#cb2-108" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb2-109"><a href="#cb2-109" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-110"><a href="#cb2-110" aria-hidden="true" tabindex="-1"></a>n_qubits <span class="op">=</span> <span class="dv">4</span></span>
+<span id="cb2-111"><a href="#cb2-111" aria-hidden="true" tabindex="-1"></a>n_layers <span class="op">=</span> <span class="dv">3</span></span>
+<span id="cb2-112"><a href="#cb2-112" aria-hidden="true" tabindex="-1"></a>n_shots <span class="op">=</span> <span class="dv">1000</span></span>
+<span id="cb2-113"><a href="#cb2-113" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-114"><a href="#cb2-114" aria-hidden="true" tabindex="-1"></a><span class="co"># A shot-based device — the training loop will see noisy gradients.</span></span>
+<span id="cb2-115"><a href="#cb2-115" aria-hidden="true" tabindex="-1"></a>dev <span class="op">=</span> qml.device(<span class="st">"default.qubit"</span>, wires<span class="op">=</span>n_qubits, shots<span class="op">=</span>n_shots)</span>
+<span id="cb2-116"><a href="#cb2-116" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-117"><a href="#cb2-117" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> encode(x):</span>
+<span id="cb2-118"><a href="#cb2-118" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Angle encoding: each feature rotates one qubit.</span></span>
+<span id="cb2-119"><a href="#cb2-119" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> q <span class="kw">in</span> <span class="bu">range</span>(n_qubits):</span>
+<span id="cb2-120"><a href="#cb2-120" aria-hidden="true" tabindex="-1"></a>        qml.RY(x[q], wires<span class="op">=</span>q)</span>
+<span id="cb2-121"><a href="#cb2-121" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-122"><a href="#cb2-122" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> ansatz(params):</span>
+<span id="cb2-123"><a href="#cb2-123" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Hardware-efficient ansatz: L layers of (RZ, RY, RZ) + a ring of CNOTs.</span></span>
+<span id="cb2-124"><a href="#cb2-124" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> layer <span class="kw">in</span> <span class="bu">range</span>(n_layers):</span>
+<span id="cb2-125"><a href="#cb2-125" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> q <span class="kw">in</span> <span class="bu">range</span>(n_qubits):</span>
+<span id="cb2-126"><a href="#cb2-126" aria-hidden="true" tabindex="-1"></a>            qml.RZ(params[layer, q, <span class="dv">0</span>], wires<span class="op">=</span>q)</span>
+<span id="cb2-127"><a href="#cb2-127" aria-hidden="true" tabindex="-1"></a>            qml.RY(params[layer, q, <span class="dv">1</span>], wires<span class="op">=</span>q)</span>
+<span id="cb2-128"><a href="#cb2-128" aria-hidden="true" tabindex="-1"></a>            qml.RZ(params[layer, q, <span class="dv">2</span>], wires<span class="op">=</span>q)</span>
+<span id="cb2-129"><a href="#cb2-129" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> q <span class="kw">in</span> <span class="bu">range</span>(n_qubits):</span>
+<span id="cb2-130"><a href="#cb2-130" aria-hidden="true" tabindex="-1"></a>            qml.CNOT(wires<span class="op">=</span>[q, (q <span class="op">+</span> <span class="dv">1</span>) <span class="op">%</span> n_qubits])</span>
+<span id="cb2-131"><a href="#cb2-131" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-132"><a href="#cb2-132" aria-hidden="true" tabindex="-1"></a><span class="at">@qml.qnode</span>(dev, diff_method<span class="op">=</span><span class="st">"parameter-shift"</span>)</span>
+<span id="cb2-133"><a href="#cb2-133" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> circuit(params, x):</span>
+<span id="cb2-134"><a href="#cb2-134" aria-hidden="true" tabindex="-1"></a>    encode(x)</span>
+<span id="cb2-135"><a href="#cb2-135" aria-hidden="true" tabindex="-1"></a>    ansatz(params)</span>
+<span id="cb2-136"><a href="#cb2-136" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> qml.expval(qml.PauliZ(<span class="dv">0</span>))</span>
+<span id="cb2-137"><a href="#cb2-137" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-138"><a href="#cb2-138" aria-hidden="true" tabindex="-1"></a><span class="co"># Target: a deterministic function of x. We're not learning anything deep,</span></span>
+<span id="cb2-139"><a href="#cb2-139" aria-hidden="true" tabindex="-1"></a><span class="co"># just exercising the loop.</span></span>
+<span id="cb2-140"><a href="#cb2-140" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> target(x):</span>
+<span id="cb2-141"><a href="#cb2-141" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> np.cos(x[<span class="dv">0</span>]) <span class="op">*</span> np.cos(x[<span class="dv">1</span>])</span>
+<span id="cb2-142"><a href="#cb2-142" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-143"><a href="#cb2-143" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> loss(params, xs, ys):</span>
+<span id="cb2-144"><a href="#cb2-144" aria-hidden="true" tabindex="-1"></a>    preds <span class="op">=</span> pnp.array([circuit(params, x) <span class="cf">for</span> x <span class="kw">in</span> xs])</span>
+<span id="cb2-145"><a href="#cb2-145" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> pnp.mean((preds <span class="op">-</span> ys) <span class="op">**</span> <span class="dv">2</span>)</span>
+<span id="cb2-146"><a href="#cb2-146" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-147"><a href="#cb2-147" aria-hidden="true" tabindex="-1"></a><span class="co"># Initialise parameters small — a standard trick to avoid barren-plateau regions</span></span>
+<span id="cb2-148"><a href="#cb2-148" aria-hidden="true" tabindex="-1"></a><span class="co"># at start. See Lecture 6.</span></span>
+<span id="cb2-149"><a href="#cb2-149" aria-hidden="true" tabindex="-1"></a>rng <span class="op">=</span> np.random.default_rng(<span class="dv">0</span>)</span>
+<span id="cb2-150"><a href="#cb2-150" aria-hidden="true" tabindex="-1"></a>params <span class="op">=</span> pnp.array(</span>
+<span id="cb2-151"><a href="#cb2-151" aria-hidden="true" tabindex="-1"></a>    <span class="fl">0.1</span> <span class="op">*</span> rng.standard_normal((n_layers, n_qubits, <span class="dv">3</span>)),</span>
+<span id="cb2-152"><a href="#cb2-152" aria-hidden="true" tabindex="-1"></a>    requires_grad<span class="op">=</span><span class="va">True</span>,</span>
+<span id="cb2-153"><a href="#cb2-153" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb2-154"><a href="#cb2-154" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-155"><a href="#cb2-155" aria-hidden="true" tabindex="-1"></a><span class="co"># Training data: 50 random points in [0, 2π]^4.</span></span>
+<span id="cb2-156"><a href="#cb2-156" aria-hidden="true" tabindex="-1"></a>xs <span class="op">=</span> <span class="dv">2</span> <span class="op">*</span> np.pi <span class="op">*</span> rng.random((<span class="dv">50</span>, n_qubits))</span>
+<span id="cb2-157"><a href="#cb2-157" aria-hidden="true" tabindex="-1"></a>ys <span class="op">=</span> pnp.array([target(x) <span class="cf">for</span> x <span class="kw">in</span> xs])</span>
+<span id="cb2-158"><a href="#cb2-158" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-159"><a href="#cb2-159" aria-hidden="true" tabindex="-1"></a>opt <span class="op">=</span> qml.AdamOptimizer(stepsize<span class="op">=</span><span class="fl">0.1</span>)</span>
+<span id="cb2-160"><a href="#cb2-160" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-161"><a href="#cb2-161" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> step <span class="kw">in</span> <span class="bu">range</span>(<span class="dv">30</span>):</span>
+<span id="cb2-162"><a href="#cb2-162" aria-hidden="true" tabindex="-1"></a>    params, loss_val <span class="op">=</span> opt.step_and_cost(<span class="kw">lambda</span> p: loss(p, xs, ys), params)</span>
+<span id="cb2-163"><a href="#cb2-163" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> step <span class="op">%</span> <span class="dv">5</span> <span class="op">==</span> <span class="dv">0</span>:</span>
+<span id="cb2-164"><a href="#cb2-164" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="ss">f"step </span><span class="sc">{</span>step<span class="sc">:3d}</span><span class="ss">  loss = </span><span class="sc">{</span>loss_val<span class="sc">:.4f}</span><span class="ss">"</span>)</span>
+<span id="cb2-165"><a href="#cb2-165" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span>
+<span id="cb2-166"><a href="#cb2-166" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-167"><a href="#cb2-167" aria-hidden="true" tabindex="-1"></a>What to notice:</span>
+<span id="cb2-168"><a href="#cb2-168" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-169"><a href="#cb2-169" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span><span class="in">`diff_method="parameter-shift"`</span> means PennyLane runs two extra circuit evaluations per parameter per gradient step. With $p = 36$ parameters and 50 training points, that is $2 \times 36 \times 50 = 3600$ circuit runs per gradient step, each averaging 1000 shots. On a real device this is slow; on a simulator it is instant.</span>
+<span id="cb2-170"><a href="#cb2-170" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>The training noise comes from finite shots. Reduce <span class="in">`n_shots`</span> to 100 and watch the loss plateau higher. Set <span class="in">`shots=None`</span> for analytic (infinite-shot) gradients and the loss will fall further.</span>
+<span id="cb2-171"><a href="#cb2-171" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span><span class="in">`AdamOptimizer`</span> is a classical optimiser on classical parameters. It has no quantum content.</span>
+<span id="cb2-172"><a href="#cb2-172" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-173"><a href="#cb2-173" aria-hidden="true" tabindex="-1"></a><span class="fu">## Shot budgeting</span></span>
+<span id="cb2-174"><a href="#cb2-174" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-175"><a href="#cb2-175" aria-hidden="true" tabindex="-1"></a>The reason to think carefully about parameter-shift is cost. A full gradient step on a PQC with $p$ parameters evaluated on a dataset of $m$ points at $N$ shots each costs $2 \cdot p \cdot m \cdot N$ circuit executions. With $p = 100$, $m = 1000$, $N = 10^4$, that is $2 \times 10^9$ shots per step. At even optimistic 1 kHz shot rates on near-term hardware, one step takes weeks.</span>
+<span id="cb2-176"><a href="#cb2-176" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-177"><a href="#cb2-177" aria-hidden="true" tabindex="-1"></a>Mitigations that are used in practice:</span>
+<span id="cb2-178"><a href="#cb2-178" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-179"><a href="#cb2-179" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Stochastic shot allocation**: sample a mini-batch of parameters to differentiate on at each step (SPSA, or coordinate descent variants). Spall (1992) is the reference for SPSA.</span>
+<span id="cb2-180"><a href="#cb2-180" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Shot-frugal optimisers**: *Rosalin* and *iCANS* (Kübler et al. 2020, Arrasmith et al. 2020) adapt the shot budget per parameter based on the signal-to-noise ratio of each partial derivative.</span>
+<span id="cb2-181"><a href="#cb2-181" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Measurement grouping**: when the observable is a sum of commuting Pauli strings, all can be estimated from the same measurement set. This is the main technique in VQE; Lecture 4 covers it.</span>
+<span id="cb2-182"><a href="#cb2-182" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-183"><a href="#cb2-183" aria-hidden="true" tabindex="-1"></a>The point for this lecture: the parameter-shift rule gives you an exact gradient, but *exact in the mean, noisy in any finite sample*. The shot-noise-aware optimiser is where most of the real research in variational training lives.</span>
+<span id="cb2-184"><a href="#cb2-184" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-185"><a href="#cb2-185" aria-hidden="true" tabindex="-1"></a><span class="fu">## Expressivity vs trainability — the central tension</span></span>
+<span id="cb2-186"><a href="#cb2-186" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-187"><a href="#cb2-187" aria-hidden="true" tabindex="-1"></a>The expressivity of a PQC is how large a subset of $\mathrm{SU}(2^n)$ its parameters can reach. A deep HEA with random parameters approximates a Haar-random unitary — maximum expressivity.</span>
+<span id="cb2-188"><a href="#cb2-188" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-189"><a href="#cb2-189" aria-hidden="true" tabindex="-1"></a>**Trainability**, roughly, is how well the gradient-based optimiser can navigate the resulting loss landscape. A Haar-random PQC has gradients whose variance decays as $O(2^{-n})$ (Lecture 6). More expressive means harder to train.</span>
+<span id="cb2-190"><a href="#cb2-190" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-191"><a href="#cb2-191" aria-hidden="true" tabindex="-1"></a>Problem-informed ansätze trade expressivity for trainability: they cover a smaller slice of $\mathrm{SU}(2^n)$ (so they might miss the true optimum), but the gradients on that slice are non-vanishing and the optimisation is tractable.</span>
+<span id="cb2-192"><a href="#cb2-192" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-193"><a href="#cb2-193" aria-hidden="true" tabindex="-1"></a>The design choice is genuinely hard. Holmes et al. (2022, *PRX Quantum*) formalise the trade-off: expressivity, in a precise sense, is the dual of barren plateau susceptibility. You can have one or the other, not both in generic form. Problem structure is the only known escape.</span>
+<span id="cb2-194"><a href="#cb2-194" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-195"><a href="#cb2-195" aria-hidden="true" tabindex="-1"></a><span class="fu">## Honest caveats</span></span>
+<span id="cb2-196"><a href="#cb2-196" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-197"><a href="#cb2-197" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>The elegance of the parameter-shift rule does not make PQC training easy. Gradient variance decays exponentially in $n$ for generic ansätze; the shot cost of an accurate gradient scales accordingly.</span>
+<span id="cb2-198"><a href="#cb2-198" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Hardware-efficient ansätze are easy to describe and hard to train. Most published QML benchmarks on image or tabular data use HEAs on $\le 10$ qubits, where the barren-plateau regime has not yet asserted itself. Those results do not extrapolate.</span>
+<span id="cb2-199"><a href="#cb2-199" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>Even on problem-informed ansätze, the classical optimiser often falls into local minima that are **spurious** — minima of the sample-noisy loss that are not minima of the exact loss. Anschuetz &amp; Kiani (2022, *Nature Communications*) argue that this is a generic feature, not a bug.</span>
+<span id="cb2-200"><a href="#cb2-200" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>As of 2026, there is no published demonstration of a PQC-based ML model beating a strong classical baseline on a non-contrived dataset. The algorithms below are worth learning as theory; they are not production tools.</span>
+<span id="cb2-201"><a href="#cb2-201" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-202"><a href="#cb2-202" aria-hidden="true" tabindex="-1"></a><span class="fu">## References</span></span>
+<span id="cb2-203"><a href="#cb2-203" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-204"><a href="#cb2-204" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Mitarai, K., Negoro, M., Kitagawa, M., &amp; Fujii, K.** (2018). "Quantum circuit learning." *Physical Review A*, 98, 032309. arXiv:1803.00745. <span class="co">[</span><span class="ot">canonical</span><span class="co">]</span></span>
+<span id="cb2-205"><a href="#cb2-205" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Schuld, M., Bergholm, V., Gogolin, C., Izaac, J., &amp; Killoran, N.** (2019). "Evaluating analytic gradients on quantum hardware." *Physical Review A*, 99, 032331. arXiv:1811.11184. <span class="co">[</span><span class="ot">canonical</span><span class="co">]</span> The parameter-shift rule paper.</span>
+<span id="cb2-206"><a href="#cb2-206" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Wierichs, D., Izaac, J., Wang, C., &amp; Lin, C. Y.-Y.** (2022). "General parameter-shift rules for quantum gradients." *Quantum*, 6, 677. arXiv:2107.12390. <span class="co">[</span><span class="ot">canonical</span><span class="co">]</span></span>
+<span id="cb2-207"><a href="#cb2-207" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**McClean, J. R., Boixo, S., Smelyanskiy, V. N., Babbush, R., &amp; Neven, H.** (2018). "Barren plateaus in quantum neural network training landscapes." *Nature Communications*, 9, 4812. arXiv:1803.11173. <span class="co">[</span><span class="ot">canonical</span><span class="co">]</span></span>
+<span id="cb2-208"><a href="#cb2-208" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Holmes, Z., Sharma, K., Cerezo, M., &amp; Coles, P. J.** (2022). "Connecting ansatz expressibility to gradient magnitudes and barren plateaus." *PRX Quantum*, 3, 010313. arXiv:2101.02138. <span class="co">[</span><span class="ot">canonical</span><span class="co">]</span></span>
+<span id="cb2-209"><a href="#cb2-209" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Anschuetz, E. R. &amp; Kiani, B. T.** (2022). "Quantum variational algorithms are swamped with traps." *Nature Communications*, 13, 7760. arXiv:2205.05786. <span class="co">[</span><span class="ot">canonical</span><span class="co">]</span></span>
+<span id="cb2-210"><a href="#cb2-210" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Meyer, J. J., Mularski, M., Gil-Fuster, E., Mele, A. A., Arzani, F., Wilms, A., &amp; Eisert, J.** (2023). "Exploiting symmetry in variational quantum machine learning." *PRX Quantum*, 4, 010328. arXiv:2205.06217. <span class="co">[</span><span class="ot">canonical</span><span class="co">]</span></span>
+<span id="cb2-211"><a href="#cb2-211" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Kübler, J. M., Arrasmith, A., Cincio, L., &amp; Coles, P. J.** (2020). "An adaptive optimizer for measurement-frugal variational algorithms." *Quantum*, 4, 263. arXiv:1909.09083. <span class="co">[</span><span class="ot">canonical</span><span class="co">]</span></span>
+<span id="cb2-212"><a href="#cb2-212" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Arrasmith, A., Cincio, L., Somma, R. D., &amp; Coles, P. J.** (2020). "Operator sampling for shot-frugal optimization in variational algorithms." arXiv:2004.06252. <span class="co">[</span><span class="ot">preprint, unverified</span><span class="co">]</span></span>
+<span id="cb2-213"><a href="#cb2-213" aria-hidden="true" tabindex="-1"></a><span class="ss">- </span>**Bergholm, V. et al.** (2018–2024). "PennyLane: Automatic differentiation of hybrid quantum-classical computations." arXiv:1811.04968. <span class="co">[</span><span class="ot">canonical</span><span class="co">]</span> Software reference.</span>
+<span id="cb2-214"><a href="#cb2-214" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-215"><a href="#cb2-215" aria-hidden="true" tabindex="-1"></a><span class="fu">## Next</span></span>
+<span id="cb2-216"><a href="#cb2-216" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-217"><a href="#cb2-217" aria-hidden="true" tabindex="-1"></a>→ <span class="co">[</span><span class="ot">Lecture 3 · Quantum kernels and feature maps</span><span class="co">](03-quantum-kernels.qmd)</span> — turn the PQC into a feature map, build the kernel matrix, and meet the exponential-concentration obstruction.</span>
+</code></pre></div><button title="Copy to Clipboard" class="code-copy-button" data-in-quarto-modal=""><i class="bi"></i></button></div>
 </div></div></div></div></div>
 </div> <!-- /content -->
 <footer class="footer">
@@ -1215,7 +1634,7 @@ window.Quarto = {
 </div>   
     <div class="nav-footer-center">
       &nbsp;
-    <div class="toc-actions"><ul><li><a href="https://github.com/AIRINA-Labs/quantum-ml/edit/main/lectures/02-variational-circuits.qmd" class="toc-action"><i class="bi bi-github"></i>Edit this page</a></li><li><a href="https://github.com/AIRINA-Labs/quantum-ml/issues/new" class="toc-action"><i class="bi empty"></i>Report an issue</a></li></ul></div></div>
+    <div class="toc-actions d-sm-block d-md-none"><ul><li><a href="https://github.com/AIRINA-Labs/quantum-ml/edit/main/lectures/02-variational-circuits.qmd" class="toc-action"><i class="bi bi-github"></i>Edit this page</a></li><li><a href="https://github.com/AIRINA-Labs/quantum-ml/issues/new" class="toc-action"><i class="bi empty"></i>Report an issue</a></li></ul></div></div>
     <div class="nav-footer-right">
       <ul class="footer-items list-unstyled">
     <li class="nav-item">
